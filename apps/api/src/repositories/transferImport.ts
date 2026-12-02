@@ -28,7 +28,7 @@ export const findEntries = (ids: readonly string[], executor: Executor = db) =>
     ? Promise.resolve([])
     : executor
         .selectFrom('entries')
-        .select(['id', 'model_id', 'deleted_at'])
+        .select(['id', 'site_id', 'model_id', 'deleted_at'])
         .where('id', 'in', ids)
         .execute();
 
@@ -62,10 +62,11 @@ export const lockHeads = (entryId: string, trx: Transaction<DB>) =>
     .forUpdate()
     .execute();
 
+/** The entry row, whatever its site: the caller refuses another site's entry (`classifyEntry`). */
 export const lockEntry = (id: string, trx: Transaction<DB>) =>
   trx
     .selectFrom('entries')
-    .select(['id', 'model_id', 'deleted_at'])
+    .select(['id', 'site_id', 'model_id', 'deleted_at'])
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst();
@@ -108,7 +109,33 @@ export const setEntryUpdatedAt = (id: string, updatedAt: string, trx: Executor =
     .where('id', '=', id)
     .execute();
 
-/** Revisions are immutable and keep their IDs, so an existing revision is the same revision: skipped. */
+/** IDs per lookup query, well under every dialect's bound-parameter limit. */
+const LOOKUP_CHUNK = 1000;
+
+/** The entry each of these revision IDs belongs to on this instance (IDs not on it are absent). */
+export const findRevisionEntries = async (
+  ids: readonly string[],
+  executor: Executor = db,
+): Promise<Map<string, string>> => {
+  const owners = new Map<string, string>();
+  const unique = [...new Set(ids)];
+  for (let start = 0; start < unique.length; start += LOOKUP_CHUNK) {
+    const rows = await executor
+      .selectFrom('content_revisions')
+      .select(['id', 'entry_id'])
+      .where('id', 'in', unique.slice(start, start + LOOKUP_CHUNK))
+      .execute();
+    for (const row of rows) {
+      owners.set(row.id, row.entry_id);
+    }
+  }
+  return owners;
+};
+
+/**
+ * A revision with its original ID. The caller skips revisions the entry already has; any other existing ID
+ * fails the insert (a unique violation), so a head can never end up on another entry's revision.
+ */
 export const insertRevision = (
   revision: {
     id: string;
@@ -136,7 +163,6 @@ export const insertRevision = (
       parent_revision_id: revision.parentRevisionId,
       created_at: timestampParam(revision.createdAt),
     })
-    .onConflict((oc) => oc.column('id').doNothing())
     .execute();
 
 export type ImportedHead = {
@@ -211,12 +237,13 @@ export const listLiveEntryIds = async (
         .limit(limit)
         .execute();
 
+/** Assets by ID in any site (an ID is unique across sites): callers refuse another site's asset. */
 export const findAssets = (ids: readonly string[], executor: Executor = db) =>
   ids.length === 0
     ? Promise.resolve([])
     : executor
         .selectFrom('media_assets')
-        .select(['id', 'storage_key', 'checksum_sha256', 'deleted_at'])
+        .select(['id', 'site_id', 'storage_key', 'checksum_sha256', 'deleted_at'])
         .where('id', 'in', ids)
         .execute();
 
@@ -254,14 +281,22 @@ export const listLiveAssetIds = (
     .limit(limit)
     .execute();
 
-export const findFolderIds = async (ids: readonly string[], executor: Executor = db) =>
-  ids.length === 0
-    ? new Set<string>()
-    : new Set(
-        (await executor.selectFrom('media_folders').select('id').where('id', 'in', ids).execute()).map(
-          (row) => row.id,
-        ),
-      );
+/** Folders by ID, split into this site's and other sites' (IDs are unique across sites). */
+export const findFolders = async (siteId: string, ids: readonly string[], executor: Executor = db) => {
+  const result = { ids: new Set<string>(), otherSiteIds: new Set<string>() };
+  const unique = [...new Set(ids)];
+  for (let start = 0; start < unique.length; start += LOOKUP_CHUNK) {
+    const rows = await executor
+      .selectFrom('media_folders')
+      .select(['id', 'site_id'])
+      .where('id', 'in', unique.slice(start, start + LOOKUP_CHUNK))
+      .execute();
+    for (const row of rows) {
+      (row.site_id === siteId ? result.ids : result.otherSiteIds).add(row.id);
+    }
+  }
+  return result;
+};
 
 export const insertFolder = (
   siteId: string,
@@ -281,22 +316,31 @@ export const insertFolder = (
     .onConflict((oc) => oc.column('id').doNothing())
     .execute();
 
-/** App users by ID, and the IDs already holding these emails (case-insensitive, live accounts). */
+/**
+ * App users by ID, split into this site's and other sites' (IDs are unique across sites), and the IDs of this
+ * site's live accounts holding these emails (case-insensitive; an email is unique per site).
+ */
 export const findAppUsers = async (
+  siteId: string,
   ids: readonly string[],
   emails: readonly string[],
   executor: Executor = db,
 ) => {
   if (ids.length === 0) {
-    return { ids: new Set<string>(), emails: new Map<string, string>() };
+    return { ids: new Set<string>(), otherSiteIds: new Set<string>(), emails: new Map<string, string>() };
   }
-  const byId = await executor.selectFrom('app_users').select('id').where('id', 'in', ids).execute();
+  const byId = await executor
+    .selectFrom('app_users')
+    .select(['id', 'site_id'])
+    .where('id', 'in', ids)
+    .execute();
   const byEmail =
     emails.length === 0
       ? []
       : await executor
           .selectFrom('app_users')
           .select((eb) => ['id', eb.fn<string>('lower', ['email']).as('email')])
+          .where('site_id', '=', siteId)
           .where((eb) =>
             eb(
               eb.fn<string>('lower', ['email']),
@@ -307,7 +351,8 @@ export const findAppUsers = async (
           .where('deleted_at', 'is', null)
           .execute();
   return {
-    ids: new Set(byId.map((row) => row.id)),
+    ids: new Set(byId.filter((row) => row.site_id === siteId).map((row) => row.id)),
+    otherSiteIds: new Set(byId.filter((row) => row.site_id !== siteId).map((row) => row.id)),
     emails: new Map(byEmail.map((row) => [row.email, row.id])),
   };
 };

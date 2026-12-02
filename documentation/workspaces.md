@@ -411,14 +411,19 @@ roles:
 
 ```sh
 npx @shapio/cms export --url https://cms.example.com --token shp_… --workspace marketing marketing.ndjson
-npx @shapio/cms import --url https://cms.example.com --token shp_… --workspace docs marketing.ndjson
+npx @shapio/cms import --url https://staging.example.com --token shp_… --workspace marketing marketing.ndjson
 ```
+
+Copying a workspace within the same instance is not supported, because entry IDs are unique per instance.
 
 Without `--workspace` (or `SHAPIO_WORKSPACE`) the token's workspace is used, else the primary workspace. On
 import, the exported workspace's own content types are created in the target workspace and shared ones are
 shared on the target instance, which needs schema permission on every workspace (refused definitions are listed
 before anything is written). Bundles from before per-workspace schemas mark nothing, and their content types
-import as shared. See [Backup and restore](backup-restore.md#content-export-and-import).
+import as shared. Imports keep IDs, so an ID that another workspace of the target instance already uses (an
+entry, revision, media asset, folder, app user, webhook, or deployment connection) is an `otherWorkspace` conflict
+and nothing is imported; the plan says only that the ID is in use. See
+[Backup and restore](backup-restore.md#content-export-and-import).
 
 ## Agents (MCP)
 

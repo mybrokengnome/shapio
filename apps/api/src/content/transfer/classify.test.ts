@@ -35,6 +35,7 @@ const revision = (id: string, parentRevisionId: string | null) => ({
 });
 
 const entry = (heads: EntryRecord['heads'], revisions: EntryRecord['revisions'] = []) => ({
+  id: 'e',
   modelId: MODEL,
   heads,
   revisions,
@@ -55,47 +56,76 @@ const target = (
   version: 1,
 });
 
-const live = { model_id: MODEL, deleted_at: null };
+const SITE = 'site-a';
+const live = { site_id: SITE, model_id: MODEL, deleted_at: null };
+const scope = { siteId: SITE, revisionEntries: new Map<string, string>() };
 
 describe('classifyEntry', () => {
   it('adds entries the target lacks', () => {
-    expect(classifyEntry(entry([head('draft', R2)]), undefined, [])).toEqual({ kind: 'added' });
+    expect(classifyEntry(entry([head('draft', R2)]), undefined, [], scope)).toEqual({ kind: 'added' });
   });
 
   it('leaves identical entries unchanged, whatever the key order of their data', () => {
     const bundle = entry([head('draft', R2, { a: 1, b: { c: 2, d: 3 } })]);
-    expect(classifyEntry(bundle, live, [target('draft', R2, { b: { d: 3, c: 2 }, a: 1 })])).toEqual({
+    expect(classifyEntry(bundle, live, [target('draft', R2, { b: { d: 3, c: 2 }, a: 1 })], scope)).toEqual({
       kind: 'unchanged',
     });
   });
 
   it('fast-forwards a target still at a revision the bundle knows', () => {
     const bundle = entry([head('draft', R2), head('published', R2)], [revision(R1, null), revision(R2, R1)]);
-    expect(classifyEntry(bundle, live, [target('draft', R1)])).toEqual({ kind: 'updated' });
+    expect(classifyEntry(bundle, live, [target('draft', R1)], scope)).toEqual({ kind: 'updated' });
   });
 
   it('treats a headless entry row (created by the import itself) as an update', () => {
-    expect(classifyEntry(entry([head('draft', R2)]), live, [])).toEqual({ kind: 'updated' });
+    expect(classifyEntry(entry([head('draft', R2)]), live, [], scope)).toEqual({ kind: 'updated' });
   });
 
   it('reports target revisions the bundle does not know, autosaves on top, other models and deletions', () => {
     const bundle = entry([head('draft', R2)], [revision(R1, null), revision(R2, R1)]);
-    expect(classifyEntry(bundle, live, [target('draft', R3)])).toMatchObject({
+    expect(classifyEntry(bundle, live, [target('draft', R3)], scope)).toMatchObject({
       kind: 'conflict',
       reason: 'changedOnTarget',
     });
-    expect(classifyEntry(bundle, live, [target('draft', R1, { f: 9 }, true)])).toMatchObject({
+    expect(classifyEntry(bundle, live, [target('draft', R1, { f: 9 }, true)], scope)).toMatchObject({
       kind: 'conflict',
       reason: 'changedOnTarget',
     });
-    expect(classifyEntry(bundle, { model_id: R3, deleted_at: null }, [])).toMatchObject({
-      kind: 'conflict',
-      reason: 'otherModel',
-    });
-    expect(classifyEntry(bundle, { model_id: MODEL, deleted_at: new Date() }, [])).toMatchObject({
+    expect(classifyEntry(bundle, { site_id: SITE, model_id: R3, deleted_at: null }, [], scope)).toMatchObject(
+      {
+        kind: 'conflict',
+        reason: 'otherModel',
+      },
+    );
+    expect(
+      classifyEntry(bundle, { site_id: SITE, model_id: MODEL, deleted_at: new Date() }, [], scope),
+    ).toMatchObject({
       kind: 'conflict',
       reason: 'deletedOnTarget',
     });
+  });
+
+  it('refuses an entry of another workspace before anything else, saying nothing about it', () => {
+    const bundle = entry([head('draft', R2)], [revision(R1, null), revision(R2, R1)]);
+    const elsewhere = { site_id: 'site-b', model_id: R3, deleted_at: new Date() };
+    expect(classifyEntry(bundle, elsewhere, [target('draft', R1)], scope)).toEqual({
+      kind: 'conflict',
+      reason: 'otherWorkspace',
+      detail: 'this ID is in use in another workspace',
+    });
+  });
+
+  it('refuses revision IDs held by another entry, and accepts the entry’s own', () => {
+    const bundle = entry([head('draft', R2)], [revision(R1, null), revision(R2, R1)]);
+    const theirs = { ...scope, revisionEntries: new Map([[R1, 'other']]) };
+    expect(classifyEntry(bundle, undefined, [], theirs)).toMatchObject({
+      kind: 'conflict',
+      reason: 'revisionCollision',
+    });
+    const headOnly = { ...scope, revisionEntries: new Map([[R2, 'other']]) };
+    expect(classifyEntry(bundle, live, [], headOnly)).toMatchObject({ reason: 'revisionCollision' });
+    const own = { ...scope, revisionEntries: new Map([[R1, 'e']]) };
+    expect(classifyEntry(bundle, live, [target('draft', R1)], own)).toEqual({ kind: 'updated' });
   });
 });
 

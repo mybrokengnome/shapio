@@ -34,6 +34,7 @@ import * as schemaLenses from './20261110120000_schema_lenses.js';
 import * as apiTokenSchemaPin from './20261110130000_api_token_schema_pin.js';
 import * as itemIdKey from './20261111120000_item_id_key.js';
 import * as entryHeadsScalarsGin from './20261112120000_entry_heads_scalars_gin.js';
+import * as environmentsAndPromotions from './20261203120000_environments_and_promotions.js';
 import { MYSQL_MIGRATIONS } from './mysql/index.js';
 import { SQLITE_MIGRATIONS } from './sqlite/index.js';
 
@@ -77,6 +78,7 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   '20261110130000_api_token_schema_pin': apiTokenSchemaPin,
   '20261111120000_item_id_key': itemIdKey,
   '20261112120000_entry_heads_scalars_gin': entryHeadsScalarsGin,
+  '20261203120000_environments_and_promotions': environmentsAndPromotions,
 };
 
 export const staticMigrationProvider: MigrationProvider = {

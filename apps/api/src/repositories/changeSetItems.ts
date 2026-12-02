@@ -1,4 +1,5 @@
 import type { ExpressionBuilder, Kysely, Selectable, Transaction } from 'kysely';
+import type { PromotionItem } from '../content/promotion/format.js';
 import { db } from '../db/index.js';
 import { jsonObject } from '../db/sql/json.js';
 import { rowLessThan } from '../db/sql/rows.js';
@@ -93,6 +94,49 @@ export const insertEntryItems = async (
         locale: item.locale,
         action: item.action,
         source_revision_id: item.sourceRevisionId,
+      })),
+    )
+    .execute();
+};
+
+/** One entry item of a pulled set (plan promotion): `source_revision_id` stays null, `promotion` holds the rest. */
+export type NewPromotionItem = {
+  entryId: string;
+  modelId: string;
+  locale: string;
+  action: 'publish' | 'unpublish';
+  promotion: PromotionItem;
+};
+
+/** A pulled set's entry items, in bundle order, after any already in the set. */
+export const insertPromotionItems = async (
+  changeSetId: string,
+  items: readonly NewPromotionItem[],
+  trx: Executor = db,
+) => {
+  if (items.length === 0) {
+    return;
+  }
+  const first = await trx
+    .selectFrom('change_set_items')
+    .select((eb) => eb.fn.coalesce(eb(eb.fn.max('position'), '+', eb.lit(1)), eb.lit(0)).as('next'))
+    .where('change_set_id', '=', changeSetId)
+    .executeTakeFirst();
+  const start = Number(first?.next ?? 0);
+  await trx
+    .insertInto('change_set_items')
+    .values(
+      items.map((item, index) => ({
+        change_set_id: changeSetId,
+        site_id: setSiteOf(changeSetId),
+        kind: 'entry',
+        position: start + index,
+        entry_id: item.entryId,
+        model_id: item.modelId,
+        locale: item.locale,
+        action: item.action,
+        source_revision_id: null,
+        promotion: JSON.stringify(item.promotion),
       })),
     )
     .execute();

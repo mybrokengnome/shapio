@@ -29,10 +29,16 @@ export type ImportDiff = {
     droppedGrants?: DroppedGrants[];
   };
   appUsers: { added: number; unchanged: number; conflicts: Conflict[]; conflictCount: number };
-  webhooks: { added: string[]; unchanged: string[] };
-  deploymentConnections: { added: string[]; unchanged: string[]; needSecrets: string[] };
+  /** `conflicts` here, on connections and on folders: absent from servers before these fields existed. */
+  webhooks: { added: string[]; unchanged: string[]; conflicts?: Conflict[] };
+  deploymentConnections: {
+    added: string[];
+    unchanged: string[];
+    needSecrets: string[];
+    conflicts?: Conflict[];
+  };
   media: {
-    folders: { added: number; unchanged: number };
+    folders: { added: number; unchanged: number; conflicts?: Conflict[]; conflictCount?: number };
     added: number;
     unchanged: number;
     conflicts: Conflict[];
@@ -62,6 +68,10 @@ const droppedLine = ({ role, modelIds }: DroppedGrants) =>
 const conflictLine = (kind: string, conflict: Conflict) =>
   `  ! ${kind} ${conflict.id}${conflict.model ? ` (${conflict.model})` : ''}: ${conflict.reason}${conflict.detail ? `: ${conflict.detail}` : ''}`;
 
+/** `, N conflicting` when a server reported conflicts for the category. */
+const conflicting = (conflicts: readonly Conflict[] | undefined) =>
+  conflicts && conflicts.length > 0 ? `, ${conflicts.length} conflicting` : '';
+
 /** A readable summary of the plan, one line per category plus every listed conflict. */
 export const formatPlan = (diff: ImportDiff): string => {
   const lines = [
@@ -85,9 +95,12 @@ export const formatPlan = (diff: ImportDiff): string => {
     ...(diff.deliveryRoles.droppedGrants ?? []).map(droppedLine),
     `App users: ${diff.appUsers.added} added, ${diff.appUsers.unchanged} unchanged, ${diff.appUsers.conflictCount} conflicting`,
     ...diff.appUsers.conflicts.map((conflict) => conflictLine('user', conflict)),
-    `Webhooks: ${diff.webhooks.added.length} added (disabled, new secrets), ${diff.webhooks.unchanged.length} unchanged`,
-    `Deployment connections: ${diff.deploymentConnections.added.length} added (disabled; enter their secrets), ${diff.deploymentConnections.unchanged.length} unchanged`,
-    `Media: ${diff.media.folders.added} folders and ${diff.media.added} assets added, ${diff.media.unchanged} unchanged, ${diff.media.conflictCount} conflicting`,
+    `Webhooks: ${diff.webhooks.added.length} added (disabled, new secrets), ${diff.webhooks.unchanged.length} unchanged${conflicting(diff.webhooks.conflicts)}`,
+    ...(diff.webhooks.conflicts ?? []).map((conflict) => conflictLine('webhook', conflict)),
+    `Deployment connections: ${diff.deploymentConnections.added.length} added (disabled; enter their secrets), ${diff.deploymentConnections.unchanged.length} unchanged${conflicting(diff.deploymentConnections.conflicts)}`,
+    ...(diff.deploymentConnections.conflicts ?? []).map((conflict) => conflictLine('connection', conflict)),
+    `Media: ${diff.media.folders.added} folders and ${diff.media.added} assets added, ${diff.media.unchanged} unchanged, ${diff.media.conflictCount + (diff.media.folders.conflictCount ?? 0)} conflicting`,
+    ...(diff.media.folders.conflicts ?? []).map((conflict) => conflictLine('folder', conflict)),
     ...diff.media.conflicts.map((conflict) => conflictLine('asset', conflict)),
     `Entries: ${diff.entries.added} added, ${diff.entries.updated} updated, ${diff.entries.unchanged} unchanged, ${diff.entries.conflictCount} conflicting`,
     ...Object.entries(diff.entries.byModel).map(

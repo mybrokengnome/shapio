@@ -1,5 +1,6 @@
 import type { Transaction } from 'kysely';
 import type { Database } from '../../db/index.js';
+import { isUniqueViolation } from '../../db/sql/errors.js';
 import type { DB } from '../../db/types.js';
 import { AppError } from '../../helpers/appError.js';
 import type { Principal } from '../../permissions/types.js';
@@ -17,7 +18,7 @@ import { syncEntryUniqueValues, syncHeadDerivations, type WriteContext } from '.
 import { assertTargets } from '../write/references.js';
 import { runEntryWrite } from '../write/transaction.js';
 import { assertBundleItemIds } from './bundleItemIds.js';
-import { classifyEntry } from './classify.js';
+import { classifyEntry, revisionIdsOf } from './classify.js';
 import type { EntryRecord, HeadRecordInBundle } from './format.js';
 
 /**
@@ -57,22 +58,46 @@ const validateHeads = (snapshot: SchemaSnapshot, model: ContentModel, entry: Ent
   });
 };
 
-const writeRevisions = async (trx: Transaction<DB>, model: ContentModel, entry: EntryRecord) => {
+/**
+ * Inserts the bundle's revisions the entry does not have yet. `classifyEntry` already refused IDs held by
+ * another entry; one created since (by a concurrent write) fails the insert and is the same conflict.
+ */
+const writeRevisions = async (
+  trx: Transaction<DB>,
+  model: ContentModel,
+  entry: EntryRecord,
+  revisionEntries: ReadonlyMap<string, string>,
+) => {
   for (const revision of entry.revisions) {
-    await transferImportRepository.insertRevision(
-      {
-        id: revision.id,
-        entryId: entry.id,
-        locale: revision.locale,
-        // History keeps its data; its schema provenance on this instance is the model's active revision.
-        schemaRevisionId: model.revisionId,
-        data: revision.data,
-        reason: revision.reason,
-        parentRevisionId: revision.parentRevisionId,
-        createdAt: revision.createdAt,
-      },
-      trx,
-    );
+    if (revisionEntries.get(revision.id) === entry.id) {
+      // Revisions are immutable and keep their IDs: the entry's own revision is the same revision.
+      continue;
+    }
+    try {
+      await transferImportRepository.insertRevision(
+        {
+          id: revision.id,
+          entryId: entry.id,
+          locale: revision.locale,
+          // History keeps its data; its schema provenance on this instance is the model's active revision.
+          schemaRevisionId: model.revisionId,
+          data: revision.data,
+          reason: revision.reason,
+          parentRevisionId: revision.parentRevisionId,
+          createdAt: revision.createdAt,
+        },
+        trx,
+      );
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw entryConflict(
+          entry.id,
+          'revisionCollision',
+          `revision ${revision.id} is in use by another entry`,
+        );
+      }
+      throw error;
+    }
   }
 };
 
@@ -165,7 +190,8 @@ export const importEntry = async (
       target = await transferImportRepository.lockEntry(entry.id, trx);
     }
     const heads = await transferImportRepository.lockHeads(entry.id, trx);
-    const classification = classifyEntry(entry, target, heads);
+    const revisionEntries = await transferImportRepository.findRevisionEntries(revisionIdsOf(entry), trx);
+    const classification = classifyEntry(entry, target, heads, { siteId: context.siteId, revisionEntries });
     if (classification.kind === 'conflict') {
       throw entryConflict(entry.id, classification.reason, classification.detail);
     }
@@ -180,7 +206,7 @@ export const importEntry = async (
       },
       context.siteId,
     );
-    await writeRevisions(trx, model, entry);
+    await writeRevisions(trx, model, entry, revisionEntries);
     const existing = new Map(heads.map((head) => [headKey(head), head]));
     const step: PublicationStep = { siteId: context.siteId, seq: undefined };
     for (const { head, outcome } of validated) {

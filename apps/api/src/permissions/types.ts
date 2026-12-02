@@ -138,7 +138,9 @@ export const SITE_ACTIONS = [
   // Publishing (package H): the jobs view and scheduling overview; webhooks; deployment connections;
   // triggering and retrying deployment runs; change sets (schema + content shipped as one snapshot) and
   // shipping them (`changes.ship`, split so an agent's role can prepare change sets but not make them live),
-  // and approving them (`changes.approve`, plan approval: a site may require an approved set to ship).
+  // and approving them (`changes.approve`, plan approval: a site may require an approved set to ship);
+  // exporting shipped sets to instances that pull them (`changes.export`, plan promotion: no role gets it by
+  // default, so a token whose role holds only it reads shipped sets and nothing else).
   'publishing.manage',
   'webhooks.manage',
   'deployments.manage',
@@ -146,6 +148,7 @@ export const SITE_ACTIONS = [
   'changes.manage',
   'changes.ship',
   'changes.approve',
+  'changes.export',
   // The site's own settings (plan seo-fields): its SEO defaults.
   'site.settings',
 ] as const;

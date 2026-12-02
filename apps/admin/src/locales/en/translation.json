@@ -652,6 +652,7 @@
       "changesManage": "Create and review change sets",
       "changesShip": "Ship and schedule change sets",
       "changesApprove": "Approve change sets",
+      "changesExport": "Let other instances pull shipped change sets",
       "siteSettings": "Workspace settings"
     },
     "contentPermissions": "Content",

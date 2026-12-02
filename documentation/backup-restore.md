@@ -142,14 +142,18 @@ Entries: 6 added, 0 updated, 0 unchanged, 0 conflicting
 No conflicts.
 ```
 
-Everything is matched by stable ID:
+Everything is matched by stable ID, within the workspace you import into:
 
+- **Other workspaces**: an ID that another workspace of the target instance already uses (an entry, media asset,
+  folder, app user, webhook, or deployment connection) is an `otherWorkspace` **conflict**. The plan says only
+  that the ID is in use, nothing about the other workspace, and nothing of it is ever changed.
 - **Models**: missing ones are created with their IDs (live, through the same planner as the admin); identical
   ones are skipped. A model the target has in a different form is a **conflict**: an import never changes an
   existing model. Reconcile the schemas first with [`shapio schema pull`/`apply`](schema-sync.md).
 - **Entries**: missing ones are _added_. One whose draft and published versions are all versions the bundle
   knows (in its history, without newer autosaved edits) is _updated_ to the bundle's state. One the target has
-  edited since, that belongs to another model, or that was deleted on the target is a **conflict**.
+  edited since, that belongs to another model, or that was deleted on the target is a **conflict**, and so is a
+  revision ID that another entry already has (`revisionCollision`).
 - **Delivery roles**: matched by key; missing ones are created and changed ones updated to the bundle's
   grants on the bundle's models. A role's grants on the target's other models stay as they are, so importing
   one workspace never changes what a role may read on another. A key the target uses for an admin role is a
@@ -157,8 +161,8 @@ Everything is matched by stable ID:
   nor the target has is left out, and the plan lists it; a role left with no grants is not created.
 - **Media**: missing assets are added after their file is checked against the manifest's checksum and size; an
   asset the target replaced or deleted is a conflict.
-- **App users** (with `--include-users`): missing accounts are added; an email another account already uses is
-  a conflict.
+- **App users** (with `--include-users`): missing accounts are added; an email another account of the workspace
+  already uses is a conflict.
 
 **Any conflict refuses the whole import before anything is written**, like a rejected `schema apply`; the
 plan lists each one. Importing the same bundle again finds everything unchanged and does nothing.

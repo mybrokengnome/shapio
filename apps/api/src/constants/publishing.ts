@@ -6,6 +6,8 @@ export const PUBLISHING_JOBS = {
   webhookDeliver: 'webhook.deliver',
   deploymentTrigger: 'deployment.trigger',
   deploymentPoll: 'deployment.poll',
+  /** Pulls a shipped change set from an environment (plan promotion): one step per run, on a `promotions` row. */
+  changeSetPull: 'changeSet.pull',
 } as const;
 
 /** Change set events (also in the webhook catalog). `shipped` carries the snapshot it went live in. */
@@ -21,6 +23,8 @@ export const CHANGE_SET_EVENTS = {
   approvalStageCompleted: 'change_set.approval_stage_completed',
   approved: 'change_set.approved',
   changesRequested: 'change_set.changes_requested',
+  // Pulled from an environment (plan promotion): the set arrived here, open, with its provenance.
+  pulled: 'change_set.pulled',
 } as const;
 
 /** A restore change set holds at most this many items (it ships in one transaction). */

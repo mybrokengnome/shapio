@@ -204,7 +204,9 @@ const loadSiteSnapshot = async (run: Run): Promise<SchemaSnapshot> =>
 /** Entry rows first (IDs only), so relations between bundle entries resolve whatever their order. */
 const importEntryRows = (run: Run, snapshot: SchemaSnapshot) =>
   forEachBatch<EntryRecord>(run, 'entry', async (batch) => {
+    // This site's accounts only: another site's account never owns an entry here.
     const owners = await transferImportRepository.findAppUsers(
+      run.payload.siteId,
       batch.flatMap((entry) => (entry.ownerAppUserId ? [entry.ownerAppUserId] : [])),
       [],
     );

@@ -268,6 +268,7 @@ export interface ChangeSetItems {
   locale: string | null;
   model_id: string | null;
   position: number;
+  promotion: Json | null;
   schema_draft_id: string | null;
   ship_state: Json | null;
   site_id: string;
@@ -296,6 +297,8 @@ export interface ChangeSets {
   description: Generated<string>;
   error: Json | null;
   id: Generated<string>;
+  promoted_from: Json | null;
+  promotion_key: string | null;
   restore_of_seq: Int8 | null;
   restore_report: Generated<Json>;
   schedule_job_id: string | null;
@@ -436,6 +439,23 @@ export interface EntryHeads {
   site_id: string;
   state: string;
   updated_at: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface Environments {
+  allow_private_network: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  enabled: Generated<boolean>;
+  id: Generated<string>;
+  name: string;
+  position: Generated<number>;
+  secret_env_refs: Generated<Json>;
+  secrets_encrypted: string;
+  site_id: string;
+  updated_at: Generated<Timestamp>;
+  upstream_site_key: string;
+  url: string;
   version: Generated<number>;
 }
 
@@ -627,6 +647,27 @@ export interface PreviewTokens {
   site_id: string;
   token_hash: string;
   token_prefix: string;
+}
+
+export interface Promotions {
+  change_set_id: string | null;
+  created_at: Generated<Timestamp>;
+  environment_id: string | null;
+  environment_name: string;
+  error: Json | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  job_id: string | null;
+  media_written: Generated<Json>;
+  overwrite: Generated<Json>;
+  plan: Json | null;
+  requested_by: string | null;
+  requested_by_token: string | null;
+  site_id: string;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  upstream_change_set_id: string;
+  upstream_title: string;
 }
 
 export interface PublicationLog {
@@ -879,6 +920,7 @@ export interface DB {
   email_confirmations: EmailConfirmations;
   entries: Entries;
   entry_heads: EntryHeads;
+  environments: Environments;
   extension_hook_runs: ExtensionHookRuns;
   field_reads: FieldReads;
   jobs: Jobs;
@@ -893,6 +935,7 @@ export interface DB {
   outbox_events: OutboxEvents;
   password_resets: PasswordResets;
   preview_tokens: PreviewTokens;
+  promotions: Promotions;
   publication_log: PublicationLog;
   publication_snapshots: PublicationSnapshots;
   publication_state: PublicationState;
