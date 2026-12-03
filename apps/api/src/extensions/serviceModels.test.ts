@@ -41,7 +41,7 @@ const index = createDefinitionIndex([
 ]);
 const apiKeyOf = (id: string) => index.get(id)?.apiKey;
 
-describe('content.models() for extensions (ADR 0012)', () => {
+describe('content.models() for extensions', () => {
   it('lists a child with its parent, nested route key and effective fields, inherited first', () => {
     const guide = index.resolve('guide-id');
     expect(guide).toBeDefined();

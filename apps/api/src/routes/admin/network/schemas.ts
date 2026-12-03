@@ -4,12 +4,12 @@ import { ApprovalWorkflowInputSchema, ApprovalWorkflowSchema } from '../../schem
 import { ErrorResponseSchema } from '../../schemas/error.js';
 import { Nullable } from '../../schemas/publishing.js';
 
-/** The instance's default approval workflow (plan approval-workflows) and the sites that follow it. */
+/** The instance's default approval workflow and the sites that follow it. */
 const InstanceModeSchema = Type.Enum(['off', 'custom']);
 
 const SiteRefSchema = Type.Object({ id: UuidSchema, name: Type.String() });
 
-export const NetworkApprovalSchema = Type.Object({
+const NetworkApprovalSchema = Type.Object({
   /** The version an update must name (0: never saved). */
   version: Type.Integer(),
   /** `custom`: inheriting sites follow the workflow; `off`: they ship without approval. */

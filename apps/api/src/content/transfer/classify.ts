@@ -6,15 +6,15 @@ import { resolveModelById } from '../model.js';
 import type { EntryRecord, HeadRecordInBundle } from './format.js';
 
 /**
- * How an import treats one bundle entry against the target (package L). Entries are matched by stable ID.
+ * How an import treats one bundle entry against the target. Entries are matched by stable ID.
  * - `added`: the target has no such entry.
  * - `unchanged`: every head matches (same revision, same data, same set of locales and states).
  * - `updated`: the target's heads are all states the bundle knows (a revision in the bundle's history, with
  *   no autosaved changes on top), so moving them to the bundle's heads loses nothing: a fast-forward.
- * - `conflict`: the entry's content type keeps its entries in another workspace (`sharedEntryHome`, plan
- *   shared-content D9: shared entries are imported into their home only; decided from the model alone, before
+ * - `conflict`: the entry's content type keeps its entries in another workspace (`sharedEntryHome`:
+ *   shared entries are imported into their home only; decided from the model alone, before
  *   anything about the ID, so it says nothing about other workspaces), the ID belongs to an entry of another
- *   workspace (`otherWorkspace`, saying nothing more about it: ADR 0011), a revision ID is already another entry's (`revisionCollision`), the
+ *   workspace (`otherWorkspace`, saying nothing more about it), a revision ID is already another entry's (`revisionCollision`), the
  *   target changed the entry in a way the bundle does not know, the entry belongs to another model, or it
  *   was deleted on the target. An import refuses conflicts, like `schema apply`.
  */
@@ -34,17 +34,17 @@ export type EntryConflictReason =
 
 type TargetEntry = { site_id: string; model_id: string; deleted_at: Date | null };
 
-/** All an import says about an ID another workspace holds (ADR 0011: no oracle for the other workspace). */
+/** All an import says about an ID another workspace holds (no oracle for the other workspace). */
 export const OTHER_WORKSPACE_DETAIL = 'this ID is in use in another workspace';
 
-/** All an import says about an entry of a type whose entries live in another workspace (plan shared-content D9). */
+/** All an import says about an entry of a type whose entries live in another workspace. */
 export const SHARED_ENTRY_HOME_DETAIL = 'Shared entries are edited in their home workspace';
 
 /**
  * Where the import writes: its site, and the entry each of the bundle entry's revision IDs has on this instance.
  * `homeOf`: the home workspace of each model on the target (`SchemaById.homeOf`), null when it has none.
  */
-export type ImportScope = {
+type ImportScope = {
   siteId: string;
   revisionEntries: ReadonlyMap<string, string>;
   homeOf?: (modelId: string) => string | null;

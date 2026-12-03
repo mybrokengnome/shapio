@@ -16,13 +16,13 @@ import { isLocalizedField } from './model.js';
 import { releaseUnheldUniqueValues, uniqueFields } from './unique.js';
 
 /**
- * Removing a locale's content (ADR 0004). Entries of localized models lose that locale; those that only
+ * Removing a locale's content. Entries of localized models lose that locale; those that only
  * existed in it are deleted like a normal delete (registry released, `entry.deleted` event). Entries of
  * non-localized models keep their heads in the locale they were created in, so when that locale goes they move
  * to the default locale instead.
  */
 
-/** Effective definitions: a kind's fields (unique ones included) may be inherited (plan polymorphic-types). */
+/** Effective definitions: a kind's fields (unique ones included) may be inherited. */
 const modelsOf = (schema: SchemaById): ResolvedModelDefinition[] =>
   schema.definitions
     .map((active) => active.definition)

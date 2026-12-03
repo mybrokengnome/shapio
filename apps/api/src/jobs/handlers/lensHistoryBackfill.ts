@@ -22,7 +22,7 @@ export const LENS_HISTORY_FAILED_NOTICE =
 export const LENS_HISTORY_REQUEUE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 /**
- * `schema.lensHistoryBackfill` (plan schema-lenses §1): rebuilds the activation history from before 0.9.0
+ * `schema.lensHistoryBackfill`: rebuilds the activation history from before 0.9.0
  * out of the audit log. Enqueued once by the migration that added `schema_activations`, and only when it
  * wrote a baseline. Idempotent: a retried or repeated run inserts only the rows still missing.
  */

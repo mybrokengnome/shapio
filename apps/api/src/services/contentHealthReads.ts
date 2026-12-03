@@ -34,7 +34,7 @@ export type FindingView = {
   lastSeenAt: string;
 };
 
-export type FindingsQuery = { rule?: HealthRule; modelKey?: string; cursor?: string; limit?: number };
+type FindingsQuery = { rule?: HealthRule; modelKey?: string; cursor?: string; limit?: number };
 
 const DEFAULT_LIMIT = 50;
 
@@ -42,7 +42,7 @@ type Readable = { definition: ResolvedModelDefinition; policy: Policy };
 
 /**
  * Every model the caller may read, with its read policy, by model ID. Effective definitions: a kind's
- * title may be inherited (plan polymorphic-types).
+ * title may be inherited.
  */
 const readableModels = async (context: ContentServiceContext) => {
   const models = context.snapshot.definitions

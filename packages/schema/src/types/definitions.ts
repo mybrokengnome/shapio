@@ -65,7 +65,7 @@ export const FieldInputSchema = Type.Object(
     required: Type.Optional(Type.Boolean()),
     /** Per-locale value. Ignored (must be false) when the model is not localized. */
     localized: Type.Optional(Type.Boolean()),
-    /** Readable by delivery principals wherever the model is readable (ADR 0005). Default true. */
+    /** Readable by delivery principals wherever the model is readable. Default true. */
     public: Type.Optional(Type.Boolean()),
     unique: Type.Optional(Type.Boolean()),
     filterable: Type.Optional(Type.Boolean()),
@@ -144,11 +144,11 @@ export const ModelDefinitionInputSchema = Type.Object(
     draftAndPublish: Type.Optional(Type.Boolean()),
     /**
      * Collections only: the stable ID of the collection this one extends (its parent). The model inherits
-     * the parent's fields, locked, and adds its own (plan polymorphic-types).
+     * the parent's fields, locked, and adds its own.
      */
     extends: Type.Optional(Type.String()),
     /**
-     * The stable IDs of the interfaces this collection or singleton implements (plan interfaces). Normalizing
+     * The stable IDs of the interfaces this collection or singleton implements. Normalizing
      * sorts them and drops duplicates. A model also implements what its ancestors implement.
      */
     implements: Type.Optional(Type.Array(Type.String(), { maxItems: MAX_IMPLEMENTS })),
@@ -180,7 +180,7 @@ export const InterfaceDisplayInputSchema = Type.Object(
 );
 
 /**
- * An interface (plan interfaces): a name, an API ID, a plural (its list route and query), and a contract of
+ * An interface: a name, an API ID, a plural (its list route and query), and a contract of
  * fields every member must have. Contract fields are full fields with stable IDs of their own; editor,
  * width, default value and deprecation mean nothing on them and are refused (`INVALID_INTERFACE_FIELD`).
  */
@@ -306,7 +306,7 @@ export type InterfaceDisplay = {
   defaultSort?: { fieldId: string; direction: SortDirection };
 };
 
-/** An interface (plan interfaces): a contract of fields. It has no entries, routes of its own aside. */
+/** An interface: a contract of fields. It has no entries, routes of its own aside. */
 export type InterfaceDefinition = {
   id: string;
   kind: 'interface';

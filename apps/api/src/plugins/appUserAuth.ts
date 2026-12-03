@@ -10,7 +10,7 @@ import { resolveAccessToken } from '../services/appAuthSessions.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    /** App-user authentication: config, derived keys, OAuth providers (package I). */
+    /** App-user authentication: config, derived keys, OAuth providers. */
     appAuth: AppAuthRuntime;
     /** A signed-in app user (access token). */
     requireAppUser: preHandlerAsyncHookHandler;

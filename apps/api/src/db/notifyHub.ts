@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 
 /**
- * In-process notification delivery (ADR 0002 notes notifications are an optimization; consumers also check
- * a durable version): an event bus per database. Every handle on the same database in this process shares
+ * In-process notification delivery (notifications are an optimization; consumers also check a durable
+ * version): an event bus per database. Every handle on the same database in this process shares
  * one bus, so two app instances in one test process still hear each other.
  * - SQLite: the only delivery (SQLite deployments are single-process).
  * - MySQL: the fast path for listeners in the publishing process; other processes poll the notifications
@@ -20,7 +20,7 @@ const hubFor = (databaseKey: string): EventEmitter => {
   return hub;
 };
 
-export type NotificationHandler = (channel: string, payload: string | undefined, id?: string) => void;
+type NotificationHandler = (channel: string, payload: string | undefined, id?: string) => void;
 
 /** Delivers on a later turn of the event loop, like a notification arriving from the network. */
 export const publishNotification = (

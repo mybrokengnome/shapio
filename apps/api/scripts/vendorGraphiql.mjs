@@ -1,6 +1,6 @@
-// Vendors the GraphiQL playground (package J) into vendor/graphiql: the playground is served by Shapio
-// itself, never from a CDN (brief §8). Run with `node scripts/vendorGraphiql.mjs` to update the pinned
-// versions below, then commit vendor/graphiql and update docs/licenses.md.
+// Vendors the GraphiQL playground into vendor/graphiql: the playground is served by Shapio itself, never from a
+// CDN. Run with `node scripts/vendorGraphiql.mjs` to update the pinned versions below, then commit vendor/graphiql
+// (each package's license file is copied beside its build).
 //
 // GraphiQL 3 is the last major with a browser (UMD) build; it runs on React 18's UMD build. The admin's
 // React 19 is unrelated: the playground is a separate page.

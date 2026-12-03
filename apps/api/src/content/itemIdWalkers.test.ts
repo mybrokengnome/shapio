@@ -9,7 +9,7 @@ import { edgesOf, targetsByModel } from './relations.js';
 import { mediaIdsOf as referencedMediaIds } from './write/references.js';
 
 /**
- * Walkers that read stored documents by field (plan item-ids, review 3.8): every component item carries a
+ * Walkers that read stored documents by field: every component item carries a
  * server-assigned `__id` beside `__component`. These walkers must read by field ID only, so an item's `__id`
  * (a UUID, the same shape as an entry or asset ID) is never taken for a relation target or a media asset.
  */

@@ -3,7 +3,7 @@ import type { PermissionEvaluator, PermissionExecutor, Policy, Principal } from 
 /**
  * One request's evaluator, memoized per (principal, action, model): a request touches the same models many
  * times (REST: the read, relation visibility, populate, usage; GraphQL: lists, relation batches,
- * localizations), and evaluates each policy once (ADR 0005). Calls for another principal bypass the memo.
+ * localizations), and evaluates each policy once. Calls for another principal bypass the memo.
  * A policy still being evaluated is shared only on the executor that evaluates it: one evaluated inside a
  * read transaction is never awaited from another transaction. Once settled, every executor reuses it.
  */

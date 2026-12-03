@@ -6,10 +6,10 @@ import { renderScheme } from './schemes';
  * Keyboard-only helpers: walk focus with Tab, check that every stop shows a visible focus indicator, and
  * prove there is no keyboard trap. Pointer input is never used.
  */
-export const SCHEMES = ['light', 'dark'] as const;
+const SCHEMES = ['light', 'dark'] as const;
 /** Tab stops a single element may keep (the segments of a native date-time input) before it is a trap. */
 const MAX_SEGMENTS = 4;
-export type Scheme = (typeof SCHEMES)[number];
+type Scheme = (typeof SCHEMES)[number];
 
 type FocusReport = {
   /** A readable description of the focused element (tag, role, name). */

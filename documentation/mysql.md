@@ -49,7 +49,7 @@ no run starts the image with this file.
 
 ## How MySQL differs
 
-These differences are deliberate; ADR 0001 ("MySQL") explains each.
+These differences are deliberate.
 
 - **Filterable and sortable fields: at most 55 per instance.** MySQL allows 64 indexes on a table and has no
   partial indexes, so every filterable or sortable field of every model is one index on the same content
@@ -92,8 +92,8 @@ care which database either side uses. The steps in [SQLite](sqlite.md#move-to-po
 
 ## For contributors
 
-The MySQL driver, its plugin and statement plans are in `apps/api/src/db/mysql/` (ADR 0001, "MySQL"), the
-content dialect in `apps/api/src/content/compiler/dialect/mysql.ts`. Run the integration suite on MySQL with
+The MySQL driver, its plugin and statement plans are in `apps/api/src/db/mysql/`, the content dialect in
+`apps/api/src/content/compiler/dialect/mysql.ts`. Run the integration suite on MySQL with
 `TEST_DATABASE_URL=mysql://root@127.0.0.1:3306/` (test databases are created beside it); set
 `TEST_POSTGRES_URL` too to compare the MySQL baseline with the PostgreSQL migrations. Tests that cannot run on
 MySQL are listed, each with its reason, in `apps/api/test/helpers/dialect.ts`. Migrations follow the twin rule

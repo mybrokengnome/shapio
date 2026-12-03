@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useExtensionThemes } from '@/api/extensionThemes';
 import { BUILT_IN_THEMES } from '@/constants/themes';
 
-export type ThemeOption = {
+type ThemeOption = {
   key: string;
   name: string;
   description: string | undefined;

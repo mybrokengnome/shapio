@@ -31,7 +31,7 @@ import {
 } from './steps.js';
 
 /**
- * The change planner (brief §5 steps 3–5): diff, classify, validate against the whole proposed schema and
+ * The change planner: diff, classify, validate against the whole proposed schema and
  * derive the prerequisite and follow-up work. Pure: impact (which needs content) is added by impact.ts.
  */
 export type ChangePlan = {
@@ -50,7 +50,7 @@ export type ChangePlan = {
   summary: ChangeSummary;
   /**
    * Models whose entries or API shape are affected: the model's family, every model embedding a component,
-   * or an interface's members (plan interfaces: their lists and GraphQL types change with the contract).
+   * or an interface's members (their lists and GraphQL types change with the contract).
    */
   affectedModelIds: string[];
   prerequisites: PrerequisiteStep[];
@@ -229,7 +229,7 @@ const proposedSchema = (
 /**
  * Models a change affects: a model's family (it and every model extending it, before and after the change),
  * every model embedding a component, directly, through components or by inheritance, or every member of an
- * interface (plan interfaces: their entries do not change, but the API shape they are served in does, so
+ * interface (their entries do not change, but the API shape they are served in does, so
  * activation locks, events, deployments and webhooks cover them).
  */
 const affectedModelsOf = (
@@ -304,7 +304,7 @@ const deletionIssues = (
     message: `"${child.apiKey}" extends "${definition.apiKey}"; delete it or move it under another type first`,
     definitionId: definition.id,
   })),
-  // An interface with members (plan interfaces): each member must stop implementing it first.
+  // An interface with members: each member must stop implementing it first.
   ...interfaceDeletionIssues(active, definition.id),
 ];
 
@@ -398,7 +398,7 @@ const familyContentSteps = (
  * content (affected models, value locations, index counts) runs on the full set, because a shared component
  * is embedded by models of every site and MySQL's index cap is per table, across all sites. Content work
  * reads resolved definitions (effective fields): a change to a model that others extend is planned for
- * every family member (plan polymorphic-types, decision 5), and a component embedded by inheritance is
+ * every family member, and a component embedded by inheritance is
  * found in every model that inherits it.
  */
 export const buildChangePlan = ({
@@ -415,7 +415,7 @@ export const buildChangePlan = ({
   const scopedProposed = proposedSchema(scopedActive, subject.id, after, siteId);
   const active = resolveSchema(scopedActive.map((entry) => entry.definition));
   const proposed = resolveSchema(scopedProposed.map((entry) => entry.definition));
-  // The network-wide indexes let a relation target that widens keep its values (plan interfaces, D9).
+  // The network-wide indexes let a relation target that widens keep its values.
   const index = { before: active.index, after: proposed.index };
   const changes = classifyChanges(diffDefinitions(before, after), { before, after, index });
   const issues = after
@@ -424,7 +424,7 @@ export const buildChangePlan = ({
   const affectedModelIds = affectedModelsOf(subject, active, proposed);
 
   // A component is one definition; a model is planned for its whole family; an interface stores nothing, so
-  // it has no content or index work (plan interfaces, D9).
+  // it has no content or index work.
   const members: MemberChange[] = isModelDefinition(subject)
     ? memberChanges({ subjectId: subject.id, before, after, hasContent, existingIds, active, proposed })
     : [];

@@ -1,5 +1,5 @@
 /**
- * Admin themes (docs/plans/themes.md): a theme is a named, complete set of these tokens for a light variant, a
+ * Admin themes: a theme is a named, complete set of these tokens for a light variant, a
  * dark variant or both. One list, shared by the admin's stylesheets (and their tests) and the API, which
  * validates themes declared by extensions (`shapio.config` `themes`).
  */

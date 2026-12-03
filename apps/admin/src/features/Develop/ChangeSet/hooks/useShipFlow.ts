@@ -15,7 +15,7 @@ import { EDITABLE_STATUSES } from '../../Changes/constants';
 import { targetMovedOf } from '../helpers/targetMoved';
 
 /**
- * Shipping a reviewed set (plan developer-face §5): breaking and destructive changes must be acknowledged,
+ * Shipping a reviewed set: breaking and destructive changes must be acknowledged,
  * and an interactive ship is strict: it sends the set version and the entry draft versions this review
  * showed, so anything that moved since makes the server refuse (409) and the page shows "changed since you
  * looked" with Refresh. The acknowledgements reset whenever a new review loads.

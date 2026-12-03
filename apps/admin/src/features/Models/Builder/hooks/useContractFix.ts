@@ -9,14 +9,14 @@ import { useDefinitionDraftStore } from '@/stores/definitionDraft';
 import { copyContractField, type MissingContractIssue } from '../../helpers/interfaces';
 
 /** A member that lacks contract fields: fixable here (in this site's view), or on its own site first. */
-export type LackingMember =
+type LackingMember =
   | { kind: 'here'; id: string; label: string; fieldApiKeys: string[] }
   | { kind: 'elsewhere'; siteKey?: string; fieldApiKeys: string[] };
 
 /**
- * The members an interface's draft leaves without a contract field (plan interfaces decision 4) and the fix:
+ * The members an interface's draft leaves without a contract field and the fix:
  * one change set with each member here getting a copy of the missing fields (fresh IDs) and the interface's
- * draft, which then opens. A member on another site is listed, never offered (decision 14: a change set
+ * draft, which then opens. A member on another site is listed, never offered (a change set
  * belongs to one site).
  */
 export const useContractFix = (issues: readonly MissingContractIssue[]) => {

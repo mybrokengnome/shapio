@@ -4,12 +4,12 @@ import * as mediaReferencesRepository from '../repositories/mediaReferences.js';
 import type { ReferenceScope } from '../repositories/mediaReferences.js';
 
 /**
- * Media references for package E. Content saves call these inside the transaction that moves an entry
+ * Media references of content. Content saves call these inside the transaction that moves an entry
  * head, so "used in" and delete protection always match the committed heads. References are per entry
  * head: (entry, locale, state ∈ draft|published), one row per (asset, field).
  */
 
-export type MediaReference = {
+type MediaReference = {
   assetId: string;
   entryId: string;
   modelId: string;

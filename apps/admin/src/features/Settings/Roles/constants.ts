@@ -7,8 +7,6 @@ import {
 } from '@shapio/client';
 import type { MatrixRules } from './PermissionMatrix/helpers/permissionMatrix';
 
-export { GLOBAL_ACTIONS };
-
 /**
  * The permission matrix per role kind. Admin roles: every content action per model, "own entries" (entries
  * the admin created) and field lists where they mean something. Delivery roles: read per model, with field
@@ -63,6 +61,3 @@ export const ACTION_LABEL_KEYS = {
 } as const satisfies Record<PermissionAction, string>;
 
 export const ROLE_KINDS: readonly RoleKind[] = ['admin', 'delivery'];
-
-/** Same rule as the server (admin_roles.key check constraint). */
-export const ROLE_KEY_PATTERN = /^[a-z][a-z0-9-]{0,62}$/;

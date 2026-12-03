@@ -8,7 +8,7 @@ import { E2E_BASE_PATH } from './support/constants';
 import { openKeyboardSuite } from './support/keyboardSuite';
 
 /**
- * Assist fills empty fields across entries (plan write-and-fill, Fill), on its own server with assist on and
+ * Assist fills empty fields across entries, on its own server with assist on and
  * the loopback fake model: from the Inbox's "Required fields left empty" and from a content type's "Fill
  * in…". Proposals are reviewed per entry; Accept saves the draft and adds a published entry to the run's
  * change set, a never-published one stays a draft, Reject leaves the field empty, and nothing goes live:

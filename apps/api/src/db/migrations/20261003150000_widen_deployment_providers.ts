@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Deploy adapters (plan agentic-ecosystem §B2): deployment connections may use the Vercel and Netlify
+ * Deploy adapters: deployment connections may use the Vercel and Netlify
  * providers. The check is re-added NOT VALID and then validated, so existing rows are checked without
  * blocking writes for the scan.
  */

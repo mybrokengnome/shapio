@@ -40,7 +40,7 @@ type SharedEntriesProps = {
 };
 
 /**
- * A collection whose shared entries live in another workspace (plan shared-content, D10): the home's published
+ * A collection whose shared entries live in another workspace: the home's published
  * entries, read-only, so editors here can browse what they link to. No New, bulk actions, quick edit, fill-in,
  * row actions, or status filter: the entries are created, edited, and published in the home only.
  */

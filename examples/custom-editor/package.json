@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@shapio/editor-sdk": "^0.0.0",
+    "@shapio/editor-sdk": "^0.11.0",
     "@types/react": "^19.0.0",
     "react": "^19.0.0",
     "typescript": "^6.0.0",

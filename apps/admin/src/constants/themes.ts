@@ -1,6 +1,6 @@
 import type { BuiltInThemeKey, ThemeVariant } from '@shapio/schema';
 
-export type BuiltInThemeMeta = {
+type BuiltInThemeMeta = {
   key: BuiltInThemeKey;
   /** The one variant the theme defines (styles/themes/<key>.css): every built-in theme is a single look. */
   variants: readonly ThemeVariant[];

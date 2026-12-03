@@ -114,7 +114,7 @@ export const CONTENT_ITEMS: readonly NavItemDefinition[] = [
 ];
 
 /**
- * Developer areas (plan developer-face §2): the group shows only with tokens or webhooks management or a
+ * Developer areas: the group shows only with tokens or webhooks management or a
  * schema permission (helpers/modelPermissions `canSeeDevelop`).
  */
 export const DEVELOP_ITEMS: readonly NavItemDefinition[] = [
@@ -164,7 +164,7 @@ export const DEVELOP_ITEMS: readonly NavItemDefinition[] = [
  * too, so people looking for how to add an editor find it; it needs `users.manage` from a role on every
  * site, since only those roles open the network view.
  */
-export const TEAM_ITEM = {
+const TEAM_ITEM = {
   key: 'team',
   labelKey: 'shell.nav.team',
   icon: Users,
@@ -198,7 +198,7 @@ export const WORKSPACE_ITEMS: readonly NavItemDefinition[] = [
   { key: 'network', labelKey: 'sites.network', icon: Globe2, to: '/network', network: true },
 ];
 
-/** The network view (sites plan §H): about the whole instance rather than one site. */
+/** The network view: about the whole instance rather than one site. */
 export const NETWORK_ITEMS: readonly NavItemDefinition[] = [
   { key: 'sites', labelKey: 'shell.nav.sites', icon: Globe2, to: '/network/workspaces' },
   {

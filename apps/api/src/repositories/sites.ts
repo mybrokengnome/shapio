@@ -5,7 +5,7 @@ import type { DB, Sites } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type SiteRow = Selectable<Sites>;
-export type NewSite = Pick<Insertable<Sites>, 'key' | 'name'>;
+type NewSite = Pick<Insertable<Sites>, 'key' | 'name'>;
 
 export const list = (trx: Executor = db) =>
   trx.selectFrom('sites').selectAll().orderBy('is_primary', 'desc').orderBy('name').orderBy('key').execute();
@@ -146,7 +146,7 @@ export const updateSeoDefaultsIfVersion = (
 
 const APPROVAL_COLUMNS = ['id', 'name', 'version', 'approval_mode', 'approval_workflow'] as const;
 
-/** A site's approval mode and custom workflow (plan approval-workflows), with the version an update must name. */
+/** A site's approval mode and custom workflow, with the version an update must name. */
 export const findApprovalSetting = (id: string, trx: Executor = db) =>
   trx.selectFrom('sites').select(APPROVAL_COLUMNS).where('id', '=', id).executeTakeFirst();
 

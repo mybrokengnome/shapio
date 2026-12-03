@@ -9,7 +9,7 @@ import {
 } from '@shapio/schema';
 
 /**
- * What activations did to stored VALUES (plan schema-lenses, review): a lens compares two shapes, so it
+ * What activations did to stored VALUES (review): a lens compares two shapes, so it
  * cannot see that a step in between dropped or cut values (a text field made a number drops every value; a
  * list made single keeps only its first item, and making it a list again does not bring the rest back). The
  * review walks the activation steps between a client's version and now, plus the proposed change, and maps
@@ -32,7 +32,7 @@ const conversionKeepsEveryValue = (change: ClassifiedChange): boolean =>
   lensEffectOfChange({ ...change, from: change.to, to: change.from, dropsValues: false }) === 'converted';
 
 /** What one classified step does to the stored values of its field. */
-export const valueEffectOfChange = (change: ClassifiedChange): LensEffect => {
+const valueEffectOfChange = (change: ClassifiedChange): LensEffect => {
   if (change.dropsValues || change.kind === 'field.removed') {
     return 'nulled';
   }

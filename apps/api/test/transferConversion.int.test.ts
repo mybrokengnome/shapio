@@ -103,7 +103,7 @@ const stateOf = async (instance: Instance, entryId: string) => {
 
 /**
  * A schema conversion writes revisions with the reason `conversion` and persists the IDs of the items it
- * rewrites (plan item-ids): a bundle exported after one imports again, into the same instance and a new one,
+ * rewrites: a bundle exported after one imports again, into the same instance and a new one,
  * with its history, reasons, item IDs and values.
  */
 describe('transfer after a schema conversion', () => {

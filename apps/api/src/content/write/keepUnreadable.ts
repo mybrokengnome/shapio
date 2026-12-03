@@ -1,6 +1,7 @@
 import { type ComponentDefinition, type DefinitionLens, type FieldDefinition } from '@shapio/schema';
 import { ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { matchesFieldType } from '../compiler/select.js';
 import { newItemId, type ComponentLookup } from '../itemIds.js';
 import { COMPONENT_KEY, isMissingValue } from '../validator/index.js';
@@ -22,7 +23,7 @@ import { CARRY_MAX_ITEMS, listCapOf, listTooLong, NO_PAIRINGS, type FieldPairing
  * audience, or deprecated), or through a schema version does not know it (added since) or cannot write it
  * (changed since), would wipe that field's stored value just by sending back what it read. Such fields are
  * carried over from the stored instance the written one continues, in storage form (never through today's
- * input validator), and every written instance keeps that instance's ID (plan item-ids):
+ * input validator), and every written instance keeps that instance's ID:
  *
  * - Which stored instance each written one continues is decided once per write (`pairComponentItems`, or the
  *   write through a schema version), by the item IDs the client sent, else by what the caller sees of each item.
@@ -39,7 +40,7 @@ import { CARRY_MAX_ITEMS, listCapOf, listTooLong, NO_PAIRINGS, type FieldPairing
 export type { ComponentLookup };
 export { lensFieldSet };
 
-export type KeepOptions = {
+type KeepOptions = {
   /** The caller's view. Without one, it is made from `readable` and the options below (tests, admin writes). */
   view?: CallerView;
   /** The caller may read the entry (default true). Without, comparisons use what it may write. */
@@ -63,9 +64,6 @@ export type KeepOptions = {
    */
   shown?: ReadonlyArray<Readonly<ContentData>>;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const at = (value: unknown, index: number): unknown => (Array.isArray(value) ? value[index] : undefined);
 
@@ -224,7 +222,7 @@ const mergeHiddenTargets = (
  * cannot see (`mergeHiddenTargets`). Anything else (a stored value that no longer fits its field included) is
  * written as sent.
  */
-export const keepBehindRead = (
+const keepBehindRead = (
   view: CallerView,
   scope: ViewScope,
   field: FieldDefinition,

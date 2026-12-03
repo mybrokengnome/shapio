@@ -26,7 +26,7 @@ import { tableInfo, type MysqlTableInfo } from './tables.js';
 export const ref = (column: string, table?: string): ReferenceNode =>
   ReferenceNode.create(ColumnNode.create(column), table === undefined ? undefined : TableNode.create(table));
 
-export const equals = (left: OperationNode, right: OperationNode) =>
+const equals = (left: OperationNode, right: OperationNode) =>
   BinaryOperationNode.create(left, OperatorNode.create('='), right);
 
 export const valueNode = (value: unknown): OperationNode =>

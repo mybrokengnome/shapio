@@ -30,13 +30,13 @@ import { sitePaths, SITE_TAG, WORKSPACE_TAG } from './openapiSite.js';
 import { snapshotPaths, SNAPSHOTS_TAG } from './openapiSnapshots.js';
 
 /**
- * OpenAPI 3.1 for the active schema (build plan §3.10): generated in memory from the registry, never from
+ * OpenAPI 3.1 for the active schema: generated in memory from the registry, never from
  * route source files, so a model change shows up in the document at once. Covers the delivery API and the
  * admin content API per model, with each model's entry, input and component schemas, plus the snapshot
- * routes (openapiSnapshots.ts). Models are described with their effective fields (plan polymorphic-types):
+ * routes (openapiSnapshots.ts). Models are described with their effective fields:
  * a model that extends another is served under its ancestors' route key (`/api/content/products/digital`),
  * and a model with children reads, lists and is related to as `<Name>Any`, one of its family's schemas told
- * apart by `__model`, which every delivered entry carries. An interface (plan interfaces) has `<Name>` (its
+ * apart by `__model`, which every delivered entry carries. An interface has `<Name>` (its
  * contract), `<Name>Any` (one of its members' schemas) and a read-only list route under its plural; a relation
  * to any entry holds `AnyEntry`, one of every model's schemas.
  */
@@ -256,7 +256,7 @@ const objectSchema = (
 };
 
 /**
- * Every component item's stable ID (plan item-ids): required on output; optional on input, where sending back
+ * Every component item's stable ID: required on output; optional on input, where sending back
  * the `id` of each item read is what pairs it with the stored item it continues.
  */
 /** What the server issues: 12 letters and digits. */
@@ -284,7 +284,7 @@ const SYSTEM_PROPERTIES: Record<string, JsonSchema> = {
 const COMMON_SCHEMAS: Record<string, JsonSchema> = {
   RichText: {
     type: 'object',
-    description: 'Versioned rich-text document (ADR 0003): ProseMirror JSON in an envelope.',
+    description: 'Versioned rich-text document: ProseMirror JSON in an envelope.',
     properties: { format: { const: 'shapio-richtext' }, version: { const: 1 }, doc: { type: 'object' } },
     required: ['format', 'version', 'doc'],
   },
@@ -318,7 +318,7 @@ const COMMON_SCHEMAS: Record<string, JsonSchema> = {
   },
   Kind: {
     type: 'object',
-    description: 'One kind of a family list (plan polymorphic-types)',
+    description: 'One kind of a family list',
     properties: {
       apiKey: { type: 'string', description: 'The singular API ID' },
       label: { type: 'string' },
@@ -329,7 +329,7 @@ const COMMON_SCHEMAS: Record<string, JsonSchema> = {
   },
   InterfaceMember: {
     type: 'object',
-    description: 'One member type of an interface list (plan interfaces)',
+    description: 'One member type of an interface list',
     properties: {
       apiKey: { type: 'string', description: 'The singular API ID' },
       label: { type: 'string' },
@@ -697,13 +697,13 @@ const modelPaths = (model: ModelDefinition, snapshot: SchemaSnapshot): Record<st
       },
     },
   };
-  // Shared entries are written in their home workspace only (plan shared-content, D5): elsewhere the document
+  // Shared entries are written in their home workspace only: elsewhere the document
   // lists the type's reads, as GraphQL drops its mutations there.
   return homedElsewhere(snapshot, snapshot.siteId, model.id) ? readRoutesOf(paths) : paths;
 };
 
 /**
- * An interface's delivery routes (plan interfaces, D6): its list over every member the caller may read
+ * An interface's delivery routes: its list over every member the caller may read
  * (`meta.members` names them) and one entry by ID, each entry in its own type's shape. Read-only: an entry is
  * written through its own type's route.
  */
@@ -774,7 +774,7 @@ const interfacePaths = (
   };
 };
 
-export type OpenApiOptions = { serverUrl: string; version: string };
+type OpenApiOptions = { serverUrl: string; version: string };
 
 /** The singular API IDs of a model's lineage, root first. */
 const kindLineageOf = (snapshot: SchemaSnapshot, modelId: string): string[] =>

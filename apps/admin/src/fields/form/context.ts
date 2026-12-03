@@ -62,7 +62,7 @@ export const useEntryForm = <T>(selector: (state: EntryFormState) => T): T =>
   useStore(useEntryFormStore(), selector);
 
 /** The definition and values of the level a field sits in (the entry, or one component item). */
-export type SiblingValues = { definition: SchemaDefinition; values: Readonly<Record<string, unknown>> };
+type SiblingValues = { definition: SchemaDefinition; values: Readonly<Record<string, unknown>> };
 
 export const SiblingValuesContext = createContext<SiblingValues | null>(null);
 

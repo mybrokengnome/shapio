@@ -6,7 +6,7 @@ type PlaceholderAction = { add: { id: string; pos: number } } | { remove: { id: 
 
 const specId = (spec: unknown) => (spec as { id?: string } | undefined)?.id;
 
-export const uploadPlaceholderKey = new PluginKey<DecorationSet>('uploadPlaceholder');
+const uploadPlaceholderKey = new PluginKey<DecorationSet>('uploadPlaceholder');
 
 /** The placeholder's look: a muted band with a spinner, built from DOM (a widget, never in the document). */
 const placeholderDom = (label: string) => {

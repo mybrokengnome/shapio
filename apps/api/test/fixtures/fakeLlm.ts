@@ -23,7 +23,7 @@ export type FakeLlmCall = {
 };
 
 export type FakeLlmReply = { text: string; refusal?: boolean } | { status: number; message: string };
-export type FakeLlmResponder = (call: FakeLlmCall, index: number) => FakeLlmReply;
+type FakeLlmResponder = (call: FakeLlmCall, index: number) => FakeLlmReply;
 
 type Part = { type?: string; text?: string };
 type Message = { role?: string; content?: string | Part[] };

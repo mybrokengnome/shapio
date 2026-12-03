@@ -10,13 +10,13 @@ import { OTHER_WORKSPACE_DETAIL } from './classify.js';
 import type { MediaAssetRecord } from './format.js';
 
 /**
- * Media rows of an import (package L). The files are already in the target's storage under the bundle's
+ * Media rows of an import. The files are already in the target's storage under the bundle's
  * keys: uploaded by `shapio import` from a `--with-media` bundle (checked against the manifest's SHA-256
  * on upload), or copied there by the operator (same bucket, rsync of MEDIA_PATH). Each new asset's file is
  * verified against the manifest before its row is written; its variants are then rendered again by the
  * usual `media.process` job, so they are never copied.
  */
-export type MediaImportError = { id: string; code: string; message: string };
+type MediaImportError = { id: string; code: string; message: string };
 
 /** `<visibility>/<asset id>/...`: an import may only point an asset at its own objects. */
 export const isAssetKey = (asset: Pick<MediaAssetRecord, 'id' | 'storageKey' | 'visibility'>) =>
@@ -54,7 +54,7 @@ const verifyFile = async (
   return sha256;
 };
 
-export type MediaBatchResult = { added: number; unchanged: number; errors: MediaImportError[] };
+type MediaBatchResult = { added: number; unchanged: number; errors: MediaImportError[] };
 
 export const importMediaBatch = async (
   db: Database,

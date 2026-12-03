@@ -17,7 +17,7 @@ import { tableNameOf } from './subqueries.js';
 import { tableInfo } from './tables.js';
 
 /**
- * PostgreSQL's NULL placement on MySQL (ADR 0001, "MySQL"): PostgreSQL sorts NULLs last ascending and first
+ * PostgreSQL's NULL placement on MySQL: PostgreSQL sorts NULLs last ascending and first
  * descending, MySQL the reverse. An ORDER BY item that may be NULL gets an `(expr is null)` item before it;
  * a NOT NULL column of a table in scope (`tables.ts`) does not, so index-ordered scans stay possible.
  */

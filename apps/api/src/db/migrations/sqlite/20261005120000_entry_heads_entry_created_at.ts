@@ -3,7 +3,7 @@ import { sql, type Kysely } from 'kysely';
 /**
  * SQLite twin of `../20261005120000_entry_heads_entry_created_at.ts`. One process holds the write lock, so
  * the backfill is one statement and the index is built here (a plain `CREATE INDEX`; writers wait for it, the
- * documented single-process limitation of ADR 0001, "D2: as built").
+ * documented single-process limitation, documentation/sqlite.md).
  */
 const INDEX = 'entry_heads_entry_order_idx';
 

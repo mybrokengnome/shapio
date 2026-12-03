@@ -14,7 +14,7 @@ type PublishOthersAlertProps = {
 };
 
 /**
- * Publishing is per locale (ADR 0004), so other published locales keep their older shared values until
+ * Publishing is per locale, so other published locales keep their older shared values until
  * they are published too: one action publishes them all, "Not now" hides the notice until the next publish.
  */
 export const PublishOthersAlert = ({

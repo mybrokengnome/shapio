@@ -89,7 +89,7 @@ export type DeliveryCacheContext = {
   drafts: boolean;
 };
 
-export type NextReadInput = {
+type NextReadInput = {
   /** The client's `next` option. */
   client: NextCacheOptions | false | undefined;
   /** The read's own `next` option. */

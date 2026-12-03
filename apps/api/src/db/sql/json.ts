@@ -5,7 +5,7 @@ import { asJson } from './typed.js';
 import { mysqlJsonArrayOf } from './values.js';
 
 /**
- * JSON primitives for Shapio's own JSON columns and aggregates (dialect boundary, ADR 0001). Content
+ * JSON primitives for Shapio's own JSON columns and aggregates (dialect boundary). Content
  * values are compiled by `content/compiler`, not here.
  *
  * `flavor` picks PostgreSQL's `jsonb` or `json` functions. Both read back as the same JavaScript value
@@ -16,10 +16,10 @@ import { mysqlJsonArrayOf } from './values.js';
  * JSON type, a boolean column becomes 0/1 and a JSON column is embedded as a string. Shapio only builds JSON
  * from text, UUID and number columns here.
  */
-export type JsonFlavor = 'jsonb' | 'json';
+type JsonFlavor = 'jsonb' | 'json';
 
 /** One ordering term of an aggregate. */
-export type AggregateOrder = { column: string; direction?: 'asc' | 'desc'; nulls?: 'first' | 'last' };
+type AggregateOrder = { column: string; direction?: 'asc' | 'desc'; nulls?: 'first' | 'last' };
 
 const FUNCTIONS = {
   jsonb: { object: sql`jsonb_build_object`, agg: sql`jsonb_agg`, emptyArray: sql`'[]'::jsonb` },

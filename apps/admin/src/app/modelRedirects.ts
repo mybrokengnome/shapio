@@ -5,8 +5,8 @@ import { definitionsQueryOptions } from '@/api/schema';
 import type { ModelTab } from '@/features/Models/constants';
 
 /**
- * The old `/models/*` URLs (bookmarks, links in older builds) after "Models" left the navigation (plan
- * editor-experience §6, §9): a model's builder is the Structure tab of its place, components live under
+ * The old `/models/*` URLs (bookmarks, links in older builds) after "Models" left the navigation: a
+ * model's builder is the Structure tab of its place, components live under
  * Develop, and new types are created at `/content/new`.
  */
 

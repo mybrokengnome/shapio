@@ -28,7 +28,7 @@ import type { SchemaSnapshot } from '../../snapshot.js';
  * Masks are the per-model unions `Policy.readMask` and `Policy.writeMask`: a field one grant shows on some rows
  * only is in the schema and resolves to null on the other rows (the resolve-time check in outputTypes.ts).
  * A model that extends another is evaluated over its effective fields (inherited first), with its ancestors'
- * grants applying to it (plan polymorphic-types D8).
+ * grants applying to it.
  */
 export type ModelVisibility = {
   /** Read queries and the entry type exist only when the caller may read the model. */
@@ -84,7 +84,7 @@ const SCHEMA_ACTIONS = [
 ] as const satisfies readonly ModelAction[];
 type SchemaAction = (typeof SCHEMA_ACTIONS)[number];
 
-/** Delivery callers see `public: false` fields only where a grant names them (ADR 0005); admins see all. */
+/** Delivery callers see `public: false` fields only where a grant names them; admins see all. */
 const isDeliveryPrincipal = (principal: Principal): boolean =>
   principal.kind === 'appUser' ||
   principal.kind === 'anonymous' ||

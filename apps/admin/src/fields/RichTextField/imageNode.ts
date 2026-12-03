@@ -12,7 +12,7 @@ declare module '@tiptap/core' {
 const STABLE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * `image`: a media library reference plus alt text, never a URL (ADR 0003), so private media stays private
+ * `image`: a media library reference plus alt text, never a URL, so private media stays private
  * and delivery resolves the URL. Only images carrying a valid `data-media-id` survive a paste. The editor
  * adds its React node view (`ImageView`) on top; the schema alone is shared with tests.
  */

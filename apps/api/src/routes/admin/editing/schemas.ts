@@ -2,7 +2,7 @@ import { Type } from 'typebox';
 import { HEALTH_RULES } from '../../../content/health/rules.js';
 import { EntryParamsSchema, LocaleCodeSchema, ModelParamsSchema } from '../../schemas/content.js';
 
-/** Request and response schemas of the entry document's endpoints (plan editor-experience §2, §9). */
+/** Request and response schemas of the entry document's endpoints. */
 const closed = { additionalProperties: false } as const;
 
 const HealthRuleSchema = Type.Enum(HEALTH_RULES);

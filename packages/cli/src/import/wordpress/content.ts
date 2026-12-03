@@ -13,7 +13,7 @@ const SHORTCODE_CLOSE = /\[\/([a-z][a-z0-9_-]*)\]/gi;
 const KNOWN_SHORTCODES = /\[(gallery|embed|video|audio|playlist|contact-form-7|contact-form)\b[^\]]*\]/gi;
 
 /** `[caption]<img> text[/caption]` → `<figure><img><figcaption>text</figcaption></figure>`. */
-export const expandCaptions = (html: string): string =>
+const expandCaptions = (html: string): string =>
   html.replace(CAPTION, (match, inner: string) => {
     const parts = CAPTION_MEDIA.exec(inner);
     if (!parts) {

@@ -27,9 +27,9 @@ import type { ResolvedConnection, RunContext } from './types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export const DEPLOYMENT_JOB_MAX_ATTEMPTS = 5;
+const DEPLOYMENT_JOB_MAX_ATTEMPTS = 5;
 
-export type RunTrigger = 'publish' | 'change_set' | 'schema' | 'manual' | 'retry';
+type RunTrigger = 'publish' | 'change_set' | 'schema' | 'manual' | 'retry';
 
 const timelineEvent = (
   status: TimelineEvent['status'],

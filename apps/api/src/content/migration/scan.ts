@@ -5,7 +5,7 @@ import * as entryHeadsRepository from '../../repositories/entryHeads.js';
 import type { ScannedHead } from '../../repositories/entryHeads.js';
 
 /**
- * Resumable scans over entries for schema prerequisites (ADR 0002 transitional write policy).
+ * Resumable scans over entries for schema prerequisites, while entry writes continue.
  *
  * The watermark is read while holding the models' exclusive advisory locks for an instant: no entry write
  * (which holds the shared lock for its whole transaction) is in flight then, so every head with
@@ -13,7 +13,7 @@ import type { ScannedHead } from '../../repositories/entryHeads.js';
  * entries whose heads are all at or below the watermark while writes continue; activation re-checks the
  * entries with a head above it.
  */
-export const ENTRY_BATCH_SIZE = 200;
+const ENTRY_BATCH_SIZE = 200;
 
 export const acquireWatermark = (database: Database, modelIds: readonly string[]): Promise<string> =>
   database.transaction().execute(async (trx) => {
@@ -30,7 +30,7 @@ export const changedAfter = (heads: readonly ScannedHead[], watermark: string) =
 
 export type EntryCursor = string | null;
 
-export type EntryScanOptions = {
+type EntryScanOptions = {
   modelIds: readonly string[];
   /** Only entries with a head changed after this sequence number. */
   changedAfterSeq?: string;

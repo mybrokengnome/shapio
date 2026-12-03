@@ -54,7 +54,7 @@ export default async function globalSetup() {
       LOG_PRETTY: 'false',
       RATE_LIMIT_MAX: '5000',
       EMAIL_TRANSPORT: 'console',
-      // App users (package I): confirmation emails link to the user's site; console email logs them.
+      // App users: confirmation emails link to the user's site; console email logs them.
       APP_AUTH_CONFIRM_EMAIL_URL: 'https://site.example.com/confirm-email',
       MEDIA_PATH: join(ARTIFACTS_DIR, 'media'),
       // publishing.spec.ts runs its webhook and build receivers on loopback; webhooks opt in per hook.

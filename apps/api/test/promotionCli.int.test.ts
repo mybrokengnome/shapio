@@ -7,7 +7,7 @@ import { startInstances, type InstanceClient, type TestInstances } from './helpe
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * The pull commands of the `shapio` CLI against two real instances (plan promotion §9): `dev` ships change sets,
+ * The pull commands of the `shapio` CLI against two real instances: `dev` ships change sets,
  * and the CLI, pointed at `target`, adds dev as an environment, tests it, lists what it offers, runs dry runs,
  * pulls a set, pulls and ships one, and gets exit code 2 for a conflict until it overwrites it.
  */

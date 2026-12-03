@@ -1,5 +1,5 @@
 /**
- * App users and app roles as administrators manage them (package I), mirroring the TypeBox route schemas in
+ * App users and app roles as administrators manage them, mirroring the TypeBox route schemas in
  * apps/api/src/routes/admin/{appUsers,appRoles}. JSON is camelCase; timestamps are ISO-8601.
  */
 import type { RoleCondition } from './types.js';

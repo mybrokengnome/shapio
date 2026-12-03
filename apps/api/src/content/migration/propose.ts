@@ -8,7 +8,7 @@ import { convertValue, isEntryLevelConversion } from './convert.js';
 import { ownerContainers } from './paths.js';
 
 /**
- * What a schema change would store for one entry, computed in memory (ADR 0002 pipeline). Conversions and
+ * What a schema change would store for one entry, computed in memory. Conversions and
  * backfills are applied here, checked against the proposed schema, and written to storage only inside the
  * activation transaction, so a change that fails leaves stored content untouched.
  */
@@ -18,7 +18,7 @@ export const isTransformStep = (step: ContentStep): step is TransformStep =>
   step.kind === 'convert' || step.kind === 'backfill';
 
 /** The fields of a head the entry-level conversions read (stored heads and proposed ones alike). */
-export type HeadLike = Pick<ScannedHead, 'locale' | 'state' | 'revision_id' | 'data' | 'autosaved_at'>;
+type HeadLike = Pick<ScannedHead, 'locale' | 'state' | 'revision_id' | 'data' | 'autosaved_at'>;
 
 export type ProposedHead = ScannedHead & {
   /** The data (or, for a head the conversion publishes, the head itself) differs from what is stored. */

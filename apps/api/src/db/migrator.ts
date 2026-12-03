@@ -17,7 +17,7 @@ type MigrationLogger = {
   info: (obj: object, msg: string) => void;
 };
 
-export class MigrationError extends Error {
+class MigrationError extends Error {
   readonly results: readonly MigrationResult[];
 
   constructor(message: string, results: readonly MigrationResult[], options?: ErrorOptions) {
@@ -65,7 +65,7 @@ class SqliteMigrator extends Migrator {
 }
 
 /**
- * Migrations must stay in order; out-of-order additions are rejected (see build plan §2). The list depends
+ * Migrations must stay in order; out-of-order additions are rejected. The list depends
  * on the handle's dialect (SQLite and MySQL start from a baseline).
  */
 export const createMigrator = (db: Kysely<DB>): Migrator => {

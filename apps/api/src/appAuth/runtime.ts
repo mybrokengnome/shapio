@@ -11,7 +11,7 @@ export type ResolvedAppUser = { roleIds: readonly string[] } | null;
 /** A bounded map: the oldest entry goes first once it is full (insertion order = age). */
 export type BoundedCache<V> = { get: (key: string) => V | undefined; set: (key: string, value: V) => void };
 
-export const createBoundedCache = <V>(maxSize: number): BoundedCache<V> => {
+const createBoundedCache = <V>(maxSize: number): BoundedCache<V> => {
   const entries = new Map<string, V>();
   return {
     get: (key) => entries.get(key),

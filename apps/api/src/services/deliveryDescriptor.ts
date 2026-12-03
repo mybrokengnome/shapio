@@ -7,7 +7,7 @@ import * as schemaVersionsRepository from '../repositories/schemaVersions.js';
 import * as systemSettingsRepository from '../repositories/systemSettings.js';
 
 /**
- * What an in-process delivery reader (plan next-in-process §2) needs from the server's configuration to answer
+ * What an in-process delivery reader needs from the server's configuration to answer
  * exactly as the server does, without its environment: where Shapio is served (absolute media URLs) and where
  * media lives. Never a secret: S3 credentials and the signing secret are the reader's own options.
  */

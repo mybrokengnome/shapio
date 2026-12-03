@@ -1,6 +1,7 @@
 import type { FieldDefinition } from '@shapio/schema';
 import type { ContentData } from '../../db/contentData.js';
 import { AppError } from '../../helpers/appError.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { ComponentLookup } from '../itemIds.js';
 import { COMPONENT_KEY, isMissingValue } from '../validator/index.js';
 import { pointer } from '../validator/issues.js';
@@ -12,9 +13,6 @@ import { pointer } from '../validator/issues.js';
  */
 export const forbiddenComponentFields = (message: string, fields: readonly string[]) =>
   new AppError(403, 'FORBIDDEN_FIELD', message, { fields: [...fields] });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** JSON pointers (today's API IDs) of the component fields `patch` sets that `writable` refuses. */
 export const unwritableComponentFields = (

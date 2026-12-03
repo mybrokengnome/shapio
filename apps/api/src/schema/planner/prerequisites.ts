@@ -4,7 +4,7 @@ import { enqueueJob } from '../../jobs/queue.js';
 import type { ChangePlan } from './plan.js';
 
 /**
- * Job definitions for schema changes (ADR 0007 queue). Prerequisites of one change run in order inside a
+ * Job definitions for schema changes (on the job queue). Prerequisites of one change run in order inside a
  * single resumable `schema.change` job (checkpointed per step), which then activates the revision. A
  * `schema apply` that needs prerequisites runs all its changes in one such job and activates them together.
  * Post-activation work runs as one idempotent `schema.followUp` job.

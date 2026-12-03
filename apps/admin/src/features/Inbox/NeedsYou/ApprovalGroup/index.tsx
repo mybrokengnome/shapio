@@ -14,7 +14,7 @@ type ApprovalGroupProps = { group: AwaitingApprovalGroup };
 
 /**
  * "Awaiting your approval": each set this admin can sign off now, who asked and when, the stage it is at, the
- * note, and a link to review it (plan approval-workflows). Shown first: a person is waiting.
+ * note, and a link to review it. Shown first: a person is waiting.
  */
 export const ApprovalGroup = ({ group }: ApprovalGroupProps) => {
   const { t } = useTranslation();

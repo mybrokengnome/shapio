@@ -6,9 +6,9 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 export type SchemaChangeJobRow = Selectable<SchemaChangeJobs>;
 export type SchemaChangeStatus = 'pending' | 'running' | 'activated' | 'failed' | 'canceled';
-export type SchemaChangeTarget = { type: 'model' | 'locale'; id: string };
+type SchemaChangeTarget = { type: 'model' | 'locale'; id: string };
 
-export type NewSchemaChangeJob = {
+type NewSchemaChangeJob = {
   target: SchemaChangeTarget;
   modelId: string | null;
   fromRevisionId: string | null;
@@ -39,10 +39,6 @@ export const insert = (change: NewSchemaChangeJob, trx: Executor = db) =>
 
 export const findById = (id: string, executor: Executor = db) =>
   executor.selectFrom('schema_change_jobs').selectAll().where('id', '=', id).executeTakeFirst();
-
-/** Locks the row for the caller's transaction (activation re-reads it under the schema lock). */
-export const findByIdForUpdate = (id: string, trx: Transaction<DB>) =>
-  trx.selectFrom('schema_change_jobs').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
 
 export const findInFlight = (target: SchemaChangeTarget, executor: Executor = db) =>
   executor

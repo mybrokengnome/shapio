@@ -7,7 +7,7 @@ const SECRET_KEY =
   /secret|token|password|passwd|authorization|signature|cookie|api[-_]?key|private[-_]?key|credential|hook[-_]?url/i;
 const MAX_DEPTH = 8;
 
-export const REDACTED = '[redacted]';
+const REDACTED = '[redacted]';
 
 export const redactSecrets = (value: unknown, depth = 0): unknown => {
   if (depth > MAX_DEPTH || value === null || typeof value !== 'object') {

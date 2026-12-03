@@ -22,7 +22,7 @@ import { assertGrantTargetsExist, validatePermissions, type PermissionInput } fr
 /** An app-role grant: the admin-role grant shape with content actions only. */
 export type AppPermissionInput = Omit<PermissionInput, 'action'> & { action: AppContentAction };
 
-export type AppRoleView = {
+type AppRoleView = {
   id: string;
   key: string;
   name: string;
@@ -107,7 +107,7 @@ export const listAppRoles = async (): Promise<AppRoleView[]> => {
 
 export const getAppRole = (id: string): Promise<AppRoleView> => loadView(id);
 
-export type CreateAppRoleInput = {
+type CreateAppRoleInput = {
   key: string;
   name: string;
   description: string;
@@ -147,7 +147,7 @@ export const createAppRole = async (
   }
 };
 
-export type UpdateAppRoleInput = {
+type UpdateAppRoleInput = {
   expectedVersion: number;
   name?: string;
   description?: string;

@@ -24,7 +24,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Shipping a pulled change set (plan promotion §5): its items carry their data and the state they expect, and
+ * Shipping a pulled change set: its items carry their data and the state they expect, and
  * the ship checks that state (item IDs aside), writes this workspace's own revisions, moves clean drafts along,
  * and refuses a moved target. The pull itself is covered elsewhere; the items are written here directly.
  */

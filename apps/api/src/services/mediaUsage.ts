@@ -12,7 +12,7 @@ import { listUsagesOnSite, type MediaUsageView } from './mediaAssets.js';
  * null unless the caller may read the model, the entry passes the read row filter and the read mask shows
  * the title field; the admin then shows the entry without a link.
  */
-export type TitledMediaUsageView = MediaUsageView & { title: string | null };
+type TitledMediaUsageView = MediaUsageView & { title: string | null };
 
 const titleValue = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : typeof value === 'number' ? String(value) : null;
@@ -38,7 +38,7 @@ const titlesFor = async (context: ContentServiceContext, items: readonly MediaUs
   const entryById = new Map(entries.map((entry) => [entry.id, entry]));
   return (item: MediaUsageView): string | null => {
     const policy = policies.get(item.modelId);
-    // Effective fields: a kind's title may be inherited (plan polymorphic-types).
+    // Effective fields: a kind's title may be inherited.
     const definition = context.snapshot.resolve(item.modelId);
     const entry = entryById.get(item.entryId);
     if (!policy || !entry || !definition || !isModelDefinition(definition)) {

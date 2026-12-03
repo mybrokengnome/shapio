@@ -29,10 +29,10 @@ type TypeSettingsProps = {
 /** Settings managed elsewhere or not user-facing. */
 const HIDDEN_SETTINGS: ReadonlySet<string> = new Set(['formatVersion']);
 
-/** Settings a contract field can't have (plan interfaces decision 4): a slug's source is per member. */
+/** Settings a contract field can't have: a slug's source is per member. */
 const HIDDEN_CONTRACT_SETTINGS: ReadonlySet<string> = new Set(['sourceFieldId']);
 
-/** Types whose bounds are text in a canonical format (ADR 0001); the hint shows the format. */
+/** Types whose bounds are text in a canonical format; the hint shows the format. */
 const FORMAT_HINT_KEYS = {
   date: 'models.formats.date',
   datetime: 'models.formats.datetime',

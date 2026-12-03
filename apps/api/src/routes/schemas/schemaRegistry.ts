@@ -52,7 +52,7 @@ export const ActiveDefinitionSchema = Type.Object({
 });
 
 /** Entry versions without a value for a field a change made required (listed in the Inbox until filled in). */
-export const RequiredGapSchema = Type.Object({
+const RequiredGapSchema = Type.Object({
   step: Type.String(),
   ownerId: Type.String(),
   fieldId: Type.String(),

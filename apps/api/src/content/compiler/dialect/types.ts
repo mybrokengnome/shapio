@@ -1,7 +1,7 @@
 import type { RawBuilder } from 'kysely';
 
 /**
- * The SQL a content dialect owns (ADR 0001, "D2: as built"). The compiler and the index builder ask the
+ * The SQL a content dialect owns. The compiler and the index builder ask the
  * dialect for every database-specific fragment, so the shape of a query (and its plan) is decided once in
  * `compile.ts`, `sort.ts`, `policy.ts` and `expressions.ts`, and only its spelling differs per database.
  *
@@ -66,7 +66,7 @@ export type SnapshotArm = {
 
 /**
  * The snapshot CTE's inputs (`compile.ts`): one arm per (workspace, number) the read's members come from. A
- * read of one workspace has one; a read that includes shared entries (plan shared-content, D3) adds one per
+ * read of one workspace has one; a read that includes shared entries adds one per
  * home, at the home's number the reader's number links to. Never empty.
  */
 export type SnapshotSource = {

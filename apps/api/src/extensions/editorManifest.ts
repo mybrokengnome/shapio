@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 
 /**
- * The custom field editors a project installs (ADR 0009): built ES modules in `extensions/editors/*.js`,
+ * The custom field editors a project installs: built ES modules in `extensions/editors/*.js`,
  * listed by file name in the project's `shapio.config` (`editors: [...]`, loaded by extensions/loader.ts).
  * Read once at startup, so installing an editor is a file copy plus a restart, never a rebuild of the
  * admin. The admin imports each module at runtime through its import map.
@@ -20,7 +20,7 @@ export type EditorManifestEntry = {
 
 export type EditorManifest = { entries: EditorManifestEntry[] };
 
-export const EDITORS_DIRECTORY = join('extensions', 'editors');
+const EDITORS_DIRECTORY = join('extensions', 'editors');
 /** Plain file names only: no directories, no traversal. */
 export const EDITOR_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\.m?js$/;
 

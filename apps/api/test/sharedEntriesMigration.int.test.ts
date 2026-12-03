@@ -15,7 +15,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const MIGRATIONS = { postgres: postgresMigration, mysql: mysqlMigration, sqlite: sqliteMigration } as const;
 
 /**
- * Shared entries' storage (plan shared-content, WP1), on every dialect: the home column and its history, the
+ * Shared entries' storage, on every dialect: the home column and its history, the
  * links between snapshot numbers, the fan-out state, their keys and cascades, and `down` then `up`.
  */
 describe('migration: shared entries', () => {

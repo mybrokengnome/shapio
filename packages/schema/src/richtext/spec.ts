@@ -1,14 +1,14 @@
 import { isStableId } from '../ids.js';
 
 /**
- * The rich-text document schema (ADR 0003, build plan §3.9): the baseline Tiptap/ProseMirror node and mark
+ * The rich-text document schema: the baseline Tiptap/ProseMirror node and mark
  * set, as data. The server validates stored documents against it and renders HTML from it; the admin's
- * Tiptap editor (package F) must produce exactly these nodes, marks and attributes. Anything else is
+ * Tiptap editor must produce exactly these nodes, marks and attributes. Anything else is
  * rejected, never stripped silently.
  *
  * Why a hand-written structural check instead of `@tiptap/core` headless: the baseline is small and fixed,
  * the check needs no DOM shim, no extra runtime dependency on the server and no schema instantiation per
- * request, and it reports precise paths. Package F keeps the editor in step with this module (it is the
+ * request, and it reports precise paths. The admin's editor keeps in step with this module (it is the
  * contract), and the shared JSON fixtures in this module's tests are what both sides agree on.
  */
 

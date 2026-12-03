@@ -32,9 +32,9 @@ const issuesOf = (response: LightMyRequestResponse) =>
 const title = { apiKey: 'title', label: 'Title', type: 'string' };
 
 /**
- * The planner, sync and permissions with interfaces (plan interfaces, WP4): implements and contract changes
+ * The planner, sync and permissions with interfaces: implements and contract changes
  * are classified, a relation target that widens keeps its values, a change that would strand relation values
- * is refused with the count (decision 9), delete and scope guards, the members are the activation's affected
+ * is refused with the count, delete and scope guards, the members are the activation's affected
  * models, an interface and its members change together in a change set, and grants never name an interface.
  */
 describe('interfaces: planner', () => {

@@ -118,7 +118,7 @@ exports[`interfaces: TypeScript and OpenAPI > generates OpenAPI with the contrac
     ],
   },
   "InterfaceMember": {
-    "description": "One member type of an interface list (plan interfaces)",
+    "description": "One member type of an interface list",
     "properties": {
       "apiKey": {
         "description": "The singular API ID",

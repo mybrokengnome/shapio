@@ -4,7 +4,7 @@ import { apiBaseUrl } from '@/api/client';
 import { logError } from '@/helpers/reportError';
 
 /**
- * Loads the project's custom field editors (ADR 0009). Each manifest entry is an ES module served by the
+ * Loads the project's custom field editors. Each manifest entry is an ES module served by the
  * API; it imports `react` and `@shapio/editor-sdk` as bare specifiers, which the admin's import map resolves
  * to the admin's own instances. Any export that is an editor definition registers that editor.
  */

@@ -4,8 +4,6 @@ import { createAnthropicProvider } from './anthropic.js';
 import { createChatCompletionsProvider } from './openai.js';
 import type { AssistProvider } from './types.js';
 
-export type { AssistProvider } from './types.js';
-
 /** The adapter for the configured provider (AI_PROVIDER); every request goes through `sendOutbound`. */
 export const createAssistProvider = (config: AssistProviderConfig, resolve: HostResolver): AssistProvider => {
   const transport = { config, policy: trustedOutboundPolicy(resolve) };

@@ -8,13 +8,13 @@ import { requireAdminPrincipal } from './auth.js';
 import { assertEntryVisible, modelWithPolicy, type ContentServiceContext } from './contentAccess.js';
 
 /**
- * Who has an entry open (plan editor-experience §9). Advisory only: entries lock nothing and conflicts stay
+ * Who has an entry open. Advisory only: entries lock nothing and conflicts stay
  * with the version guard. The admin sends a heartbeat every 15s while the document is visible; a tab not
  * seen for PRESENCE_TTL_MS is gone. Stored in a table, so every server process sees the same people.
  */
-export const PRESENCE_TTL_MS = 45_000;
+const PRESENCE_TTL_MS = 45_000;
 
-export type PresencePersonView = {
+type PresencePersonView = {
   userId: string;
   name: string;
   locale: string | null;
@@ -27,7 +27,7 @@ export type PresencePersonView = {
  * `savedBy` is null when the name isn't reliable: an autosave (it moves the head, not the revision and its
  * author), an author that is not an admin (token, schedule), or an admin who no longer exists.
  */
-export type DraftStateView = {
+type DraftStateView = {
   locale: string;
   version: number;
   savedAt: string;

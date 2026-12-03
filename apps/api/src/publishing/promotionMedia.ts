@@ -21,7 +21,7 @@ import { auditChangeSet, type ChangeSetServiceContext } from '../services/change
 import { adminIdOf } from './principals.js';
 
 /**
- * The media a pulled set brings (plan promotion §7, security review H1): staged by the pull under keys this
+ * The media a pulled set brings: staged by the pull under keys this
  * instance chose, with types its bytes showed, and held on the set (`promotion_media`) with no asset row, so
  * nothing serves, lists or links the files until the set ships. The ship creates the folders and asset rows in
  * its transaction (the shipper needs `media.write`), queues processing and, for a public asset, the move under

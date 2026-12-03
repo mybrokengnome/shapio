@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SRC_DIR } from './sourceFiles';
 
 /**
- * Cobalt (key `classic`) is the admin's original dark palette, verbatim (docs/plans/themes.md, acceptance 2):
+ * Cobalt (key `classic`) is the admin's original dark palette, verbatim:
  * these are the values styles/index.css carried for `.dark` before themes existed. Only the brand tokens (the
  * new logo) are new.
  */

@@ -80,7 +80,7 @@ export const deliveryEnvironment = (
   ...readLensOf(context),
 });
 
-/** The projection's lens (plan schema-lenses): none for today's version or an identity lens. */
+/** The projection's lens: none for today's version or an identity lens. */
 const readLensOf = (context: ContentServiceContext): { lens?: ReadLens } => {
   const lens = activeLens(context);
   return lens
@@ -110,16 +110,16 @@ export type DeliveryRead = {
   /** `?seo=resolved`: the site's SEO defaults (loaded by `withSeoDefaults`). */
   seo?: SeoDefaults;
   /**
-   * A family read (plan polymorphic-types): every kind of the model the caller may read, the model included,
+   * A family read: every kind of the model the caller may read, the model included,
    * each with its own policy. Absent: the model alone, under `policy`.
    */
   members?: readonly ReadMember[];
   /**
-   * An interface read (plan interfaces): the interface, and the members the read covers, each with the query
+   * An interface read: the interface, and the members the read covers, each with the query
    * on its own fields (`queryMembers`). `model` and `policy` are then the first member's, and unused.
    */
   contract?: { route: InterfaceRoute; members: readonly QueryMember[] };
-  /** Homed types read from another workspace (loaded by `withHomes`, plan shared-content D2). */
+  /** Homed types read from another workspace (loaded by `withHomes`). */
   homes?: MemberReads;
 };
 
@@ -207,7 +207,7 @@ const withSeoDefaults = async (read: DeliveryRead): Promise<DeliveryRead> =>
     : read;
 
 /**
- * Resolves where homed types are read from, once per read (plan shared-content, D3): no query for a live read,
+ * Resolves where homed types are read from, once per read: no query for a live read,
  * one small one for a pinned read.
  */
 const withHomes = async (read: DeliveryRead): Promise<DeliveryRead> => ({
@@ -250,8 +250,7 @@ const readConsistently = async <T>(
     if (meta && !rowsNeedFollowUp(env, read, rows)) {
       return finish({ env, rows, total: meta.total, seq: seqOf(meta.seq) });
     }
-    // Relation visibility on the pool, without BEGIN … REPEATABLE READ … COMMIT (plan delivery-perf-2, step
-    // 4). The heads and `meta.snapshot` come from the one statement above; the visibility fetch is a second
+    // Relation visibility on the pool, without BEGIN … REPEATABLE READ … COMMIT. The heads and `meta.snapshot` come from the one statement above; the visibility fetch is a second
     // statement that may see a later moment. That can only move a target to its newer live state: the fetch
     // itself reads published heads only (and the target's read policy), so a target unpublished or deleted in
     // between is hidden, and one published in between is shown although the snapshot named predates it. It
@@ -280,7 +279,7 @@ const toEntries = async (read: DeliveryRead, env: ReadEnvironment, rows: readonl
     }),
   );
 
-export type EntryPage = {
+type EntryPage = {
   entries: Array<Record<string, unknown>>;
   limit: number;
   /** The matching total (0 when not asked for). */
@@ -388,7 +387,7 @@ const interfacePlan = async (
   };
 };
 
-/** A page of an interface read (plan interfaces, D6). */
+/** A page of an interface read. */
 const readInterfacePage = async (
   read: DeliveryRead,
   contract: NonNullable<DeliveryRead['contract']>,

@@ -81,7 +81,7 @@ const httpsUrl = (host: string | undefined) => {
 };
 
 /** Maps a Vercel deployment to a run report. Never reports success unless the deployment is READY. */
-export const vercelReportOf = (deployment: VercelDeployment): RunReport => {
+const vercelReportOf = (deployment: VercelDeployment): RunReport => {
   const state = (deployment.readyState ?? deployment.state ?? 'QUEUED').toUpperCase();
   const details = {
     providerRef: idOf(deployment),

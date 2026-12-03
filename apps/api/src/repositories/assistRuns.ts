@@ -5,8 +5,8 @@ import type { AssistRuns, DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type AssistRunRow = Selectable<AssistRuns>;
-export type NewAssistRun = Insertable<AssistRuns>;
-export type AssistRunPatch = Updateable<AssistRuns>;
+type NewAssistRun = Insertable<AssistRuns>;
+type AssistRunPatch = Updateable<AssistRuns>;
 
 export const insert = (run: NewAssistRun, trx: Executor = db) =>
   trx.insertInto('assist_runs').values(run).returningAll().executeTakeFirstOrThrow();

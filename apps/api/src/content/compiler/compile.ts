@@ -39,7 +39,7 @@ import type {
 export type HeadSource = { kind: 'heads'; state: HeadState } | { kind: 'snapshot'; seq: number };
 
 /**
- * Where one model's heads are read (plan shared-content, D2): its workspace and source. A homed type read from
+ * Where one model's heads are read: its workspace and source. A homed type read from
  * another workspace is read from its home's published heads (or, pinned, the home's log at the linked number);
  * every other model from the read's own workspace and source.
  */
@@ -97,7 +97,7 @@ const groupByRead = <T>(
 export type LocaleScope =
   /** Non-localized models: each entry has heads in exactly one locale. */
   | { kind: 'any' }
-  /** The first locale of the chain that has a head serves the entry (fallback, ADR 0004). */
+  /** The first locale of the chain that has a head serves the entry (fallback). */
   | { kind: 'chain'; chain: readonly string[] };
 
 const RANGE_SQL: Readonly<Partial<Record<FilterOperator, RawBuilder<unknown>>>> = {
@@ -185,7 +185,7 @@ const showsReference = (
     return sql`exists (select 1 from ${ids.from} where exists (select 1 from media_assets m
       where ${ids.matches(sql`m.id`)} and m.site_id = ${dialect.uuid(shown.siteId)} and m.deleted_at is null))`;
   }
-  // One target query per (workspace, source) the members are read from (plan shared-content, D2): one when
+  // One target query per (workspace, source) the members are read from: one when
   // nothing is homed, exactly the statement as it has always been.
   const groups = groupByRead(
     { siteId: shown.siteId, source: shown.source },
@@ -212,10 +212,10 @@ const shownTargetQuery = (
       ? sql.table('entry_heads')
       : sql`(${dialect.snapshotRows({ siteId: read.siteId, modelIds: shown.members.map((member) => modelIdLiteral(member.modelId)), seq: source.seq })})`;
   // A member with its own locale scope carries the scope's conditions with its row filter, inside its arm of
-  // the OR; the shared scope is then `any` (plan interfaces, decision 7).
+  // the OR; the shared scope is then `any`.
   const ownLocales = shown.members.some((member) => member.locales !== undefined);
   const members = shown.members.map((member) => {
-    // Ownership never matches a row read from another workspace (plan shared-content, D5).
+    // Ownership never matches a row read from another workspace.
     const rowFilter = compileRowFilter(
       member.rowFilter,
       rowPrincipalOf(shown.actor, shown.homes, member.modelId),
@@ -377,7 +377,7 @@ const sourceOf = (plan: HeadQueryPlan, dialect: ContentSqlDialect) => {
 
 /**
  * One model a head query reads, with what applies to its heads only. A family read sets `conditions` (its row
- * filter); an interface read (plan interfaces) sets all four, because its members hold the contract's fields
+ * filter); an interface read sets all four, because its members hold the contract's fields
  * under their own field IDs and may differ in localization. Absent overrides compile exactly as before.
  */
 export type HeadQueryMember = {
@@ -397,17 +397,17 @@ export type HeadQueryMember = {
 
 export type HeadQueryPlan = {
   /**
-   * The site whose content is read (sites plan §H). A tenancy boundary, always applied, separate from the
+   * The site whose content is read. A tenancy boundary, always applied, separate from the
    * ownership row filter in `conditions`. It comes from the service context, never from the request.
    */
   siteId: string;
   /**
-   * Members read from another workspace or source than `siteId` and `source` (plan shared-content, D2): homed
+   * Members read from another workspace or source than `siteId` and `source`: homed
    * types read from another workspace. Absent: every member is read from `siteId`.
    */
   homes?: MemberReads;
   /**
-   * The models read: one, or the readable members of a family (plan polymorphic-types), each read as its own
+   * The models read: one, or the readable members of a family, each read as its own
    * UNION ALL arm so it keeps its partial indexes. Never empty.
    */
   members: readonly HeadQueryMember[];
@@ -425,9 +425,6 @@ export type HeadQueryPlan = {
   limit?: number;
   offset?: number;
 };
-
-/** The members of a plan that reads one model. */
-export const singleMember = (modelId: string): HeadQueryMember[] => [{ modelId }];
 
 const localeConditions = (
   scope: LocaleScope,
@@ -489,7 +486,7 @@ const whereOf = (scope: HeadScope, table: RawBuilder<unknown>, dialect: ContentS
 /** Columns every head query returns. */
 export type HeadRow = {
   entry_id: string;
-  /** The head's model: the route's model, or the family member the entry is (plan polymorphic-types). */
+  /** The head's model: the route's model, or the family member the entry is. */
   model_id: string;
   locale: string;
   data: Record<string, unknown>;
@@ -594,7 +591,7 @@ const singleParts = (
 };
 
 /**
- * A family read (plan polymorphic-types): one arm per member, each `h.model_id = '<literal>'` with that
+ * A family read: one arm per member, each `h.model_id = '<literal>'` with that
  * member's conditions, so each keeps its partial expression indexes and entry-order index. Each arm is a
  * derived table that projects the sort expressions as `s0…sn`, sorts and stops at `offset + limit` itself
  * (SQLite allows ORDER BY and LIMIT in a compound member only inside a derived table); the union is ordered
@@ -674,7 +671,7 @@ export const compileHeadQuery = (plan: HeadQueryPlan, dialect: ContentSqlDialect
 export type HeadPageMeta = { page_total: string | number | null; page_seq: string | number | null };
 
 /**
- * One delivery read as a single statement (plan delivery-perf): the page's heads with, on every row, the
+ * One delivery read as a single statement: the page's heads with, on every row, the
  * matching total and the site's current publication sequence (`publication_state.last_seq`), so all three
  * come from one snapshot of the database on every dialect without a transaction. The uncorrelated
  * subqueries run once per statement. An empty page carries no row, so `meta` reads the total and the

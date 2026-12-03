@@ -13,15 +13,15 @@ import { computeEntryHealth, recordEntryHealth } from './contentHealth.js';
 import { targetLocales } from './contentPublishing.js';
 
 /**
- * The publish pre-flight (plan editor-experience §2, §9): what publishing these locales would run into,
+ * The publish pre-flight: what publishing these locales would run into,
  * without publishing. It reuses the publish path's checks (validator, relation and media targets, the
  * published unique registry) as errors, and adds the health rules as warnings. No hooks run and nothing is
  * locked, so an extension's `beforePublish` can still refuse a publish that passed. Each call also records
  * the entry's health findings, so the Inbox stays current.
  */
-export type PreflightRule = HealthRule | 'invalid';
+type PreflightRule = HealthRule | 'invalid';
 
-export type PreflightCheck = {
+type PreflightCheck = {
   rule: PreflightRule;
   severity: 'error' | 'warning';
   path?: string;
@@ -29,7 +29,7 @@ export type PreflightCheck = {
   params: Record<string, string | number | null>;
 };
 
-export type PreflightResult = {
+type PreflightResult = {
   locales: { locale: string; ready: boolean; checks: PreflightCheck[] }[];
   entry: PreflightCheck[];
 };
@@ -70,8 +70,8 @@ const localeErrors = async (
 ): Promise<PreflightCheck[]> => {
   const outcome = buildValidator(context.snapshot, model).validate(draft.data);
   // Assets the draft holds that were force-deleted since do not block publishing (a mediaMissing warning).
-  // A relation may point at a shared entry in its home workspace (the outcome carries the homes, plan
-  // shared-content D8); one that is not published there is a `relationUnpublished` warning, never an error.
+  // A relation may point at a shared entry in its home workspace (the outcome carries the homes);
+  // one that is not published there is a `relationUnpublished` warning, never an error.
   const targets = await findTargetIssues(context.db, outcome, {
     siteId: context.site.id,
     lock: false,

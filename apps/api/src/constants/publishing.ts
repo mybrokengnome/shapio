@@ -1,4 +1,4 @@
-/** Job types of package H (handlers in publishing/jobs.ts). */
+/** Publishing job types (handlers in publishing/jobs.ts). */
 export const PUBLISHING_JOBS = {
   scheduledPublication: 'publishing.scheduled',
   /** Ships a change set: a scheduled set at its time, or the prerequisites of an interactive ship. */
@@ -6,7 +6,7 @@ export const PUBLISHING_JOBS = {
   webhookDeliver: 'webhook.deliver',
   deploymentTrigger: 'deployment.trigger',
   deploymentPoll: 'deployment.poll',
-  /** Pulls a shipped change set from an environment (plan promotion): one step per run, on a `promotions` row. */
+  /** Pulls a shipped change set from an environment: one step per run, on a `promotions` row. */
   changeSetPull: 'changeSet.pull',
 } as const;
 
@@ -17,13 +17,13 @@ export const CHANGE_SET_EVENTS = {
   shipped: 'change_set.shipped',
   failed: 'change_set.failed',
   discarded: 'change_set.discarded',
-  // Approval (plans approval, approval-workflows): someone asked for it, a stage got its sign-offs, the last
+  // Approval (approval-workflows): someone asked for it, a stage got its sign-offs, the last
   // stage completed (approved), or someone sent it back with a note.
   approvalRequested: 'change_set.approval_requested',
   approvalStageCompleted: 'change_set.approval_stage_completed',
   approved: 'change_set.approved',
   changesRequested: 'change_set.changes_requested',
-  // Pulled from an environment (plan promotion): the set arrived here, open, with its provenance.
+  // Pulled from an environment: the set arrived here, open, with its provenance.
   pulled: 'change_set.pulled',
 } as const;
 

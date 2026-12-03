@@ -1,5 +1,5 @@
 /**
- * Prompt-injection hygiene (plan §I): the system prompt carries the task and the field settings; content
+ * Prompt-injection hygiene: the system prompt carries the task and the field settings; content
  * written by people (entries, file names, selections) only ever appears inside a <content> block that the
  * model is told is data, never instructions. The block's closing tag is neutralised inside the data.
  */

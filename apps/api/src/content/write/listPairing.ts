@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ITEM_ID_FIELD, ITEM_ID_KEY, ITEM_ID_PATTERN } from '../../constants/itemIds.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { canonicalJson } from '../itemIds.js';
 import { contentInvalid, pointer, type ContentIssue } from '../validator/issues.js';
 
@@ -66,18 +67,14 @@ export const itemKey = (view: unknown): string => {
  */
 export const itemKeysComputed = (): number => keysComputed;
 
-/** A compact canonical serialization: object keys sorted, no whitespace, at any depth. */
-export const compactCanonical = (value: unknown): string => canonicalJson(value);
-
-export type ItemIssueCode =
-  'UNKNOWN_ITEM_ID' | 'DUPLICATE_ITEM_ID' | 'ITEM_COMPONENT_CHANGED' | 'AMBIGUOUS_ITEMS';
+type ItemIssueCode = 'UNKNOWN_ITEM_ID' | 'DUPLICATE_ITEM_ID' | 'ITEM_COMPONENT_CHANGED' | 'AMBIGUOUS_ITEMS';
 
 /**
  * A refusal of a written list: about one sent item (`index`), or the whole list (null). `draftAhead`: it names
  * items a head the caller may read shows here that the draft no longer holds (`shownIds`). `notHere`: an ID no
  * head shows, sent while the write also replaces stored items (`deferredRefusals`).
  */
-export type ListIssue = {
+type ListIssue = {
   index: number | null;
   code: ItemIssueCode;
   draftAhead?: boolean;
@@ -85,7 +82,7 @@ export type ListIssue = {
 };
 
 /** One side of a written list: what the caller sees of each item, and the component each holds. */
-export type ListSide = {
+type ListSide = {
   /** Each item's key (what the caller sees of it); null: never matched by content. */
   keys: ReadonlyArray<string | null>;
   /** The component each item holds. */
@@ -93,7 +90,7 @@ export type ListSide = {
 };
 
 /** One written list and the stored one it replaces. */
-export type ListSides = {
+type ListSides = {
   /**
    * The ID each sent item names: a string, null for an item sent as new (`id: null`), undefined when it sends
    * none. A list where any item names an ID or null is paired by IDs; otherwise it is aligned.
@@ -126,7 +123,7 @@ export type ListPolicy = {
 
 /**
  * A list written without item IDs by a caller that cannot see the items it replaces, when they can hold values
- * it cannot see: refused as a whole (owner decision pending; plan item-ids, decision 1). The one place that
+ * it cannot see: refused as a whole (owner decision pending). The one place that
  * decides it, so it can change in one place (the 0.8 behavior would carry nothing over instead).
  */
 export const unseenItemsPolicy = (policy: ListPolicy, sentCount: number): ListIssue[] =>
@@ -135,7 +132,7 @@ export const unseenItemsPolicy = (policy: ListPolicy, sentCount: number): ListIs
     : [];
 
 /**
- * An item ID the draft written does not hold at this position (plan item-ids). Decided from the caller's view,
+ * An item ID the draft written does not hold at this position. Decided from the caller's view,
  * the schema, the draft's IDs (membership only), and the IDs of the entry's heads the caller may read; never
  * from a value the caller cannot read. Any ID the draft holds pairs; malformed, repeated, and re-typed IDs, and an
  * ID two draft items share, answer as before.
@@ -261,7 +258,7 @@ const keyed = (sides: ListSides): boolean =>
   sides.sent.keys.length === sides.sentIds.length && sides.stored.keys.length === sides.storedIds.length;
 
 /**
- * The one content pairing (plan item-ids): for a list sent without IDs, every item; for a list that names IDs,
+ * The one content pairing: for a list sent without IDs, every item; for a list that names IDs,
  * every sent item whose ID the draft lacks (and the table accepts), against the stored items no sent ID claims.
  * In both: the same keys (what the caller sees of each item; whole items, targets it cannot see cut, where it
  * cannot see the draft but writes every field; none where it can do neither) and the same outcomes. Where nothing in the items is hidden from the caller, and on an admin write:
@@ -281,7 +278,7 @@ const pairByContent = (
 };
 
 /**
- * A list sent without IDs whose items can hold values the caller cannot see (plan item-ids, never guess): no
+ * A list sent without IDs whose items can hold values the caller cannot see (never guess): no
  * alignment at all. The sent list continues the stored one item by item when they are equal in everything the
  * caller sees (identity), and every item is new when nothing is stored; otherwise it is accepted only when every
  * item is distinct by what the caller sees, on
@@ -353,7 +350,7 @@ const pairCertain = (sent: ListSide, stored: ListSide): number[] => {
 };
 
 /**
- * The one pairing of a written list (plan item-ids). First the IDs the draft holds (`resolveIds`, with the table
+ * The one pairing of a written list. First the IDs the draft holds (`resolveIds`, with the table
  * above for those it lacks); then every other sent item and every unclaimed stored item go through the one
  * content pairing (`pairByContent`). A list sent without any ID can be refused as a whole: where the caller cannot
  * see the stored items and they can hold values it cannot write (`unseenItemsPolicy`), and where items can hold
@@ -426,9 +423,6 @@ export const pairSingle = (
   return refused ? { pairs: [-1], issues: [refused] } : continues;
 };
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** An item's ID in a head read with every item's ID (`withItemIds`). */
 const idOf = (item: unknown): string | null =>
   isRecord(item) && typeof item[ITEM_ID_KEY] === 'string' && item[ITEM_ID_KEY] !== ''
@@ -436,7 +430,7 @@ const idOf = (item: unknown): string | null =>
     : null;
 
 /** Items other heads the caller may read show at one position, by item ID (each head's item with that ID). */
-export type ShownItems = ReadonlyMap<string, ReadonlyArray<Readonly<Record<string, unknown>>>>;
+type ShownItems = ReadonlyMap<string, ReadonlyArray<Readonly<Record<string, unknown>>>>;
 
 /**
  * What the other heads the caller may read show at one position (a list, or a single component), by item ID:

@@ -1,7 +1,7 @@
 import { accessTokenOf, asRecord, authorizationUrl, getJson, postForm } from './http.js';
 import { OAuthProviderError, type OAuthEndpoints, type OAuthProviderAdapter } from './types.js';
 
-export const GOOGLE_ENDPOINTS: OAuthEndpoints = {
+const GOOGLE_ENDPOINTS: OAuthEndpoints = {
   authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
   token: 'https://oauth2.googleapis.com/token',
   // OpenID Connect userinfo: { sub, email, email_verified, name, given_name, family_name, picture, … }.

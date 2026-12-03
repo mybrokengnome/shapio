@@ -113,7 +113,8 @@ export const registerPromotionTools = ({ server, client }: ToolContext) => {
       title: 'Pull a change set from an environment',
       description:
         "Without confirm: a dry run of pulling one of the environment's shipped change sets (schema and entry " +
-        'changes, conflicts with field diffs, missing rights, what shipping it here will ask for). Writes ' +
+        'changes, conflicts with field diffs (each field with its type and a readable summary of both sides), ' +
+        'missing rights, what shipping it here will ask for). Writes ' +
         'nothing. With confirm: true, and only when the person you work for asked for it, pulls it: it arrives ' +
         'as an open change set to review and ship here. A pull with conflicts is refused unless each conflicting ' +
         'entry with reason changedOnTarget or missingOnTarget is listed in overwrite, which replaces (or creates) ' +

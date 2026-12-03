@@ -5,7 +5,7 @@ import { queryInvalid, SYSTEM_ATTRIBUTES } from '../compiler/types.js';
 
 /**
  * A delivery querystring written in the client's schema version (its API IDs) rewritten into today's, so the
- * unchanged parser and compiler run it against today's storage (plan schema-lenses). Fields map by stable ID.
+ * unchanged parser and compiler run it against today's storage. Fields map by stable ID.
  * A filter, sort or search on a field that is gone or whose storage changed since is refused
  * (`LENS_QUERY_UNSUPPORTED`), never answered on another field or another storage. `fields=` may name a field
  * that is gone (it reads null); `populate` paths through a relation that is gone or whose target changed are
@@ -30,7 +30,7 @@ export type QueryRewriteContext = {
   mayName?: (fieldId: string) => boolean;
 };
 
-export type RewrittenQuery = {
+type RewrittenQuery = {
   tree: QueryTree;
   /**
    * The client fields `fields=` named, by stable ID, in its order (gone ones included, which read null); null

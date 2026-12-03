@@ -2,7 +2,7 @@ import type { AssistIssue } from '@shapio/client';
 import { create } from 'zustand';
 
 /** A locale draft an assist wrote (translate): shown with "Proposed by {model}" until dismissed. */
-export type AssistProposal = { model: string; from: string; issues: readonly AssistIssue[] };
+type AssistProposal = { model: string; from: string; issues: readonly AssistIssue[] };
 
 type AssistProposalsState = {
   proposals: Readonly<Record<string, AssistProposal>>;

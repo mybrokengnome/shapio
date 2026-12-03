@@ -39,7 +39,7 @@ const isReadableArchive = (head: Buffer) =>
   (head[0] === GZIP_MAGIC[0] && head[1] === GZIP_MAGIC[1]) ||
   head.subarray(USTAR_OFFSET, USTAR_OFFSET + 5).toString('latin1') === 'ustar';
 
-export const strapiDecipher = (key: string): Transform =>
+const strapiDecipher = (key: string): Transform =>
   createDecipheriv('aes-128-ecb', scryptSync(key, '', 16), null);
 
 /** Extracts the archive into `dir` (emptied first). */

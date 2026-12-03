@@ -3,8 +3,8 @@ import type { AppConfig } from './config/index.js';
 import { redactUrlSecrets } from './helpers/redactUrl.js';
 
 /**
- * Paths never written to logs. Session cookies, tokens and passwords must not reach log shipping
- * (brief §8). Packages add their own paths here rather than redacting by hand.
+ * Paths never written to logs. Session cookies, tokens and passwords must not reach log shipping.
+ * Modules add their own paths here rather than redacting by hand.
  */
 export const REDACT_PATHS = [
   'req.headers.authorization',
@@ -19,7 +19,7 @@ export const REDACT_PATHS = [
   '*.refreshToken',
   '*.secret',
   '*.setupToken',
-  // Admin identity (package B): hashes and session-bound secrets are as sensitive as the values.
+  // Admin identity: hashes and session-bound secrets are as sensitive as the values.
   '*.csrfToken',
   '*.csrfSecret',
   '*.csrf_secret',
@@ -28,7 +28,7 @@ export const REDACT_PATHS = [
   '*.tokenHash',
   '*.token_hash',
   '*.smtpPassword',
-  // App users (package I): OAuth client secrets, PKCE verifiers, the state cookie and login-code hashes.
+  // App users: OAuth client secrets, PKCE verifiers, the state cookie and login-code hashes.
   '*.clientSecret',
   '*.codeVerifier',
   '*.stateCookie',

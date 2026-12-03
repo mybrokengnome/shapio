@@ -6,7 +6,7 @@ import { beforeCursor, cursorAt, type KeysetCursor } from '../publishing/paginat
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type ScheduledPublicationRow = Selectable<ScheduledPublications>;
-export type NewScheduledPublication = Insertable<ScheduledPublications>;
+type NewScheduledPublication = Insertable<ScheduledPublications>;
 
 export const insert = (row: NewScheduledPublication, trx: Executor = db) =>
   trx.insertInto('scheduled_publications').values(row).returningAll().executeTakeFirstOrThrow();
@@ -15,7 +15,7 @@ export const insert = (row: NewScheduledPublication, trx: Executor = db) =>
 export const findById = (id: string, trx: Executor = db) =>
   trx.selectFrom('scheduled_publications').selectAll().where('id', '=', id).executeTakeFirst();
 
-/** By ID on one site (sites plan §H): another site's schedule reads as not found. */
+/** By ID on one site: another site's schedule reads as not found. */
 export const findOnSite = (siteId: string, id: string, trx: Executor = db) =>
   trx
     .selectFrom('scheduled_publications')
@@ -30,7 +30,7 @@ export const lockById = (id: string, trx: Transaction<DB>) =>
 export const setJob = (id: string, jobId: string, trx: Executor = db) =>
   trx.updateTable('scheduled_publications').set({ job_id: jobId }).where('id', '=', id).execute();
 
-export type ScheduleFilter = { siteId: string; status?: string; entryId?: string };
+type ScheduleFilter = { siteId: string; status?: string; entryId?: string };
 
 export const list = (
   filter: ScheduleFilter,

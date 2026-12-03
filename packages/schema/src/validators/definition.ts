@@ -186,7 +186,7 @@ const checkSettings = (
 const NON_CONTRACT_TYPES: ReadonlySet<string> = new Set(['component', 'dynamiczone']);
 
 /**
- * What an interface's field may not be (plan interfaces): a component or dynamic zone, unique (uniqueness is
+ * What an interface's field may not be: a component or dynamic zone, unique (uniqueness is
  * per type, never across types), or a slug derived from another field (members derive their own).
  */
 const checkContractField = (field: FieldDefinition, path: string): ValidationIssue[] => {

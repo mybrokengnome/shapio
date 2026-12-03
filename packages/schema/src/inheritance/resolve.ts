@@ -12,7 +12,7 @@ import {
 } from '../types/definitions.js';
 
 /**
- * Model inheritance (plan polymorphic-types). A collection may extend another (`extends`, the parent's stable
+ * Model inheritance. A collection may extend another (`extends`, the parent's stable
  * ID). Stored definitions hold their own fields only; the effective definition is resolved at read time:
  * every ancestor's fields (root first, each marked `inheritedFrom`), then the model's own, and the display
  * merged down the chain. Nothing is copied into children, so a parent edit changes one definition.
@@ -191,7 +191,7 @@ export type DefinitionIndex = {
   /** The family's root (the model itself when it extends nothing). */
   rootOf: (id: string) => string;
   /**
-   * The interfaces a collection or singleton implements (plan interfaces): its ancestors' (root first), then
+   * The interfaces a collection or singleton implements: its ancestors' (root first), then
    * its own, without duplicates; only IDs of interfaces in this set. [] for anything else.
    */
   interfacesOf: (id: string) => readonly string[];

@@ -1,5 +1,6 @@
 import type { ComponentDefinition, FieldDefinition, SchemaDefinition } from '@shapio/schema';
 import type { ContentData } from '../db/contentData.js';
+import { isRecord } from '../helpers/isRecord.js';
 import { matchesFieldType } from './compiler/select.js';
 import type { ContentModel } from './model.js';
 import { COMPONENT_KEY, type ModelValidator, type ValidationOutcome } from './validator/index.js';
@@ -13,12 +14,9 @@ import { pointer, type ContentIssue } from './validator/issues.js';
  */
 
 /** A value left out, by its API-key pointer (as validation issues name it) and its field's current type. */
-export type DroppedValue = { path: string; type: FieldDefinition['type'] };
+type DroppedValue = { path: string; type: FieldDefinition['type'] };
 
 type Components = ContentModel['components'];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const walkComponent = (
   component: ComponentDefinition | undefined,

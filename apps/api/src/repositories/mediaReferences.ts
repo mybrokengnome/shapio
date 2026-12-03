@@ -4,7 +4,7 @@ import type { DB, MediaReferences } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type NewMediaReference = Insertable<MediaReferences>;
+type NewMediaReference = Insertable<MediaReferences>;
 
 export const insertMany = async (rows: readonly NewMediaReference[], trx: Executor = db) => {
   if (rows.length === 0) {

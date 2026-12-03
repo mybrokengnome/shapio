@@ -35,7 +35,7 @@ const titlesOf = (response: LightMyRequestResponse) =>
     .sort();
 
 /**
- * Shared entries read from another workspace (plan shared-content, D2, D3, D5, D7): the blog reads its own
+ * Shared entries read from another workspace: the blog reads its own
  * posts plus the home's published authors and settings, through REST, GraphQL, populate, filters, admin
  * reads, previews, counts and pinned snapshots, under the blog's roles. Never the home's drafts.
  */
@@ -56,7 +56,7 @@ describe('shared entries: reads from another workspace', () => {
       'blog',
     );
     posts.none = await world.createEntry('post', { title: 'No author' }, 'blog');
-    // A reader may add a link only to a published entry (D8): the link is stored while the author is
+    // A reader may add a link only to a published entry: the link is stored while the author is
     // published, and the home unpublishes it after.
     await world.publish('author', entries.draftOnly);
     posts.draftAuthor = await world.createEntry(
@@ -202,7 +202,7 @@ describe('shared entries: reads from another workspace', () => {
       await read(home)();
       const fromBlog = await statementsOf(read(tokens.full));
       const fromHome = await statementsOf(read(home));
-      // eslint-disable-next-line no-console -- the D12 evidence, printed for the report
+      // eslint-disable-next-line no-console -- the statements each read runs, printed as evidence
       console.info(
         `populate of 50 posts: ${fromBlog.length} statements from the blog, ${fromHome.length} in the home`,
       );

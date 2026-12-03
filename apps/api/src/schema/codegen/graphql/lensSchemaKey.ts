@@ -4,7 +4,7 @@ import type { SchemaSnapshot } from '../../snapshot.js';
 import { modelInSchema, type SchemaVisibility } from './visibility.js';
 
 /**
- * What a lens GraphQL schema is built from for one caller (plan schema-lenses), as a key: the revisions of the
+ * What a lens GraphQL schema is built from for one caller, as a key: the revisions of the
  * definitions that can appear in it and of everything that shapes them (a model's ancestors and interfaces,
  * the kinds it has, the interfaces its relations target, the components any of those embed), with today's
  * locales. Not the whole view: versions that differ only in definitions this caller's schema never shows look

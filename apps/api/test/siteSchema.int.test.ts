@@ -46,7 +46,7 @@ const collection = (
 });
 
 /**
- * Per-site schema with optional shared content types (plan site-schema): a definition belongs to one site,
+ * Per-site schema with optional shared content types: a definition belongs to one site,
  * or is shared with every site. Isolation of site definitions, the shared API ID rule, permissions per scope,
  * snapshots, scope changes (and the race they could have with a writer on another site), site deletion and
  * schema sync per site.

@@ -7,7 +7,7 @@ import { emailField } from '@/helpers/validation';
 
 const forgotPasswordSchema = z.object({ email: emailField() });
 
-export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
 /** The server answers the same way whether or not the email exists, so the UI does too. */
 export const useForgotPasswordForm = () => {

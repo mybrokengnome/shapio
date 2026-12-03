@@ -11,7 +11,7 @@ import { homeRelationIssueOf } from '../helpers/linkedEntryHome';
 import { resolveEditor } from '../registry';
 import type { BuiltInEditorProps, EditorAppearance } from '../types';
 
-export type FieldControlOptions = {
+type FieldControlOptions = {
   field: FieldDefinition;
   /** The model or component the field belongs to. */
   owner: SchemaDefinition;

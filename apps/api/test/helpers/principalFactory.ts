@@ -8,7 +8,7 @@ import type {
   TokenPrincipal,
 } from '../../src/permissions/types.js';
 
-/** Principal values for tests. They are not persisted; package B adds factories that create real users. */
+/** Principal values for tests. They are not persisted (real users come from the admin and app-user helpers). */
 export const principalFactory = {
   /** An admin on the primary site whose `roleIds` are assigned on every site. */
   admin: (overrides: Partial<AdminPrincipal> = {}): AdminPrincipal => {

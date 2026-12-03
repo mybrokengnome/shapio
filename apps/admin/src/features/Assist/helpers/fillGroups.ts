@@ -10,7 +10,7 @@ export type FillGroup = {
   proposals: FieldProposal[];
 };
 
-export const fillGroupKeyOf = (proposal: Pick<FieldProposal, 'entryId' | 'locale'>) =>
+const fillGroupKeyOf = (proposal: Pick<FieldProposal, 'entryId' | 'locale'>) =>
   `${proposal.entryId}:${proposal.locale}`;
 
 /** Proposals grouped by entry locale, in the order the run listed them. */

@@ -1,5 +1,5 @@
 /** The oldest Node.js major version Shapio runs on (`engines.node` in package.json). */
-export const MIN_NODE_MAJOR = 24;
+const MIN_NODE_MAJOR = 24;
 
 /** True when `version` (as `process.versions.node` gives it, e.g. `24.1.0`) is new enough. */
 export const isSupportedNode = (version: string): boolean =>

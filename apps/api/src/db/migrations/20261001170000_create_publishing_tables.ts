@@ -1,7 +1,7 @@
 import { sql, type CreateTableBuilder, type Kysely } from 'kysely';
 
 /**
- * Publishing (package H): scheduled publications, releases, webhooks and their delivery log, deployment
+ * Publishing: scheduled publications, releases, webhooks and their delivery log, deployment
  * connections and runs, and preview tokens. Secrets (webhook signing secrets, provider tokens) are stored
  * encrypted with a key derived from the instance signing secret; preview tokens are stored as hashes.
  */

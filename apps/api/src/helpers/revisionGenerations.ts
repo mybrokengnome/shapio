@@ -1,4 +1,4 @@
-export type RevisionLink = { id: string; parent_revision_id: string | null };
+type RevisionLink = { id: string; parent_revision_id: string | null };
 
 /**
  * Revision IDs grouped by generation, newest generation first: every revision comes in an earlier group than

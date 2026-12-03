@@ -9,7 +9,7 @@ import type { ImportSourceKind } from './types.js';
  * one stopped. It records what was planned (definition and field IDs per source key, entries, media) and what
  * was created (asset and entry IDs per source ID, change sets). Rewritten atomically after every step.
  */
-export const IMPORT_MAP_FILE = 'import-map.json';
+const IMPORT_MAP_FILE = 'import-map.json';
 export const IMPORT_MAP_FORMAT = 'shapio-import-map';
 export const IMPORT_MAP_FORMAT_VERSION = 1;
 
@@ -30,7 +30,7 @@ export type PlannedEntry = {
   published: Array<string | null>;
 };
 
-export type CreatedEntry = {
+type CreatedEntry = {
   entryId: string;
   /** Locales written so far (`""` for a model that is not localized). */
   locales: string[];

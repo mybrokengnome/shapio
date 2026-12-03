@@ -6,7 +6,7 @@ import { APPROVAL_DISPLAY } from '../constants';
 type ApprovalChipProps = { approval: ChangeSetApprovalSummary; size?: 'default' | 'sm' };
 
 /**
- * A set's approval (plan approval-workflows): in review with its stage ("In review · Legal 1/2"), approved,
+ * A set's approval: in review with its stage ("In review · Legal 1/2"), approved,
  * changes requested, or outdated (changed after a sign-off or after approval); nothing when none.
  */
 export const ApprovalChip = ({ approval, size }: ApprovalChipProps) => {

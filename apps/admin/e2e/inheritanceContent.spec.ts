@@ -6,13 +6,13 @@ import { entryDocument } from './support/entryDocument';
 import { ADMIN_API, signInAsOwner } from './support/session';
 
 /**
- * Types that extend a type, on the content side (plan polymorphic-types D13, D11): Products with the kinds
+ * Types that extend a type, on the content side: Products with the kinds
  * Digital and Physical, Physical with Apparel. The sidebar nests the kinds; the Products list holds every
  * kind's entries with a Kind column, a Kind filter and a New menu; a relation to Products links any kind; an
  * entry changes kind after an acknowledgement. Fixtures go through the admin API, never the UI under test.
  *
- * The groups marked `WP3` need the API's family reads (a type's list returns its kinds' entries, each item
- * with its `model`) and `POST /content/:modelKey/:id/kind`.
+ * The family reads and change kind groups use the API's family reads (a type's list returns its kinds' entries,
+ * each item with its `model`) and `POST /content/:modelKey/:id/kind`.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -203,7 +203,6 @@ test('a kind opens with its own fields, the inherited ones first', async () => {
 });
 
 test('a type with kinds shows the Kind column and filter, and its entries offer Change kind', async () => {
-  // Until WP3, the list holds the type's own entries only; the column and the chip show for the family.
   await page.goto(`${ADMIN_URL}content/product`);
   await expect(page.getByRole('table').getByRole('columnheader', { name: 'Kind' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Kind', exact: true })).toBeVisible();
@@ -234,7 +233,7 @@ test('a type with kinds shows the Kind column and filter, and its entries offer 
   await expect((await entryDocument(page).openSettings()).getByText('Change kind')).toHaveCount(0);
 });
 
-test.describe('WP3: family reads', () => {
+test.describe('family reads', () => {
   test('the list of a type holds every kind, with a Kind column and a Kind filter', async () => {
     await page.goto(`${ADMIN_URL}content/product?sort=price:asc`);
     const table = page.getByRole('table');
@@ -313,7 +312,7 @@ test.describe('WP3: family reads', () => {
   });
 });
 
-test.describe('WP3: change kind', () => {
+test.describe('change kind', () => {
   test('an entry changes kind after acknowledging the values it drops', async () => {
     await page.goto(`${ADMIN_URL}content/digital/${entries.ebook}`);
     const doc = entryDocument(page);

@@ -1,4 +1,4 @@
-// Child-process worker for the extension crash tests (package K). Without HANG_AT it is exactly
+// Child-process worker for the extension crash tests. Without HANG_AT it is exactly
 // `shapio worker` (startDedicatedWorker). With HANG_AT=afterCommit it is the same worker assembly, except that
 // an after* hook job, once its transaction committed, logs and hangs before the job is marked succeeded, so
 // a SIGKILL leaves a committed hook run behind a job that will be reclaimed and run again.

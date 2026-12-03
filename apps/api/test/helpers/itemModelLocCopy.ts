@@ -1,13 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { expectStatus } from './content.js';
 import { wholeEcho } from './itemModelEchoAhead.js';
 import { idUniqueness, legacyOf, readAs, send, storeHeads, type Problem } from './itemModelRun.js';
 import { headsOf, type Caller, type World } from './itemModelWorld.js';
 
 type Json = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * LOCCOPY (review 10): copies between locales. A client reads `en` and `fr`, then writes `fr` with its own items
@@ -20,8 +18,8 @@ const isRecord = (value: unknown): value is Json =>
  * what it reads) is accepted. A caller that cannot see it may instead be refused with `AMBIGUOUS_ITEMS` on a list
  * whose items can hold values hidden from it. Never `UNKNOWN_ITEM_ID` for an `id` the caller read.
  */
-export type LocCopyEntry = 'published' | 'frAhead';
-export type LocCopyVariant = 'toFr' | 'toEn';
+type LocCopyEntry = 'published' | 'frAhead';
+type LocCopyVariant = 'toFr' | 'toEn';
 
 export const locCopyEntry = async (w: World, kind: LocCopyEntry, legacy: 'all' | 'with') => {
   const id = expectStatus(

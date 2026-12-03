@@ -17,7 +17,7 @@ const ENSURE = '/api/admin/components/builtin/seo/ensure';
 const codeOf = (response: LightMyRequestResponse) => response.json<{ error: { code: string } }>().error.code;
 
 /**
- * The built-in SEO component (plan seo-fields): created shared on first use through the change planner,
+ * The built-in SEO component: created shared on first use through the change planner,
  * returned as it is afterwards, never by a site admin, and refused when another definition holds `seo`.
  */
 describe('the built-in SEO component', () => {

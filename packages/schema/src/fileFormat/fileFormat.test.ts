@@ -203,7 +203,7 @@ describe('schema file layout', () => {
   });
 });
 
-describe('definition files with extends (plan polymorphic-types)', () => {
+describe('definition files with extends', () => {
   const child = model({
     id: id(2),
     apiKey: 'digitalProduct',

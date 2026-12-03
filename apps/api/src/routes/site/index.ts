@@ -4,7 +4,7 @@ import { declareSiteScope } from '../../plugins/siteResolution.js';
 import { getDeliverySiteSchema } from './schemas.js';
 
 /**
- * /api/site (plan seo-fields): the delivery view of the request's site (token, `Shapio-Site` or `?site=`):
+ * /api/site: the delivery view of the request's site (token, `Shapio-Site` or `?site=`):
  * its key, name and SEO defaults, for pages without an entry and for GraphQL users merging SEO themselves.
  * Readable by any caller that reads content on the site; cacheable like delivery reads.
  */

@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/helpers/cn';
 
-export type SegmentedToggleOption<TValue extends string> = {
+type SegmentedToggleOption<TValue extends string> = {
   value: TValue;
   label: string;
   icon?: LucideIcon;

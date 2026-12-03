@@ -34,7 +34,7 @@ const DIRECTION_LABEL_KEYS = {
   desc: 'models.builder.sortDescending',
 } as const;
 
-/** The document-only settings: kept valid while a form, so their issues still show (decision 6). */
+/** The document-only settings: kept valid while a form, so their issues still show. */
 const DOCUMENT_ONLY_KEYS = ['coverFieldId', 'canvasFieldIds', 'stripFieldIds'] as const;
 
 /**

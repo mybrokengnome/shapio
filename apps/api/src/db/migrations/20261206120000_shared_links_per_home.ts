@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Shared entries (plan shared-content, D3): a reading workspace's snapshot number may link several homes. The
+ * Shared entries: a reading workspace's snapshot number may link several homes. The
  * first number a workspace takes after homes appeared (its creation, or its own publish before the fan-out
  * reached it) links every home it had no link to yet, so a pinned read at any of its numbers finds every home's
  * entries. `shared_content_links` keeps its primary key (one link per home and number); the unique index on

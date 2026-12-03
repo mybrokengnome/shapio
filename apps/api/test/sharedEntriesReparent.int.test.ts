@@ -38,7 +38,7 @@ type ExportBody = {
 const errorOf = (response: LightMyRequestResponse) => response.json<ErrorBody>().error;
 
 /**
- * A model's entries live where its family's root has its home (plan shared-content, D1), so moving a model
+ * A model's entries live where its family's root has its home, so moving a model
  * into, out of, or between homed families through `extends` moves them too. Every path that can make that
  * change is held to the home rules: no entries elsewhere, no links from other workspaces, and the caller's
  * right to read and publish the type where the entries are published from (`HOME_FORBIDDEN`). An allowed

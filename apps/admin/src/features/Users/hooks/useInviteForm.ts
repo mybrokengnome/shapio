@@ -8,7 +8,7 @@ import { settle } from '@/helpers/settle';
 import { emailField } from '@/helpers/validation';
 import { ALL_SITES, assignmentRowsSchema, toAssignments, type AssignmentRow } from '../helpers/assignments';
 
-export type InviteValues = { email: string; rows: AssignmentRow[] };
+type InviteValues = { email: string; rows: AssignmentRow[] };
 
 const emptyValues = (roleId: string): InviteValues => ({ email: '', rows: [{ site: ALL_SITES, roleId }] });
 

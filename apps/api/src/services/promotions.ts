@@ -30,10 +30,10 @@ import { createFullReadOf, type FullReadOf } from './entryReadAccess.js';
 import { connectionFor, upstreamConnectionOf } from './environments.js';
 
 /**
- * Pulling a change set from an environment (plan promotion §4.2 dry run, §4.3): the dry run fetches the
+ * Pulling a change set from an environment: the dry run fetches the
  * bundle inline and returns the plan, writing nothing; a pull writes the `promotions` row and queues the
  * `changeSet.pull` job (its payload is the row's ID only). Routes need `changes.manage`; the rights the set
- * needs (§2) are checked by the plan, with the puller's own grants, in the dry run and again in the job.
+ * needs are checked by the plan, with the puller's own grants, in the dry run and again in the job.
  */
 export type PromotionServiceContext = ChangeSetServiceContext & {
   runtime: PublishingRuntime;
@@ -46,7 +46,7 @@ export type PromotionServiceContext = ChangeSetServiceContext & {
 const PULL_MAX_ATTEMPTS = 5;
 const LIST_LIMIT = 50;
 
-export type PromotionView = {
+type PromotionView = {
   id: string;
   environmentId: string | null;
   environmentName: string;
@@ -107,7 +107,7 @@ const toPromotionView = (row: PromotionRow): PromotionView => ({
 
 const notFound = (id: string) => new AppError(404, 'PROMOTION_NOT_FOUND', `No pull ${id}`, { id });
 
-export type PullInput = {
+type PullInput = {
   environmentId: string;
   changeSetId: string;
   overwrite?: PromotionOverwrite[] | undefined;
@@ -116,7 +116,7 @@ export type PullInput = {
 /**
  * Dry runs in progress in this process, by workspace and caller: one at a time each (a dry run holds a bundle in
  * memory), and PROMOTION_DRY_RUN_MAX_CONCURRENT in all (security review L-C). Keyed by caller, so one person's
- * slow or hostile upstream never blocks anyone else's dry run (security review N4) until the process-wide limit.
+ * slow or hostile upstream never blocks anyone else's dry run until the process-wide limit.
  * Per process on purpose: the limits bound this process's memory, which another process does not share.
  */
 const dryRunsInProgress = new Set<string>();
@@ -207,7 +207,7 @@ const withDeadline = <T>(work: Promise<T>, deadline: AbortSignal, timedOut: () =
   });
 
 /** The dry run's answer: the plan, and the set of this workspace already holding the upstream set, if any. */
-export type DryRunView = PromotionPlanView & {
+type DryRunView = PromotionPlanView & {
   alreadyPulled: { changeSetId: string; status: string } | null;
 };
 

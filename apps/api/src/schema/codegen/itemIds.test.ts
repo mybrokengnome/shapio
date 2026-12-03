@@ -4,7 +4,7 @@ import { buildSnapshot, type ActiveDefinition } from '../snapshot.js';
 import { generateOpenApi } from './openapi.js';
 import { generateTypeScript } from './typescript.js';
 
-/** Every component item carries its stable `id` in generated types and OpenAPI (plan item-ids). */
+/** Every component item carries its stable `id` in generated types and OpenAPI. */
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const active = (definition: SchemaDefinition): ActiveDefinition => ({

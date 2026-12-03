@@ -57,7 +57,7 @@ const linkOf = (value: string | null | undefined) =>
   value && /^https?:\/\//.test(value) ? value : undefined;
 
 /** Maps a Netlify deploy to a run report. Never reports success unless the deploy is ready. */
-export const netlifyReportOf = (deploy: NetlifyDeploy): RunReport => {
+const netlifyReportOf = (deploy: NetlifyDeploy): RunReport => {
   const state = deploy.state ?? 'new';
   const adminUrl = linkOf(deploy.admin_url);
   const details = {

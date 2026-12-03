@@ -33,7 +33,7 @@ import type { SchemaSnapshot } from '../schema/snapshot.js';
 import { activeLens, type ContentServiceContext } from './contentAccess.js';
 
 /**
- * The snapshot diff API (plan developer-face §5): which entries' live content changed between two
+ * The snapshot diff API: which entries' live content changed between two
  * publication sequence numbers, for incremental site builds. Delivery principals see only models they may
  * read. Row filters (e.g. `ownedByPrincipal`) are evaluated on the entry as it is now, i.e. at `to` when
  * `to` is the current snapshot; an entry the caller may read now but not at `from` (or the reverse) is
@@ -44,7 +44,7 @@ import { activeLens, type ContentServiceContext } from './contentAccess.js';
  * should rebuild the affected models rather than trust per-entry changes (fields may have been added,
  * converted or removed without new publications); locale deletion rewrites history.
  *
- * Shared entries (plan shared-content, D3): on a workspace that reads them, the diff also lists the home's
+ * Shared entries: on a workspace that reads them, the diff also lists the home's
  * entries that changed between the home numbers the two ends are linked to (`sharedEntryDiffArms`). `recent`
  * counts the workspace's own entries only; a window it finds still covers the home's changes in it.
  */
@@ -68,7 +68,7 @@ export type SnapshotChangeView = {
   coverMediaId: string | null;
   /**
    * The plurals of the interfaces the entry's model implements, inherited ones included (`[]` when none), so
-   * a build can revalidate the interface lists the entry appears in (plan interfaces).
+   * a build can revalidate the interface lists the entry appears in.
    */
   interfaces: string[];
   locales: Array<{
@@ -94,7 +94,7 @@ export type SnapshotChangesPage = {
  * caller may read that went live or were updated (still live at `to`), however many schema-only snapshots
  * came after them; the page's `from` says where that was.
  */
-export type SnapshotChangesQuery = {
+type SnapshotChangesQuery = {
   from?: number | undefined;
   recent?: number | undefined;
   to?: number | undefined;
@@ -105,7 +105,7 @@ export type SnapshotChangesQuery = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `readMask`: the fields readable on every row (titles are shown without the entry's ownership at hand). */
-export type ReadableModel = { definition: ModelDefinition; rowFilter: RowFilter | null; readMask: FieldMask };
+type ReadableModel = { definition: ModelDefinition; rowFilter: RowFilter | null; readMask: FieldMask };
 
 /**
  * Models the caller may read. An authenticated caller (session, token, app user) with none (or an instance
@@ -123,7 +123,7 @@ export const readableModels = async (context: ContentServiceContext): Promise<Re
       modelId: definition.id,
     });
     if (policy.allowed) {
-      // Effective fields: an inherited title field describes a kind's entries too (plan polymorphic-types).
+      // Effective fields: an inherited title field describes a kind's entries too.
       readable.push({
         definition: context.snapshot.resolve(definition.id) ?? definition,
         rowFilter: policy.rowFilter,
@@ -189,7 +189,7 @@ const interfacePluralsOf = (view: SchemaSnapshot, modelId: string): string[] =>
   });
 
 /**
- * A model as the call names it: today's, or through a schema lens the client's version's (plan schema-lenses);
+ * A model as the call names it: today's, or through a schema lens the client's version's;
  * undefined when that version does not know it.
  */
 const namedModel = (
@@ -216,7 +216,7 @@ type DiffArmsInput = {
 };
 
 /**
- * The home logs a workspace's diff from `from` to `to` covers (plan shared-content, D3). Each end reads a
+ * The home logs a workspace's diff from `from` to `to` covers. Each end reads a
  * model's entries where the schema version recorded with it put them (`schema_activations.home_site_id`),
  * at the home number linked to that end (`shared_content_links`; none linked: nothing live). A model homed
  * in the same home at both ends diffs that home between the two linked numbers; a model whose home changed
@@ -283,13 +283,13 @@ export const sharedEntryDiffArms = async (
   return [...arms.values()];
 };
 
-export type DiffRowFilters = {
+type DiffRowFilters = {
   rowFilter: RawBuilder<unknown> | null;
   homeRowFilter: RawBuilder<unknown> | null;
 };
 
 /**
- * The diff's row filters (plan shared-content, D5): the caller's row rules on the workspace's own rows, and on
+ * The diff's row filters: the caller's row rules on the workspace's own rows, and on
  * rows read from a home's log the rules as `rowPrincipalOf` evaluates them there, so an "own entries" rule
  * never matches a home's row (as the content reads do).
  */
@@ -410,8 +410,8 @@ export type CurrentSnapshot = {
   /** When the latest snapshot was published; null when the ledger has no row for it (snapshot 0). */
   publishedAt: Date | null;
   /**
-   * The active schema version as `<schemaId>:<version>`, what a client names to read in this shape later
-   * (plan schema-lenses); absent where the caller has no schema ID at hand.
+   * The active schema version as `<schemaId>:<version>`, what a client names to read in this shape later;
+   * absent where the caller has no schema ID at hand.
    */
   schemaVersionToken?: string;
 };

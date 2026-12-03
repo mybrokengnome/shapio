@@ -29,7 +29,7 @@ import { recordAudit } from './audit.js';
 import { changeSetNotFound } from './changeSetViews.js';
 
 /**
- * What an instance pulling change sets reads from this one (plan promotion §4.1): capabilities, the shipped
+ * What an instance pulling change sets reads from this one: capabilities, the shipped
  * sets, a set's bundle and the media files that bundle references. Read-only; the routes need
  * `changes.export` and nothing else, so a token holding only that reads shipped sets of its workspace and
  * nothing more. Another workspace's set reads as not found.
@@ -53,7 +53,7 @@ export type PromotionCapabilities = {
   exportOnly: boolean;
 };
 
-export type ShippedChangeSetSummary = {
+type ShippedChangeSetSummary = {
   id: string;
   title: string;
   shippedAt: string;
@@ -242,7 +242,7 @@ const mediaNotFound = (changeSetId: string, assetId: string) =>
     assetId,
   });
 
-export type PromotionMediaFile = { stream: Readable; sizeBytes: number; sha256: string; mimeType: string };
+type PromotionMediaFile = { stream: Readable; sizeBytes: number; sha256: string; mimeType: string };
 
 /** The original file of an asset the set's bundle names; any other asset is 404. */
 export const readMediaFile = async (

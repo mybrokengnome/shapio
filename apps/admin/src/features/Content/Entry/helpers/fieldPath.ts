@@ -1,7 +1,7 @@
 import type { ComponentDefinition, FieldDefinition, ModelDefinition } from '@shapio/schema';
 import { isRecord, toList } from '@/fields/helpers/values';
 
-export type PathTarget = {
+type PathTarget = {
   /** The entry's own field the path starts in (what the document can reveal). */
   topLevel: FieldDefinition;
   /** Readable trail: field labels, with list positions ("Sections › 3 › Title"). */

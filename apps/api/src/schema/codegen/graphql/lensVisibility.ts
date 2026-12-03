@@ -14,7 +14,7 @@ import type { SchemaSnapshot } from '../../snapshot.js';
 import type { ModelVisibility, SchemaVisibility } from './visibility.js';
 
 /**
- * What a caller's lens schema names (plan schema-lenses): the client's version of the workspace, under the
+ * What a caller's lens schema names: the client's version of the workspace, under the
  * invariant today's schema keeps (`controllers/graphql.ts`): a delivery caller's schema never names a field or
  * model it cannot read today.
  *

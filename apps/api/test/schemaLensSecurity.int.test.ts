@@ -28,7 +28,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 type ErrorBody = { error: { code: string; message: string } };
 
 /**
- * Schema lenses against callers that may not read or write (plan schema-lenses, adversarial review): a
+ * Schema lenses against callers that may not read or write (adversarial review): a
  * request naming a schema version answers an unauthorized caller exactly as the same request without one, and
  * a write through a lens starts from what the write really starts from.
  */
@@ -574,7 +574,7 @@ describe('schema lenses and authorization', () => {
     const versionOf = async () =>
       expectStatus(await admin.get(`/api/admin/content/card/${entry.id}`), 200).json<EntryBody>().version;
     for (const suffix of ['', `?schemaVersion=${encodeURIComponent(cardV)}`]) {
-      // The user cannot read the draft, so it names the zone item it continues by its ID (plan item-ids).
+      // The user cannot read the draft, so it names the zone item it continues by its ID.
       const [block] = expectStatus(
         await admin.get(`/api/admin/content/card/${entry.id}`),
         200,

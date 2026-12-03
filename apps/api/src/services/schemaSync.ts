@@ -35,14 +35,12 @@ import {
 import { assertAcknowledged, type Acknowledgement, type DefinitionScope } from './schemaDefinitions.js';
 
 /**
- * `shapio schema pull` / `apply` over HTTP (ADR 0002). Apply is three-way per definition: the lock-file
+ * `shapio schema pull` / `apply` over HTTP. Apply is three-way per definition: the lock-file
  * base, the local file and the target's active revision. Any conflict refuses the whole apply (nothing
  * written) and returns the per-definition diff, like a rejected non-fast-forward push.
  */
 
-export type { ExportedDefinition };
-
-export type SchemaExport = {
+type SchemaExport = {
   schemaVersion: number;
   /** The site whose view this is; null on a network route (shared definitions only). */
   site: { id: string; key: string } | null;
@@ -74,7 +72,7 @@ export const exportSchema = async (
   };
 };
 
-export type SyncApplyInput = Acknowledgement & {
+type SyncApplyInput = Acknowledgement & {
   definitions: readonly unknown[];
   /**
    * Where each file's definition lives, parallel to `definitions` (its folder: `models/` is `network`,
@@ -103,7 +101,7 @@ export type SyncResultItem = {
   plan?: ChangePlan;
 };
 
-export type SyncApplyResult = { schemaVersion: number; dryRun: boolean; results: SyncResultItem[] };
+type SyncApplyResult = { schemaVersion: number; dryRun: boolean; results: SyncResultItem[] };
 
 type LocalDefinition = { definition: SchemaDefinition; hash: string; scope: DefinitionScope };
 
@@ -166,7 +164,7 @@ type SchemaIndexes = { before: DefinitionIndex; after: DefinitionIndex };
 
 /**
  * The network-wide schema before and after the files (each file replacing its definition), so a relation
- * target that widens keeps its values in the listing as in the plan (plan interfaces, D9).
+ * target that widens keeps its values in the listing as in the plan.
  */
 const indexesOf = (
   context: SchemaServiceContext,

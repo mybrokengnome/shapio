@@ -350,9 +350,12 @@ From the server host (direct database access, like `shapio admin create`):
 ```sh
 npx shapio workspaces create --key marketing --name "Marketing"
 npx shapio workspaces list
-# default   Default workspace   (primary)
-# marketing Marketing
+# default	Default workspace	(primary)
+# marketing	Marketing
 ```
+
+`workspaces list` prints one line per workspace, the primary first and the others by name: the key, the name,
+and `(primary)` on the primary one, separated by tabs.
 
 Or through the admin API (`sites.manage`, which only roles held on every workspace grant):
 

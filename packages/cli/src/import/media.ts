@@ -17,7 +17,7 @@ const DOWNLOAD_TIMEOUT_MS = 120_000;
 const MAX_ALT_LENGTH = 1000;
 const MAX_CAPTION_LENGTH = 4000;
 
-export type MediaContext = {
+type MediaContext = {
   client: ShapioClient;
   baseUrl: string;
   cacheDir: string;

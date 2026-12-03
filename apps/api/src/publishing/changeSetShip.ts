@@ -40,14 +40,14 @@ import {
 } from './publicationBatch.js';
 
 /**
- * The final step of shipping a change set (developer-face plan §5): ONE transaction that activates the
+ * The final step of shipping a change set: ONE transaction that activates the
  * set's schema items (`activateDefinitions`, with the prerequisite re-checks and content rewrites of items
  * prepared by the job), publishes and unpublishes its entry items against the schema that just became
  * active (`afterFlip`), takes the ONE publication sequence number they all share, and records the set as
  * shipped with its outbox event and audit row. A set without schema items runs the same content half in a
  * transaction of its own. If anything fails, nothing of the set is live.
  */
-export type FinalizeInput = {
+type FinalizeInput = {
   changeSetId: string;
   entryItems: readonly ChangeSetItemRow[];
   /** Activation items (schema half); empty for a content-only set. */
@@ -60,7 +60,7 @@ export type FinalizeInput = {
 };
 
 /**
- * Scheduled ships publish the latest drafts (plan §5): each entry item whose draft version moved since it
+ * Scheduled ships publish the latest drafts: each entry item whose draft version moved since it
  * was added or the set was scheduled gets an `item.changedAfterReview` timeline row, in the ship's
  * transaction (so it exists exactly when the ship does).
  */
@@ -137,7 +137,7 @@ const queueDeploy = async (trx: Transaction<DB>, row: ChangeSetRow, now: Date) =
 /**
  * Whether the set's approval still matches what it holds, read before anything publishes (a publish can move
  * a draft head). A site that requires approval refuses a stale or missing one here too: a job-run ship plans
- * long before this transaction, and a draft may have moved meanwhile (plan approval).
+ * long before this transaction, and a draft may have moved meanwhile.
  */
 const checkApprovalAtShip = async (trx: Transaction<DB>, row: ChangeSetRow): Promise<boolean> => {
   const current = await isApprovalCurrent(row, trx);
@@ -161,7 +161,7 @@ const recordApprovalAtShip = async (
   const fingerprint = current
     ? (await loadFingerprints([{ id: row.id, status: 'shipped', shipped_seq: String(seq) }], trx)).get(row.id)
     : undefined;
-  // Ship ends a review still open (plan approval-workflows): the set is no longer waiting for sign-offs.
+  // Ship ends a review still open: the set is no longer waiting for sign-offs.
   const endsReview = row.approval_status === 'requested';
   await changeSetsRepository.updateApproval(
     row.id,
@@ -218,7 +218,7 @@ const markShipped = async (
       schemaVersion: outcome.schemaVersion,
       schemaItems: outcome.schemaItems,
       items: outcome.results.map(({ entryId, locale, action }) => ({ entryId, locale, action })),
-      // Pulled items that published while the entry's draft stayed as it was (plan promotion §5.3).
+      // Pulled items that published while the entry's draft stayed as it was.
       draftKept: outcome.results
         .filter((result) => result.draftKept)
         .map(({ entryId, locale }) => ({ entryId, locale })),
@@ -420,7 +420,7 @@ export const recordShipFailure = async (
 /** Errors an interactive ship reports as a refusal (409) instead of failing the set: nothing went wrong yet. */
 const REFUSALS: ReadonlySet<string> = new Set([
   'CHANGE_SET_STALE',
-  // A pulled item's target moved since the pull (plan promotion §5.1): the set stays open to be re-pulled.
+  // A pulled item's target moved since the pull: the set stays open to be re-pulled.
   PROMOTION_ERRORS.targetMoved,
   'CHANGE_SET_NOT_APPROVED',
   'CHANGE_SET_APPROVAL_STALE',
@@ -431,7 +431,7 @@ const REFUSALS: ReadonlySet<string> = new Set([
 
 export const isRefusal = (error: unknown): boolean => error instanceof AppError && REFUSALS.has(error.code);
 
-export type ShipFailure = { code: string; message: string; itemId: string | null; details?: unknown };
+type ShipFailure = { code: string; message: string; itemId: string | null; details?: unknown };
 
 /** How a failure reads on the set: the error code, the admin-readable message and the item it names. */
 export const shipFailureOf = (error: unknown): ShipFailure => {

@@ -2,6 +2,7 @@ import { THEME_KEY_PATTERN, THEME_VARIANTS, type ThemeVariant } from '@shapio/sc
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { BUILT_IN_THEMES, DEFAULT_THEME_KEY, DEFAULT_THEME_VARIANTS } from '@/constants/themes';
+import { isRecord } from '@/fields/helpers/values';
 import { persistentStorage } from '@/helpers/safeStorage';
 import { resolveScheme } from '@/helpers/theme';
 
@@ -34,9 +35,6 @@ export const DEFAULT_THEME_STATE: PersistedTheme = {
 
 /** Version 1 (the original palette, any color mode) becomes Cobalt, the original dark look. */
 const LEGACY_THEME_STATE: PersistedTheme = { theme: 'classic', appearance: 'dark', variants: ['dark'] };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const isThemeVariant = (value: unknown): value is ThemeVariant =>
   typeof value === 'string' && (THEME_VARIANTS as readonly string[]).includes(value);

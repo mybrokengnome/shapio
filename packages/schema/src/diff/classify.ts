@@ -10,10 +10,10 @@ import type { SchemaChange } from './types.js';
 import { uniqueFieldsChangingLocalization } from './uniqueLocalization.js';
 
 /**
- * Change classification (brief §5, ADR 0002). Each change gets a category, whether it needs prerequisite
+ * Change classification. Each change gets a category, whether it needs prerequisite
  * work before the new revision can be activated, and flags for breaking API contracts and destroying data.
  *
- * | Brief §5 row                         | category                         | activation                    |
+ * | Change                               | category                         | activation                    |
  * | ------------------------------------ | -------------------------------- | ----------------------------- |
  * | Label, help text, editor layout      | metadata                         | immediate                     |
  * | Compatible editor swap               | editorSwap                       | immediate                     |
@@ -43,8 +43,8 @@ export type ChangeCategory =
 
 /**
  * Work done before activation. Content-touching kinds run through the content ports. `validateRequired`
- * counts the entries without a value and never fails: they're listed in the Inbox (ADR 0002 amendment
- * 2026-10-29); the others must succeed.
+ * counts the entries without a value and never fails: they're listed in the Inbox; the others must
+ * succeed.
  */
 export type PrerequisiteKind =
   'validateRequired' | 'backfill' | 'validateValues' | 'checkUnique' | 'buildIndex' | 'convert';
@@ -175,7 +175,7 @@ export type PlannedChange = SchemaChange & { dropsValues?: boolean };
 /**
  * Whether a (classified) change drops every stored value of its field; false for plans without the flag. A
  * type change Shapio cannot convert, or an inherited field a model loses when it moves to another parent
- * (`field.removed` marked by the planner, plan polymorphic-types decision 6).
+ * (`field.removed` marked by the planner).
  */
 export const changeDropsValues = (change: PlannedChange): boolean =>
   (change.kind === 'field.type' || change.kind === 'field.removed') && change.dropsValues === true;
@@ -400,7 +400,7 @@ const classifyFieldChange = (change: SchemaChange, context: ClassifyContext): Cl
       )
         ? ['checkUnique']
         : [];
-      // false→true: every locale's head already holds the shared value (ADR 0004), so nothing to copy.
+      // false→true: every locale's head already holds the shared value, so nothing to copy.
       return change.to === true
         ? result('additive', { prerequisites: checks })
         : result('conversion', { destructive: true, prerequisites: ['convert', ...checks] });
@@ -427,7 +427,7 @@ const classifyFieldChange = (change: SchemaChange, context: ClassifyContext): Cl
     }
     case 'field.settings':
       return change.property === 'target' && targetWidens(change, context)
-        ? // Every value still points at an accepted entry; the output type changes (plan interfaces).
+        ? // Every value still points at an accepted entry; the output type changes.
           result('contract', { breaking: true })
         : classifySettingsChange(change);
     default:
@@ -461,7 +461,7 @@ const targetWidens = (change: SchemaChange, { index }: ClassifyContext): boolean
 const CONTRACT_SHAPE_SETTINGS: ReadonlySet<string> = new Set(['target', 'cardinality', 'multiple']);
 
 /**
- * A change to an interface's definition (plan interfaces). An interface stores nothing, so nothing needs
+ * A change to an interface's definition. An interface stores nothing, so nothing needs
  * content work: every change is metadata or a contract change. Adding to the contract only widens what
  * callers may rely on (members must already comply, which validation checks); removing a field, renaming
  * one, changing its type or shape, or turning a flag off narrows it, and is breaking.
@@ -590,7 +590,7 @@ export const summarizeChanges = (changes: readonly ClassifiedChange[]): ChangeSu
   };
 };
 
-/** Locale configuration changes (ADR 0002/0004). Locales are global, so they are planned on their own. */
+/** Locale configuration changes. Locales are global, so they are planned on their own. */
 export type LocaleChangeKind =
   'locale.added' | 'locale.removed' | 'locale.defaultChanged' | 'locale.metadata';
 

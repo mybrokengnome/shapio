@@ -11,7 +11,7 @@ import { SelectControl } from '../../../controls/SelectControl';
 import { FormWireframe } from '../FormWireframe';
 
 /** What a kind would inherit: its parent's label and effective layout. */
-export type InheritedLayout = { parentLabel: string; layout: EntryLayout };
+type InheritedLayout = { parentLabel: string; layout: EntryLayout };
 
 type LayoutProps = {
   /** The draft resolved over its parent: its effective layout picks the wireframe. */

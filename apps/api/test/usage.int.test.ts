@@ -35,7 +35,7 @@ type UsageBody = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Field usage from delivery traffic (plan developer-face §5): counting, flushing, the API and retention. */
+/** Field usage from delivery traffic: counting, flushing, the API and retention. */
 describe('field usage', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

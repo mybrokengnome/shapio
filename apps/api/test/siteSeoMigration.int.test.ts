@@ -11,7 +11,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const MIGRATIONS = { postgres: postgresMigration, mysql: mysqlMigration, sqlite: sqliteMigration } as const;
 
 /**
- * `sites.seo_defaults` and the `site.settings` action (plan seo-fields), on every dialect: roles that manage
+ * `sites.seo_defaults` and the `site.settings` action, on every dialect: roles that manage
  * publishing get the new action, `down` removes both, and the permissions version moves only on a change.
  */
 describe('migration: site SEO settings', () => {

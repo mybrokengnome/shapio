@@ -17,7 +17,7 @@ import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 import { startUpstream, upstreamRequest, type Upstream } from './support/upstream';
 
 /**
- * Pulling a change set from another instance (plan promotion §9, §11) against two real servers: this run's
+ * Pulling a change set from another instance against two real servers: this run's
  * server is the target, and a second one started here is the upstream. On the upstream a set adds a field and
  * publishes a new entry, and ships. Here: an environment is created with an export-only token and tested;
  * Changes links to Incoming; the dry run shows the field and the entry; the pull runs to its end; the

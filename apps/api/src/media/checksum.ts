@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Readable } from 'node:stream';
 
-export type StreamDigest = { sha256: string; size: number };
+type StreamDigest = { sha256: string; size: number };
 
 export const sha256Of = (data: Buffer): string => createHash('sha256').update(data).digest('hex');
 

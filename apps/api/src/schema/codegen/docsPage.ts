@@ -1,7 +1,7 @@
 import { escapeHtml } from '@shapio/schema';
 
 /**
- * A self-hosted, script-free HTML index of the OpenAPI document (build plan §3.10: no CDN). Endpoints are
+ * A self-hosted, script-free HTML index of the OpenAPI document (no CDN). Endpoints are
  * grouped by model; schemas are shown as JSON. The raw document is linked for tools (Postman, codegen).
  */
 type Operation = {
@@ -32,7 +32,7 @@ const STYLE = `
 `;
 
 /** Where GraphQL is served, when it is enabled (GRAPHQL_ENABLED). */
-export type GraphqlDocsLinks = { endpoint: string; playground: string | undefined };
+type GraphqlDocsLinks = { endpoint: string; playground: string | undefined };
 
 const GRAPHQL_TYPES: ReadonlyArray<[string, string]> = [
   ['string, text, slug, email, url, uid', 'String'],

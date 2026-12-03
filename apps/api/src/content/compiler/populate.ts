@@ -11,7 +11,7 @@ import type { PopulateTree } from './types.js';
  * level applies the *target* model's read policy (row filter and read mask) and, for delivery, reads only
  * published targets. A target the caller may not read is left out, never shown partially. A relation to a
  * model with kinds reads the targets over its family in one query and projects each with its own kind's
- * policy and fields (plan polymorphic-types).
+ * policy and fields.
  */
 export type PopulateEnvironment = ReadEnvironment & {
   /** Target heads by ID for a relation's stored target (a model, an interface, or `*`). */

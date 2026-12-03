@@ -28,7 +28,7 @@ type Block = {
   code?: boolean;
 };
 
-export type BlockImageResolver = (url: string) => string | undefined;
+type BlockImageResolver = (url: string) => string | undefined;
 
 type Context = { resolveImage: BlockImageResolver; warnings: ConversionWarning[] };
 

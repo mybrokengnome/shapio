@@ -4,10 +4,10 @@ import { useMemo } from 'react';
 import { useDefinitions } from '@/api/schema';
 
 /**
- * The model registry with inheritance resolved (plan polymorphic-types D1). The admin list holds stored
+ * The model registry with inheritance resolved. The admin list holds stored
  * definitions (own fields plus `extends`); content screens want effective fields, so they read `byId`.
  */
-export type ResolvedDefinitions = {
+type ResolvedDefinitions = {
   /** Collections and single types by stable ID, with their effective fields (inherited first). */
   byId: ReadonlyMap<string, ResolvedModelDefinition>;
   /** Ancestors, children, descendants and families over the registry, and its interfaces' members. */

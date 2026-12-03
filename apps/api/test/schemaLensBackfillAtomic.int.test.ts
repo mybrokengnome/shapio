@@ -31,7 +31,7 @@ vi.mock('../src/repositories/schemaActivations.js', async (importOriginal) => {
 });
 
 /**
- * The history backfill is all or nothing (plan schema-lenses, third review): a run that fails after writing
+ * The history backfill is all or nothing (third review): a run that fails after writing
  * leaves history as the migration left it, so a lensed read never sees a model's older revision without its
  * newer one.
  */

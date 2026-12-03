@@ -47,7 +47,7 @@ export const useOpenApiDocument = () =>
     meta: silent,
   });
 
-export type TypeScriptDeclarations = { schemaVersion: number; source: string };
+type TypeScriptDeclarations = { schemaVersion: number; source: string };
 
 /** `shapio types generate`'s output for the active schema. */
 export const useTypeScriptDeclarations = () =>

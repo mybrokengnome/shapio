@@ -32,7 +32,7 @@ const createNetworkGroup = (request: RequestFn) => ({
 });
 
 /**
- * Approval workflow settings (plan approval-workflows): the request's workspace's choice (`workspace`, also as
+ * Approval workflow settings: the request's workspace's choice (`workspace`, also as
  * `site`), and the instance default.
  */
 export const createApprovalApi = (request: RequestFn) => {

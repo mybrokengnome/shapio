@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Pulling a change set from another instance (plan promotion):
+ * Pulling a change set from another instance:
  * - `environments`: the upstreams a workspace can pull from (URL, upstream workspace key, a read token stored as
  *   deployment connection secrets are), deleted with their workspace.
  * - `promotions`: one pull each, the `changeSet.pull` job's checkpoint (status, dry-run plan, error, the arrived

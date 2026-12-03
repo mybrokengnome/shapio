@@ -19,13 +19,19 @@ import { definitionReasonText, entryReasonText, mediaReasonText } from './reason
 
 const plural = (count: number, one: string, other: string) => `${count} ${count === 1 ? one : other}`;
 
-/** A value as one short line of JSON (long values cut, so a rich text diff stays readable). */
-const show = (value: unknown, limit = 80): string => {
+/**
+ * A value as one short line of JSON (long values cut, so a rich text diff stays readable). A cut string keeps
+ * its closing quote after the ellipsis, so it still reads as one string.
+ */
+export const showValue = (value: unknown, limit = 80): string => {
   if (value === undefined || value === null) {
     return '(empty)';
   }
   const text = JSON.stringify(value);
-  return text.length > limit ? `${text.slice(0, limit - 3)}...` : text;
+  if (text.length <= limit) {
+    return text;
+  }
+  return typeof value === 'string' ? `${text.slice(0, limit - 4)}..."` : `${text.slice(0, limit - 3)}...`;
 };
 
 const tokenState = (environment: Environment) => {
@@ -109,7 +115,7 @@ const fieldKey = (field: RawField) => textOf(field.id) ?? fieldName(field);
  * What taking the upstream's version of a definition would change here, field by field (by stable ID), and
  * which other settings differ: `title: different here`, `summary: only upstream`, `subtitle: only here`.
  */
-export const definitionDiffLines = (
+const definitionDiffLines = (
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
 ): string[] => {
@@ -133,7 +139,7 @@ export const definitionDiffLines = (
   keys.delete('fields');
   for (const key of [...keys].sort()) {
     if (JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key])) {
-      lines.push(`${key}: ${show(before?.[key])} here, ${show(after?.[key])} upstream`);
+      lines.push(`${key}: ${showValue(before?.[key])} here, ${showValue(after?.[key])} upstream`);
     }
   }
   return lines;
@@ -166,13 +172,29 @@ export const entryName = (item: PromotionPlanEntry) => {
   return `${model}${title} ${item.entryId}/${item.locale}${upstream}`;
 };
 
+/** Types whose stored value reads badly as JSON: the server's summary is shown instead (as the admin does). */
+const SUMMARIZED_TYPES: ReadonlySet<string> = new Set([
+  'richtext',
+  'media',
+  'relation',
+  'component',
+  'dynamiczone',
+  'code',
+]);
+
+/** One side of a planned field: its summary for structured types, else its stored value. */
+const sideOf = (field: PromotionPlanEntry['fields'][number], side: 'before' | 'after') => {
+  const summary = SUMMARIZED_TYPES.has(field.type) ? field.summary[side] : null;
+  return summary === null ? showValue(field[side]) : showValue(summary);
+};
+
 const entryLines = (item: PromotionPlanEntry) => {
   const status = item.overwrite ? 'overwrite' : item.status;
   const reason = item.reason ? `: ${entryReasonText(item.reason, item.detail)}` : '';
   const lines = [`  ${status.padEnd(9)} ${item.action} ${entryName(item)}${reason}`];
   if (item.status === 'conflict' || item.overwrite) {
     for (const field of item.fields) {
-      lines.push(`      ${field.apiKey}: ${show(field.before)} -> ${show(field.after)}`);
+      lines.push(`      ${field.apiKey}: ${sideOf(field, 'before')} -> ${sideOf(field, 'after')}`);
     }
   }
   if (item.draftKept) {

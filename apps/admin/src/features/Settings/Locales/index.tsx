@@ -16,7 +16,7 @@ import { useDeleteLocaleFlow } from './hooks/useDeleteLocaleFlow';
 import { LocaleSheet } from './LocaleSheet';
 import { Table } from './Table';
 
-/** Content locales (ADR 0004): code, label, the default locale and each locale's fallback chain. */
+/** Content locales: code, label, the default locale and each locale's fallback chain. */
 export const Locales = () => {
   const { t } = useTranslation();
   const locales = useLocales();

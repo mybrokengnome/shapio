@@ -1,5 +1,5 @@
 /**
- * `@shapio/schema/seo`: the SEO resolver and its helpers for sites and clients (plan seo-fields). A separate
+ * `@shapio/schema/seo`: the SEO resolver and its helpers for sites and clients. A separate
  * entry with no validator or TypeBox code, so a site bundle that resolves SEO stays small.
  */
 export * from './seo/ids.js';

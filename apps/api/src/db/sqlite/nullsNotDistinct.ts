@@ -4,7 +4,7 @@
  * nullable columns (same name), and the SQLite plugin rewrites `onConflict` column targets on these
  * columns to the index's expressions, which SQLite requires the target to match.
  */
-export type NullsNotDistinctIndex = {
+type NullsNotDistinctIndex = {
   name: string;
   table: string;
   columns: readonly string[];

@@ -5,7 +5,7 @@ import { GRAPHQL_DOCUMENT_CACHE_SIZE } from '../../../constants/graphql.js';
 export type PreparedDocument = { document: DocumentNode; selectsIntrospection: boolean };
 
 /**
- * Valid documents per GraphQL schema, by source text (ADR 0006). Keyed by the schema object first, so a
+ * Valid documents per GraphQL schema, by source text. Keyed by the schema object first, so a
  * query validated for one site's schema (or an older version) is never reused for another; a schema's
  * entries go with it. Each schema keeps its most recently used `maxEntries` documents.
  */

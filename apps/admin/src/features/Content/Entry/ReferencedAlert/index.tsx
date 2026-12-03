@@ -19,7 +19,7 @@ type ReferencedAlertProps = {
 
 /**
  * Why an entry can't be deleted (409 ENTRY_REFERENCED): the entries that still link to it, as links, and for a
- * shared entry how many entries of other workspaces link to it (never which: plan shared-content, D6). It
+ * shared entry how many entries of other workspaces link to it (never which). It
  * scrolls into view when it appears, since the side panel sits below the fields on narrow screens.
  */
 export const ReferencedAlert = ({

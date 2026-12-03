@@ -5,7 +5,7 @@ import type { DataType } from '../types/dataTypes.js';
 import type { FieldDefinition } from '../types/definitions.js';
 
 /**
- * Built-in editors (ADR 0009): which data types each can edit and the schema of its options. The server
+ * Built-in editors: which data types each can edit and the schema of its options. The server
  * validates every field's editor choice against this catalog, so selecting and configuring an editor is
  * runtime metadata. Custom editors (loaded at runtime from the project) use namespaced IDs containing a dot,
  * e.g. `acme.colorWheel`; their options are free-form JSON here because their schema lives in the project.

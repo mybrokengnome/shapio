@@ -6,7 +6,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
  * The activations of one definition after a schema version, oldest first, with the revision each made live
- * (plan schema-lenses: what happened to stored values between an older client's version and now). A row with
+ * (what happened to stored values between an older client's version and now). A row with
  * no revision deleted the definition at that version. At most `limit` rows: callers ask for one more than
  * they walk, to know the history is longer.
  */
@@ -31,5 +31,3 @@ export const findStepsAfter = (
     .orderBy('activation.schema_version')
     .limit(limit)
     .execute();
-
-export type ActivationStepRow = Awaited<ReturnType<typeof findStepsAfter>>[number];

@@ -34,15 +34,15 @@ export type ContentServiceContext = {
   snapshot: SchemaSnapshot;
   permissions: PermissionEvaluator;
   actor: Principal;
-  /** The site the call is about (sites plan §H): every content query and write is scoped to it. */
+  /** The site the call is about: every content query and write is scoped to it. */
   site: SiteRef;
   hooks: ContentHooks;
-  /** Media storage and URL builder (package G): media fields render as asset views with URLs. */
+  /** Media storage and URL builder: media fields render as asset views with URLs. */
   media?: ReadEnvironment['media'];
   requestId?: string;
   ip?: string;
   /**
-   * Schema lenses (plan schema-lenses): the schema version the call names, and its lens. Absent: today's
+   * Schema lenses: the schema version the call names, and its lens. Absent: today's
    * shape. An `identity` lens (nothing in the view changed since) reads exactly as without one.
    */
   lens?: RequestLens;
@@ -94,7 +94,7 @@ const currentVersionLens = (snapshot: SchemaSnapshot): RequestLens => {
   };
 };
 
-/** The schema version an API token is pinned to (plan schema-lenses); null for every other caller. */
+/** The schema version an API token is pinned to; null for every other caller. */
 export const pinnedSchemaVersionOf = (actor: Principal): number | null =>
   actor.kind === 'token' ? (actor.pinnedSchemaVersion ?? null) : null;
 
@@ -196,7 +196,7 @@ const ACTION_LABELS: Readonly<Record<ContentAction, string>> = {
  * `executor`: the caller's open transaction, when there is one.
  */
 /**
- * An interface has no entries of its own (plan interfaces, D6): writing through its route is refused (405),
+ * An interface has no entries of its own: writing through its route is refused (405),
  * naming the members' routes, where entries are created and changed. Reads keep their own handling.
  */
 export const refuseInterfaceWrite = (snapshot: SchemaSnapshot, modelKey: string, action: ContentAction) => {
@@ -229,8 +229,8 @@ export const refuseInterfaceWrite = (snapshot: SchemaSnapshot, modelKey: string,
 export { homedElsewhere };
 
 /**
- * Every action but `read` on a model homed in another workspace is refused (403 `SHARED_ENTRY_HOME_ONLY`, plan
- * shared-content D5), whatever the caller's roles, before any entry lookup: the answer depends on the model
+ * Every action but `read` on a model homed in another workspace is refused (403 `SHARED_ENTRY_HOME_ONLY`),
+ * whatever the caller's roles, before any entry lookup: the answer depends on the model
  * alone. A family shares its root's home, so the route's model decides for every kind.
  */
 const refuseSharedEntryWrite = (
@@ -264,7 +264,7 @@ export const modelWithPolicy = async (
 
 /**
  * The model an entry-by-ID call acts on, with the caller's policy for `action`. A route reads its model's
- * family (plan polymorphic-types), so `PUT /products/:id` on a Digital acts on the Digital: the entry's own
+ * family, so `PUT /products/:id` on a Digital acts on the Digital: the entry's own
  * model, validated against its own fields, under its own policy. An entry of a kind the caller may not `action`
  * reads as missing (404), never as forbidden, so a family route is no existence oracle for hidden kinds. The
  * write re-reads the entry under its own model, so a kind change in between is a 404 there.
@@ -330,7 +330,7 @@ export const assertEntryVisible = (
   return entry;
 };
 
-export type EntryEvent =
+type EntryEvent =
   | 'entry.created'
   | 'entry.updated'
   | 'entry.deleted'
@@ -340,8 +340,8 @@ export type EntryEvent =
   | 'entry.kind_changed';
 
 /**
- * Where a model is served: its route key (`products/digital`), its ancestors' API IDs, root first (plan
- * polymorphic-types), and the route keys of the interfaces it implements (plan interfaces), so a subscriber
+ * Where a model is served: its route key (`products/digital`), its ancestors' API IDs, root first,
+ * and the route keys of the interfaces it implements, so a subscriber
  * can revalidate every list the entry appears in. A model built by hand (no `route`) is a root at its plural.
  */
 export const routeFieldsOf = (model: Pick<ContentModel, 'definition' | 'route'>) => ({
@@ -350,7 +350,7 @@ export const routeFieldsOf = (model: Pick<ContentModel, 'definition' | 'route'>)
   interfaces: model.route?.interfaces ?? [],
 });
 
-/** The outbox event of a content change on a site, in the change's transaction (ADR 0007). */
+/** The outbox event of a content change on a site, in the change's transaction. */
 export const writeEntryEvent = (
   trx: Transaction<DB>,
   siteId: string,
@@ -373,7 +373,7 @@ export const writeEntryEvent = (
     },
   });
 
-/** Audited content operations (publishing, unpublishing, deletes, restores; build plan §3.11). */
+/** Audited content operations (publishing, unpublishing, deletes, restores). */
 export const auditEntry = (
   trx: Transaction<DB>,
   context: ContentServiceContext,

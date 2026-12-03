@@ -1,6 +1,6 @@
 import type { SiteSummary } from './sitesTypes.js';
 /**
- * Admin identity API shapes (package B, build plan §4.B), mirroring the TypeBox route schemas in
+ * Admin identity API shapes, mirroring the TypeBox route schemas in
  * apps/api/src/routes/admin/** and routes/schemas/adminIdentity.ts. JSON is camelCase; timestamps are ISO-8601.
  */
 

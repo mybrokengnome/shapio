@@ -1,16 +1,14 @@
 import { richTextMediaIds, type FieldDefinition, type RichTextDocument } from '@shapio/schema';
 import type { ContentData } from '../db/contentData.js';
+import { isRecord } from '../helpers/isRecord.js';
 import type { ContentModel } from './model.js';
 import { COMPONENT_KEY } from './validator/index.js';
 
 /**
  * Media a document uses: media field values and rich-text images, also inside components and dynamic zones.
- * Each use is attributed to the top-level field that holds it (package G's `media_references` rows).
+ * Each use is attributed to the top-level field that holds it (the `media_references` rows).
  */
-export type MediaUse = { assetId: string; fieldId: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type MediaUse = { assetId: string; fieldId: string };
 
 const collect = (
   model: ContentModel,

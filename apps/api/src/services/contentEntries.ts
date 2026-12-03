@@ -82,9 +82,9 @@ const publishSeqOf = (context: ContentServiceContext, trx: Transaction<DB>) =>
   });
 
 /**
- * Entry writes (build plan §4.E5). Each is one transaction under the transitional write policy
+ * Entry writes. Each is one transaction under the transitional write policy
  * (`runEntryWrite`): revision for explicit saves (autosave moves the draft head only), head OCC, shared
- * fields fanned out to every locale's draft (ADR 0004), relation edges and the unique registry kept in step,
+ * fields fanned out to every locale's draft, relation edges and the unique registry kept in step,
  * an outbox event and the lifecycle hook points.
  */
 
@@ -154,11 +154,11 @@ const ownerOf = (context: ContentServiceContext) => {
 const newEntryWriteMask = (context: ContentServiceContext, policy: Policy) =>
   rowWriteMask(policy, context.actor, ownershipOfNewEntry(context.actor));
 
-export type CreateEntryInput = {
+type CreateEntryInput = {
   locale?: string;
   data?: unknown;
   publish?: boolean;
-  /** Told the data the entry is created with (storage form), its items' new IDs included (plan item-ids). */
+  /** Told the data the entry is created with (storage form), its items' new IDs included. */
   onWritten?: (data: Readonly<ContentData>) => void;
 };
 
@@ -176,7 +176,7 @@ export const createEntry = async (
   const validator = buildValidator(context.snapshot, model);
   const patch = inputPatch(validator, model, input.data);
   assertWritable(newEntryWriteMask(context, policy), model.definition.fields, Object.keys(patch));
-  // A new entry's items get the server's IDs, a new one per instance, whatever the body sent (plan item-ids).
+  // A new entry's items get the server's IDs, a new one per instance, whatever the body sent.
   const outcome = validated(
     validator,
     assignItemIds(
@@ -415,7 +415,7 @@ const isUnchangedSave = (
   );
 };
 
-/** Stored data without item IDs, for comparisons of content (plan item-ids). */
+/** Stored data without item IDs, for comparisons of content. */
 const withoutIds = (model: ContentModel, data: Readonly<ContentData>): ContentData =>
   fieldsWithoutItemIds(model.definition.fields, data, componentLookupOf(model.components));
 
@@ -460,7 +460,7 @@ export type DraftUpdateBase = {
   heads: readonly HeadRecord[];
 };
 
-export type EntryUpdateWrite = {
+type EntryUpdateWrite = {
   model: ContentModel;
   policy: Policy;
   validator: ModelValidator;
@@ -534,7 +534,7 @@ export const writeEntryUpdate = async (
   // The relation targets the body itself names, by position, before anything is carried over (`assertTargets`).
   const sent = patch;
   const sentRelations = relationsByPath(model, sent);
-  // Every written component instance continues a stored one, or is new (plan item-ids): delivery writes carry
+  // Every written component instance continues a stored one, or is new: delivery writes carry
   // over what their caller cannot see along a pairing made with the body; any other write keeps the IDs only.
   patch = input.carry
     ? input.carry(patch, base)
@@ -583,7 +583,7 @@ export const writeEntryUpdate = async (
     }
     throw contentInvalid(checked.issues);
   }
-  // Item IDs are unique in what is stored (plan item-ids): a later repeat gets a renewed ID.
+  // Item IDs are unique in what is stored: a later repeat gets a renewed ID.
   const outcome = {
     ...checked,
     data: withUniqueItemIds(checked.data, model.definition.fields, componentOf),
@@ -721,8 +721,8 @@ export const restoreRevision = async (
     }
     // Only the entry's current fields come back: a revision written under another kind (or before a field
     // was removed) holds keys this kind lacks, which must not hide in the draft and reappear after a later
-    // change of kind (plan polymorphic-types, decision 6). A revision repeating an item ID (stored before IDs
-    // were checked) comes back with the later repeats renewed (plan item-ids).
+    // change of kind. A revision repeating an item ID (stored before IDs
+    // were checked) comes back with the later repeats renewed.
     const outcome = {
       ...validated,
       data: withUniqueItemIds(
@@ -776,7 +776,7 @@ export const restoreRevision = async (
 
 /**
  * Delete protection: refused (409 `ENTRY_REFERENCED`) while any live entry links here. Referrers in the entry's
- * own workspace are listed; those in other workspaces (links to a shared entry, plan shared-content D6) are
+ * own workspace are listed; those in other workspaces (links to a shared entry) are
  * counted only, per workspace only for a caller who sees every workspace.
  */
 const assertNotReferenced = async (context: ContentServiceContext, id: string, trx: Transaction<DB>) => {
@@ -788,7 +788,7 @@ const assertNotReferenced = async (context: ContentServiceContext, id: string, t
 
 /**
  * Before a delete locks its entry's row: waits for another workspace's publish linking here, so the delete's
- * count sees its links or that publish reads the entry as deleted (plan shared-content, D8). Only for a shared
+ * count sees its links or that publish reads the entry as deleted. Only for a shared
  * entry's type, read from the database under the write's model lock (a home set since the request's snapshot
  * counts), so ordinary deletes take no extra lock.
  */
@@ -848,7 +848,7 @@ export const duplicateEntry = async (
   routeKey: string,
   id: string,
 ): Promise<AdminEntryView> => {
-  // A copy is of the entry's own kind, whichever family route asked for it (plan polymorphic-types).
+  // A copy is of the entry's own kind, whichever family route asked for it.
   const kindKey = (await entryModelWithPolicy(context, routeKey, id, 'read')).model.definition.apiKey;
   const { model, policy } = await modelWithCreatePolicy(context, kindKey);
   const read = await modelWithPolicy(context, kindKey, 'read');

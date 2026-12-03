@@ -40,7 +40,7 @@ type FieldPanelProps = {
   onDiscard: () => void;
   /**
    * The ancestor that declares the field, when the draft inherits it: the panel is read-only and points
-   * there (inherited fields are locked; plan polymorphic-types decision 5).
+   * there (inherited fields are locked).
    */
   inheritedFrom?: { id: string; label: string };
   /** The interfaces whose contract this field satisfies, by name: its API ID, type and flags are bound. */

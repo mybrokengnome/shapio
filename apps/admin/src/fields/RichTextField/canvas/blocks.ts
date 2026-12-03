@@ -183,7 +183,7 @@ const NEW_TABLE: JSONContent = {
 };
 
 /** A new, empty block of a type (images are inserted from the picker instead). */
-export const emptyBlock = (type: Exclude<BlockType, 'image'>): JSONContent[] => {
+const emptyBlock = (type: Exclude<BlockType, 'image'>): JSONContent[] => {
   switch (type) {
     case 'paragraph':
       return [{ type: 'paragraph' }];
@@ -208,7 +208,7 @@ export const emptyBlock = (type: Exclude<BlockType, 'image'>): JSONContent[] => 
 
 export type PickedImage = { mediaId: string; alt: string | null };
 
-/** Images as nodes of the stored format (a media reference plus alt text, ADR 0003). */
+/** Images as nodes of the stored format (a media reference plus alt text). */
 const imageNodes = (images: readonly PickedImage[]): JSONContent[] =>
   images.map((image) => ({
     type: 'image',

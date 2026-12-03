@@ -62,11 +62,11 @@ describe('content query compiler on MySQL', () => {
     ['filters[title][$lt]=m', `(${text(F.title)} < ?)`, ['m']],
     ['filters[rank][$gte]=3', `(${numeric(F.rank)} >= cast(? as double))`, [3]],
     ['filters[day][$gte]=2026-02-01', `(${text(F.day)} >= ?)`, ['2026-02-01']],
-    // Text matches: `locate` in the binary collation, case-sensitive, nothing to escape.
-    ['filters[title][$contains]=a%b', `(locate(?, ${full(F.title)}) > 0)`, ['a%b']],
-    ['filters[title][$startsWith]=a_', `(locate(?, ${full(F.title)}) = 1)`, ['a_']],
-    ['filters[title][$endsWith]=ab', `(right(${full(F.title)}, 2) = ?)`, ['ab']],
-    ['filters[title][$notContains]=a', `(locate(?, coalesce(${full(F.title)}, '')) = 0)`, ['a']],
+    // Text matches: `like … escape '!'` in the binary collation, case-sensitive, wildcards and `!` escaped.
+    ['filters[title][$contains]=a%b', `(${full(F.title)} like ? escape '!')`, ['%a!%b%']],
+    ['filters[title][$startsWith]=a_', `(${full(F.title)} like ? escape '!')`, ['a!_%']],
+    ['filters[title][$endsWith]=a!b', `(${full(F.title)} like ? escape '!')`, ['%a!!b']],
+    ['filters[title][$notContains]=a', `(coalesce(${full(F.title)}, '') not like ? escape '!')`, ['%a%']],
     ['filters[title][$containsi]=ÉTÉ', `(locate(lower(?), lower(${full(F.title)})) > 0)`, ['ÉTÉ']],
     // System attributes: lists as `in (?, …)`, timestamps as UTC DATETIME text.
     ['filters[id][$in][0]=' + MODEL, '(`h`.`entry_id` in (?))', [MODEL]],
@@ -147,7 +147,7 @@ describe('content query compiler on MySQL', () => {
     expect(compile(analyzeHeadsStatement(mysql)).sql).toBe('analyze table `entry_heads`');
   });
 
-  it('never emits a PostgreSQL cast, array, LIKE or NULLS FIRST/LAST', () => {
+  it("never emits a PostgreSQL cast, array, ILIKE, a LIKE without `escape '!'` or NULLS FIRST/LAST", () => {
     const searches = [
       'filters[title][$eq]=x&filters[rank][$gt]=1&filters[price][$eq]=1&filters[live][$eq]=true',
       'filters[tags][$in][0]=a&filters[id][$nin][0]=' +
@@ -158,7 +158,8 @@ describe('content query compiler on MySQL', () => {
     ];
     for (const search of searches) {
       const { sql } = compile(compileFixtureQuery(search, mysql).rows);
-      expect(sql).not.toMatch(/::|\bany\(|array_position|\bi?like\b|@>|jsonb|\bnulls (first|last)\b/);
+      expect(sql).not.toMatch(/::|\bany\(|array_position|\bilike\b|@>|jsonb|\bnulls (first|last)\b/);
+      expect(sql).not.toMatch(/\blike \?(?! escape '!')/);
     }
   });
 });

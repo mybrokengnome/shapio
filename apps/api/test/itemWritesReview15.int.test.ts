@@ -28,7 +28,7 @@ const answerOf = (statusCode: number, body: string) => {
 };
 
 /**
- * The fifteenth review (plan item-ids): a relation target the server keeps for a caller (hidden behind what it
+ * The fifteenth review: a relation target the server keeps for a caller (hidden behind what it
  * read) is never kept once it is deleted. It is dropped, as the same write before 0.9.0 drops it, so the save
  * that publishes a type without drafts never fails on it, and whether a hidden target was deleted or is only
  * unpublished never changes an answer.

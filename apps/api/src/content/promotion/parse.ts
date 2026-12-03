@@ -23,7 +23,7 @@ import {
 } from './format.js';
 
 /**
- * A promotion bundle read on the pulling instance (plan promotion §6, §8): every line checked against its
+ * A promotion bundle read on the pulling instance: every line checked against its
  * record schema with the byte, line, depth and record caps, the records in the format's order, held in memory
  * for the plan and the pull (at most the caller's `maxBytes`, PROMOTION_MAX_BUNDLE_BYTES on this instance). Over any cap is
  * `PROMOTION_TOO_LARGE`, found while reading, before anything is written.
@@ -84,8 +84,8 @@ const hashing = (hash: ReturnType<typeof createHash>) =>
 type Collected = Omit<ParsedBundle, 'header' | 'digest'> & { header?: PromotionHeaderRecord };
 
 /**
- * One record per definition, per entry (a single type's entry: per model) and per locale of an entry (security
- * review N2): several records for the same thing would let a bundle test guesses of content here against the
+ * One record per definition, per entry (a single type's entry: per model) and per locale of an entry:
+ * several records for the same thing would let a bundle test guesses of content here against the
  * guard, one per record, in a single dry run. Such a bundle is invalid.
  */
 const assertUnique = (seen: Set<string>, record: PromotionRecord, line: number) => {

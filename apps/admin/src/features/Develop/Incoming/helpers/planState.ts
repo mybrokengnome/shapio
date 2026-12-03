@@ -80,7 +80,7 @@ export const staleChoiceKeys = (plan: PromotionPlan): string[] => [
 ];
 
 /** Entry locales of content types the caller may not read in full: the plan says nothing else about them. */
-export const restrictedCount = (plan: PromotionPlan) =>
+const restrictedCount = (plan: PromotionPlan) =>
   plan.entries.filter((entry) => entry.status === 'restricted').length;
 
 /** What still stops the pull, per kind; all zero means it can go. */

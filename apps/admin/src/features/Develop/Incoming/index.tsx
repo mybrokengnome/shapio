@@ -8,7 +8,7 @@ import { QueryView } from '@/components/QueryView';
 import { useDevelopPermissions } from '../Changes/hooks/useDevelopPermissions';
 import { View } from './View';
 
-/** Incoming from <environment> (plan promotion §9): shipped sets on an upstream, dry run, and pull. */
+/** Incoming from <environment>: shipped sets on an upstream, dry run, and pull. */
 export const Incoming = () => {
   const { t } = useTranslation();
   const { environmentId } = useParams({ from: '/app/changes/incoming/$environmentId' });

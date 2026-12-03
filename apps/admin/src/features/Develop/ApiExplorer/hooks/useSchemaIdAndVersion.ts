@@ -4,7 +4,7 @@ import { useCurrentSnapshot } from '@/api/snapshots';
 const TOKEN_PATTERN = /^(.+):(\d+)$/;
 
 /**
- * The instance's schema ID and current schema version (plan schema-lenses), from the current snapshot's
+ * The instance's schema ID and current schema version, from the current snapshot's
  * `schemaVersionToken`; both undefined until it loads, or against a server that does not report one.
  */
 export const useSchemaIdAndVersion = () => {

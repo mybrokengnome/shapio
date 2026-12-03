@@ -11,11 +11,11 @@ import {
  * Where a definition's values live inside entries: for a model, its own heads at the root; for a
  * component, every model that embeds it, with the field-ID path from the entry root down to the component
  * or dynamic-zone field that holds it. A change to a model that others extend has one location per family
- * member holding the field (plan polymorphic-types), all at the root.
+ * member holding the field, all at the root.
  */
 export type ValueLocation = { modelId: string; path: string[] };
 
-/** Prerequisite work that reads or rewrites content. Run by the content ports (package E). */
+/** Prerequisite work that reads or rewrites content. Run by the content ports. */
 export type ContentStep =
   | {
       kind: 'validateRequired';
@@ -120,7 +120,7 @@ export const findValueLocations = (
   if (isModelDefinition(owner)) {
     return [{ modelId: owner.id, path: [] }];
   }
-  // An interface stores nothing: no entry holds its values (plan interfaces).
+  // An interface stores nothing: no entry holds its values.
   if (!isComponentDefinition(owner)) {
     return [];
   }

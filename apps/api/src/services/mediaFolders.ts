@@ -7,7 +7,7 @@ import type { MediaFolderRow } from '../repositories/mediaFolders.js';
 import type { SiteActorContext, SiteRef } from './actorContext.js';
 import { recordAudit } from './audit.js';
 
-export type MediaFolderView = {
+type MediaFolderView = {
   id: string;
   parentId: string | null;
   name: string;

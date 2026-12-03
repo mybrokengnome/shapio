@@ -6,7 +6,7 @@ import { toQueryString } from './query.js';
 const promotionPath = (id: string) => withId(ADMIN_PATHS.promotions, id);
 
 /**
- * Pulls (plan promotion §4.3): pulling a shipped change set from an environment. The pull runs as a job; it
+ * Pulls: pulling a shipped change set from an environment. The pull runs as a job; it
  * ends `done` with the arrived (open) change set (or with none, `nothingToChange`, when everything is already
  * as the upstream set leaves it here), `refused` with the plan's conflicts, `failed`, or `canceled`.
  * Needs `changes.manage` plus write rights on everything the set touches.

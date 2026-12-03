@@ -26,14 +26,14 @@ export type Grant = {
 /**
  * Who the policy is for. Admin principals (admin users, admin-scope tokens) see every field their grants
  * allow. Delivery principals (delivery tokens, app users, anonymous callers) see only fields with
- * `public: true` unless a grant names a non-public field explicitly (build plan §3.4).
+ * `public: true` unless a grant names a non-public field explicitly.
  */
 export type Audience = 'admin' | 'delivery';
 
 export type ModelField = { id: string; public: boolean };
 
 /**
- * The one port from permissions to the schema registry (package D implements it from the active schema).
+ * The one port from permissions to the schema registry (which implements it from the active schema).
  * `getModelFields`: field definitions for `public` semantics; `undefined` means the model does not exist,
  * which denies delivery access. `hasModel`: whether a model or component ID exists, so role grants can
  * only name real models.
@@ -47,7 +47,7 @@ export type FieldVisibilityLookup = {
   hasModel: (modelId: string, executor?: PermissionExecutor, versions?: KnownVersions) => Promise<boolean>;
   /**
    * The site a definition belongs to: null when it is shared (or unknown). Schema management of a site's
-   * definition is granted by roles held on that site (plan site-schema, rule 4).
+   * definition is granted by roles held on that site.
    */
   getModelSite: (
     modelId: string,
@@ -56,7 +56,7 @@ export type FieldVisibilityLookup = {
   ) => Promise<string | null>;
   /**
    * The models a model extends, root first ([] for a root or an unknown model), at the request's schema
-   * version: a grant on an ancestor applies to its descendants (plan polymorphic-types D8).
+   * version: a grant on an ancestor applies to its descendants.
    */
   getAncestors: (
     modelId: string,
@@ -88,7 +88,7 @@ const WRITE_ACTIONS: ReadonlySet<ModelAction> = new Set<ModelAction>(['create', 
 
 /**
  * Grants of `action` that apply to a model: on every model, on the model itself, or on one of the models it
- * extends (`ancestors`), so a grant on Products covers Digital products (plan polymorphic-types D8).
+ * extends (`ancestors`), so a grant on Products covers Digital products.
  */
 const grantsFor = (
   grants: readonly Grant[],
@@ -103,7 +103,7 @@ const grantsFor = (
   );
 
 /** Rows: the union of what each grant allows. Any unconditional grant means no restriction. */
-export const combineRowFilters = (grants: readonly Grant[]): RowFilter | null => {
+const combineRowFilters = (grants: readonly Grant[]): RowFilter | null => {
   if (grants.some((grant) => grant.condition === null)) {
     return null;
   }
@@ -123,7 +123,7 @@ export const combineRowFilters = (grants: readonly Grant[]): RowFilter | null =>
  * are always explicit lists, so a field added after evaluation is never exposed by accident. Grants name model
  * fields only, so inside components delivery audiences see the `public` fields alone, whatever they hold.
  */
-export const combineFieldMasks = (
+const combineFieldMasks = (
   grants: readonly Grant[],
   audience: Audience,
   fields: readonly ModelField[] | undefined,

@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * SEO defaults per site (plan seo-fields): `sites.seo_defaults` holds the site's default texts per locale, its
+ * SEO defaults per site: `sites.seo_defaults` holds the site's default texts per locale, its
  * default social image and Twitter handle (`SeoDefaults` in @shapio/schema). Nullable, no default: a
  * catalog-only change, no table rewrite.
  *

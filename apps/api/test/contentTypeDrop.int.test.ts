@@ -423,7 +423,7 @@ describe('type changes that drop values', () => {
       missingHeads: 2,
       missingEntries: 1,
     });
-    // It goes live (ADR 0002 amendment 2026-10-29): the values are dropped and the entry is counted.
+    // It goes live: the values are dropped and the entry is counted.
     expect(await shipped(await change(poster, required))).toMatchObject({
       status: 'activated',
       outcome: { requiredGaps: [{ fieldApiKey: 'cover', versions: 2, entries: 1 }] },

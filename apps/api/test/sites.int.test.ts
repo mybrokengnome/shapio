@@ -20,7 +20,7 @@ type MeBody = {
 
 const codeOf = (response: LightMyRequestResponse) => response.json<{ error: { code: string } }>().error.code;
 
-/** A route that answers with the site the request resolved to (sites plan §H resolution order). */
+/** A route that answers with the site the request resolved to. */
 const PROBE = '/api/test/site-probe';
 const registerProbe = (app: FastifyInstance) => {
   app.get(PROBE, { config: { site: 'site' } }, async (request) => ({

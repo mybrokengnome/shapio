@@ -20,7 +20,7 @@ const READS = {
 };
 
 /**
- * The OpenAPI document of a reading workspace lists a homed type's reads only (plan shared-content, D5), as
+ * The OpenAPI document of a reading workspace lists a homed type's reads only, as
  * GraphQL drops its mutations there; the home's lists every route. The document is cached per workspace and
  * schema version, so setting or clearing a home (an activation) rebuilds it on the next request.
  */

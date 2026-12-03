@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Field usage from delivery traffic (plan developer-face §5): daily counters written by the in-memory
+ * Field usage from delivery traffic: daily counters written by the in-memory
  * aggregator (usage/aggregator.ts) in one multi-row upsert per flush, never per request. Counts only, no
  * payloads. `principal_key` is `token:<id>`, `app_users` or `anonymous`. Pruned by the retention job
  * after USAGE_RETENTION_DAYS.

@@ -19,7 +19,7 @@ import { queryKeys } from './queryKeys';
 
 const silent = { silent: true } as const;
 
-export const MEDIA_PAGE_SIZE = 48;
+const MEDIA_PAGE_SIZE = 48;
 /** How often an asset whose variants are still being made is re-read. */
 const PROCESSING_POLL_MS = 2000;
 

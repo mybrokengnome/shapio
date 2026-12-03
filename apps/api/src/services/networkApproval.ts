@@ -17,14 +17,14 @@ import {
 import { recordAudit } from './audit.js';
 
 /**
- * The instance's default approval workflow (plan approval-workflows): every site with mode `inherit` follows
+ * The instance's default approval workflow: every site with mode `inherit` follows
  * it; null means approval is off by default. A network setting: the route needs `sites.manage`.
  */
 export type NetworkApprovalContext = ActorContext & { db: Database };
 
 type SiteRef = { id: string; name: string };
 
-export type NetworkApprovalView = {
+type NetworkApprovalView = {
   version: number;
   /** `custom`: inheriting sites follow the workflow; `off`: they ship without approval. */
   mode: InstanceMode;

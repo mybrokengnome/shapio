@@ -14,7 +14,7 @@ type AccessSheetProps = {
 };
 
 /**
- * Changes where an admin user works and with which role (sites plan §H). Owner is offered only to owners,
+ * Changes where an admin user works and with which role. Owner is offered only to owners,
  * or when the user already holds it, and only on all sites.
  */
 export const AccessSheet = ({ open, onOpenChange, user }: AccessSheetProps) => {

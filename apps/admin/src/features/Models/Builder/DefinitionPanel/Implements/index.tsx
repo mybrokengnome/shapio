@@ -14,7 +14,7 @@ type ImplementsProps = {
 };
 
 /**
- * "Implements" (plan interfaces D11): the interfaces the type is a member of. Those it gets from the type it
+ * "Implements": the interfaces the type is a member of. Those it gets from the type it
  * extends are listed checked and locked, "via Products"; an interface it names that is no longer offered
  * (another scope) stays listed so it can be removed.
  */

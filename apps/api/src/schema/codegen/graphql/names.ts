@@ -9,13 +9,13 @@ import {
 } from '@shapio/schema';
 
 /**
- * Every per-definition GraphQL name, derived only from `@shapio/schema` `validators/naming.ts` (ADR 0002:
+ * Every per-definition GraphQL name, derived only from `@shapio/schema` `validators/naming.ts` (so
  * the registry validator rejects collisions against exactly these names at modeling time).
  */
-/** `<Type>Interface` exists only for a model with children (plan polymorphic-types D9). */
+/** `<Type>Interface` exists only for a model with children. */
 type ModelSuffix = (typeof MODEL_TYPE_SUFFIXES)[number] | typeof INTERFACE_TYPE_SUFFIX;
 type ComponentSuffix = (typeof COMPONENT_TYPE_SUFFIXES)[number];
-export type MutationPrefix = (typeof MUTATION_PREFIXES)[number];
+type MutationPrefix = (typeof MUTATION_PREFIXES)[number];
 
 export const modelTypeName = (definition: SchemaDefinition, suffix: ModelSuffix = ''): string =>
   `${toTypeName(definition.apiKey)}${suffix}`;

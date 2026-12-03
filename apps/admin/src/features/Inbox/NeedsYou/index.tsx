@@ -12,7 +12,7 @@ import { ApprovalGroup } from './ApprovalGroup';
 import { RuleGroup } from './RuleGroup';
 
 type NeedsYouProps = ReturnType<typeof useFindingGroups> & {
-  /** Change sets awaiting this admin's approval (plan approval), first. */
+  /** Change sets awaiting this admin's approval, first. */
   approvals?: AwaitingApprovalGroup;
 };
 

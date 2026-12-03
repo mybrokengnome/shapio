@@ -1,7 +1,7 @@
 import { MAX_INHERITANCE_DEPTH, MAX_ROUTE_KEY_LENGTH, splitRoutePath } from '@shapio/schema';
 
 /**
- * Nested content routes (plan polymorphic-types, D4). A model that extends another is served under its
+ * Nested content routes. A model that extends another is served under its
  * ancestors' route keys: `/api/content/products/digital/<id>`. Fastify's `/:modelKey/:id` would take
  * `digital` for the ID, so the server rewrites the URL first: the leading path segments that are API IDs
  * (an entry ID is a UUID, which always has a hyphen; an API ID never does) are joined with `/` and
@@ -11,7 +11,7 @@ import { MAX_INHERITANCE_DEPTH, MAX_ROUTE_KEY_LENGTH, splitRoutePath } from '@sh
  */
 
 /** App-relative prefixes whose following segments start with a route key. */
-export const CONTENT_ROUTE_PREFIXES = ['/api/content/', '/api/preview/content/'] as const;
+const CONTENT_ROUTE_PREFIXES = ['/api/content/', '/api/preview/content/'] as const;
 
 /**
  * The longest `:modelKey` param once rewritten: the longest route key with every separator encoded (`/` is

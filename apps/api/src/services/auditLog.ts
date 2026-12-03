@@ -2,10 +2,10 @@ import { AppError } from '../helpers/appError.js';
 import * as auditLogRepository from '../repositories/auditLog.js';
 import type { AuditLogCursor, AuditLogFilter } from '../repositories/auditLog.js';
 
-export const AUDIT_PAGE_DEFAULT = 50;
-export const AUDIT_PAGE_MAX = 200;
+const AUDIT_PAGE_DEFAULT = 50;
+const AUDIT_PAGE_MAX = 200;
 
-export type AuditEventView = {
+type AuditEventView = {
   id: string;
   occurredAt: Date;
   actorType: string;
@@ -23,7 +23,7 @@ export type AuditEventView = {
   metadata: unknown;
 };
 
-export type AuditLogPage = { items: AuditEventView[]; nextCursor: string | null };
+type AuditLogPage = { items: AuditEventView[]; nextCursor: string | null };
 
 const encodeCursor = (cursor: AuditLogCursor): string =>
   Buffer.from(JSON.stringify([cursor.occurredAt, cursor.seq]), 'utf8').toString('base64url');

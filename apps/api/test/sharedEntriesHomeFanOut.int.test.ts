@@ -16,7 +16,7 @@ import { waitFor } from './helpers/waitFor.js';
 type HomeBody = { status: string; version: number; schemaVersion: number };
 
 /**
- * A home change end to end (plan shared-content, D1 and D3): `PUT /api/admin/models/:id/home`, then the real
+ * A home change end to end: `PUT /api/admin/models/:id/home`, then the real
  * fan-out job on a worker. Every other workspace gets a new snapshot number linked to the home's, after a
  * set, a move, and a clear, and a workspace that is no longer any type's home loses its fan-out state once
  * its forced run is done.

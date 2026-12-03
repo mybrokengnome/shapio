@@ -1,3 +1,4 @@
+import { KEY_PATTERN } from '@shapio/schema';
 import { Type, type Static } from 'typebox';
 import { APP_CONTENT_ACTIONS } from '../../../permissions/appRoles.js';
 import { DateTimeSchema, IdParamsSchema, UuidSchema } from '../../schemas/adminIdentity.js';
@@ -6,7 +7,7 @@ import { ErrorResponseSchema } from '../../schemas/error.js';
 const closed = { additionalProperties: false } as const;
 
 /** The admin-role grant shape (routes/schemas/adminIdentity.ts), limited to content actions. */
-export const AppPermissionSchema = Type.Object(
+const AppPermissionSchema = Type.Object(
   {
     action: Type.Enum(APP_CONTENT_ACTIONS),
     modelId: Type.Union([Type.String({ minLength: 1, maxLength: 100 }), Type.Null()]),
@@ -41,7 +42,7 @@ export const getAppRoleSchema = {
 
 export const CreateAppRoleBodySchema = Type.Object(
   {
-    key: Type.String({ pattern: '^[a-z][a-z0-9-]{0,62}$' }),
+    key: Type.String({ pattern: KEY_PATTERN.source }),
     name: Type.String({ minLength: 1, maxLength: 100 }),
     description: Type.Optional(Type.String({ maxLength: 1000 })),
     permissions: PermissionsSchema,

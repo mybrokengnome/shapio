@@ -22,7 +22,7 @@ import { waitFor } from './waitFor.js';
 /** Hosts tests may make resolve anywhere (e.g. a public-looking name resolving to a private address). */
 export type FakeDns = { resolver: HostResolver; set: (host: string, address: string) => void };
 
-export const createFakeDns = (): FakeDns => {
+const createFakeDns = (): FakeDns => {
   const table = new Map<string, string>();
   return {
     set: (host, address) => table.set(host, address),
@@ -37,7 +37,7 @@ export const createFakeDns = (): FakeDns => {
 };
 
 /** Lets tests reach local receivers: 127.0.0.1 is allowlisted (targets must still opt in). */
-export const PUBLISHING_TEST_ENV = { OUTBOUND_PRIVATE_NETWORK_ALLOWLIST: '127.0.0.1/32' };
+const PUBLISHING_TEST_ENV = { OUTBOUND_PRIVATE_NETWORK_ALLOWLIST: '127.0.0.1/32' };
 
 export const createPublishingTestApp = async (
   database: TestDatabase,

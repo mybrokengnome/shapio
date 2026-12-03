@@ -16,7 +16,7 @@ import { lensVisibility } from './lensVisibility.js';
 import { buildGraphqlSchema } from './schemaBuilder.js';
 import { FULL_VISIBILITY, type SchemaVisibility } from './visibility.js';
 
-/** Component item IDs in GraphQL (plan item-ids): `id: ID!` on outputs, optional `id: ID` on inputs. */
+/** Component item IDs in GraphQL: `id: ID!` on outputs, optional `id: ID` on inputs. */
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const define = (input: DefinitionInput & { id: string }): SchemaDefinition =>
   normalizeDefinition(input as Parameters<typeof normalizeDefinition>[0]);

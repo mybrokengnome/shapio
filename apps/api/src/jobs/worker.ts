@@ -1,6 +1,6 @@
 import type { Kysely } from 'kysely';
 import type { DB } from '../db/types.js';
-import { computeRetryDelayMs } from '../helpers/backoff.js';
+import { backoffDelayMs } from '../helpers/backoff.js';
 import { describeError } from '../helpers/errors.js';
 import { sleep } from '../helpers/sleep.js';
 import * as jobsRepository from '../repositories/jobs.js';
@@ -17,8 +17,11 @@ import {
 
 /** How long aborted handlers get to return before their leases are released regardless. */
 const ABORT_GRACE_MS = 1000;
+/** A failed job's retry waits from about 1 s, doubling per attempt, to at most 10 minutes (jittered). */
+const RETRY_BASE_DELAY_MS = 1000;
+const RETRY_MAX_DELAY_MS = 10 * 60 * 1000;
 
-export type WorkerOptions = {
+type WorkerOptions = {
   db: Kysely<DB>;
   handlers: JobHandlers;
   subscribers?: readonly OutboxSubscriber[];
@@ -40,7 +43,7 @@ export type Worker = {
 };
 
 /**
- * The job runner (ADR 0007). Leases jobs with SKIP LOCKED, heartbeats the lease while a handler runs, and
+ * The job runner. Leases jobs with SKIP LOCKED, heartbeats the lease while a handler runs, and
  * fences every state change on its own lease so a worker that was presumed dead cannot clobber a newer
  * attempt. A crashed worker's jobs are reclaimed when their lease expires.
  */
@@ -69,7 +72,9 @@ export const createWorker = (options: WorkerOptions): Worker => {
       await jobsRepository.markDead(fenceOf(job), message, now(), db);
       return;
     }
-    const runAt = new Date(now().getTime() + computeRetryDelayMs(job.attempts));
+    const runAt = new Date(
+      now().getTime() + backoffDelayMs(job.attempts, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS),
+    );
     log.warn(
       { err: error, jobId: job.id, jobType: job.type, attempt: job.attempts, runAt },
       'job failed; retrying',

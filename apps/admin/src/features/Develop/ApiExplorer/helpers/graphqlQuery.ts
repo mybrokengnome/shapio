@@ -20,7 +20,7 @@ import { filterParamName, type RequestDraft } from './request';
  * media as `url alt`, relations as `id`, components as `__typename id` and zones (unions) as `__typename`. With the schema's definition
  * index, a kind's inherited fields count as its own, a kind's REST endpoint is its nested path, and a type
  * with kinds reads `__typename` and an inline fragment per kind (its interface returns every kind's rows).
- * An interface (plan interfaces) has the same two operations over its members' entries: the contract
+ * An interface has the same two operations over its members' entries: the contract
  * fields, then a fragment per member with the member's other fields; a relation to an interface or to any
  * entry selects a fragment per possible type.
  */
@@ -30,13 +30,13 @@ export type ReadableDefinition = ModelDefinition | InterfaceDefinition;
 
 const hasList = (definition: ReadableDefinition) =>
   definition.kind === 'collection' || definition.kind === 'interface';
-export type GraphqlOperation = { id: string; name: string; modelId: string; list: boolean };
+type GraphqlOperation = { id: string; name: string; modelId: string; list: boolean };
 
 /** The query, and the REST parameters it could not carry over (`populate`, `$or` filters, nested paths). */
-export type GraphqlQuery = { query: string; skipped: string[] };
+type GraphqlQuery = { query: string; skipped: string[] };
 
 /** The GraphQL tab's operation IDs are prefixed so they never collide with REST operation IDs. */
-export const GRAPHQL_OPERATION_PREFIX = 'graphql:';
+const GRAPHQL_OPERATION_PREFIX = 'graphql:';
 
 export const graphqlOperations = (model: ReadableDefinition): GraphqlOperation[] => {
   const single = {

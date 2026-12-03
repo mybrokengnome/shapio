@@ -1,6 +1,6 @@
 import type { OAuthClientConfig } from '../../config/index.js';
 
-/** OAuth providers app users can sign in with (build plan §7, decision 6). */
+/** OAuth providers app users can sign in with. */
 export const OAUTH_PROVIDERS = ['google', 'github'] as const;
 export type OAuthProviderId = (typeof OAUTH_PROVIDERS)[number];
 

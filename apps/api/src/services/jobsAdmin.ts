@@ -8,11 +8,11 @@ import * as jobsAdminRepository from '../repositories/jobsAdmin.js';
 import type { ActorContext } from './actorContext.js';
 import { recordAudit } from './audit.js';
 
-/** The admin jobs view: what the queue is doing, why jobs died, and retrying them (package H). */
+/** The admin jobs view: what the queue is doing, why jobs died, and retrying them. */
 const JOB_STATUSES = ['pending', 'running', 'succeeded', 'dead'] as const;
-export type JobStatus = (typeof JOB_STATUSES)[number];
+type JobStatus = (typeof JOB_STATUSES)[number];
 
-export type JobView = {
+type JobView = {
   id: string;
   type: string;
   status: JobStatus;
@@ -32,7 +32,7 @@ export type JobView = {
   finishedAt: Date | null;
 };
 
-export const toJobView = (row: JobRow): JobView => ({
+const toJobView = (row: JobRow): JobView => ({
   id: row.id,
   type: row.type,
   status: row.status as JobStatus,

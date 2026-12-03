@@ -26,7 +26,7 @@ export type AccessTokenClaims = {
   /** Refresh-token family (one sign-in). */
   sid: string;
   /**
-   * The account's site ID (sites plan §H). App users belong to one site; a request for another site is
+   * The account's site ID. App users belong to one site; a request for another site is
    * refused (403 `SITE_MISMATCH`). Tokens without it (issued before sites) are invalid: the app refreshes.
    */
   site: string;
@@ -91,6 +91,3 @@ export const verifyAccessToken = (
   const claims = parseClaims(payload);
   return claims && claims.exp > nowSeconds ? claims : undefined;
 };
-
-/** Whether a bearer value looks like a JWT (three base64url segments), to route it to this verifier. */
-export const looksLikeJwt = (value: string): boolean => /^[\w-]+\.[\w-]+\.[\w-]+$/.test(value);

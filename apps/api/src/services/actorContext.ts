@@ -1,6 +1,6 @@
 import type { Principal } from '../permissions/types.js';
 
-/** The site a request or job is about (sites plan §H): its stable ID and its key. */
+/** The site a request or job is about: its stable ID and its key. */
 export type SiteRef = { id: string; key: string };
 
 /** Who is acting and the request it came from: recorded on audit events. Carries no HTTP objects. */

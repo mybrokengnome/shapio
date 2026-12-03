@@ -39,7 +39,7 @@ const stagingHop = {
   shippedSeq: 40,
 };
 
-describe('the provenance of a pulled set (plan promotion §7)', () => {
+describe('the provenance of a pulled set', () => {
   it('builds the direct hop from the environment, not from the URL a hostile bundle header claims', () => {
     expect(provenanceOf(bundleOf(null), environment, PULL)).toEqual({
       origin: stagingHop,

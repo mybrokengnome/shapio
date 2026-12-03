@@ -1,4 +1,4 @@
-/** Every stored data type. A field's data type is separate from the editor that renders it (brief §2.5). */
+/** Every stored data type. A field's data type is separate from the editor that renders it. */
 export const DATA_TYPES = [
   'string',
   'text',
@@ -31,7 +31,7 @@ export const isDataType = (value: unknown): value is DataType =>
 
 /**
  * Scalar types stored as one JSON value per field (string, number or boolean). Only these can be unique,
- * filterable or sortable: their index expression is a single cast of `data ->> fieldId` (ADR 0001).
+ * filterable or sortable: their index expression is a single cast of `data ->> fieldId`.
  */
 export const SCALAR_DATA_TYPES: ReadonlySet<DataType> = new Set<DataType>([
   'string',

@@ -25,7 +25,7 @@ describe('matchDeliveryRequest', () => {
     });
   });
 
-  it('matches nested route keys, as the server rewrites them (plan polymorphic-types)', () => {
+  it('matches nested route keys, as the server rewrites them', () => {
     const id = '0b2f4c1e-7d3a-4f5b-9c8d-1e2f3a4b5c6d';
     expect(matchDeliveryRequest('GET', '/api/content/products/digital?sort=price')).toMatchObject({
       route: { kind: 'list', routeKey: 'products/digital' },

@@ -27,7 +27,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Publishing per site (sites plan §H, package G5): change sets, schedules, webhooks, preview tokens and usage
+ * Publishing per site: change sets, schedules, webhooks, preview tokens and usage
  * belong to one site; a schema change set ships one snapshot on every site whose content it converts.
  */
 type ChangeSet = { id: string; status: string; version: number; shippedSnapshot: number | null };

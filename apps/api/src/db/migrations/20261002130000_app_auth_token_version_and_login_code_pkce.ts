@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * App users (ADR 0005):
+ * App users:
  * - `app_users.token_version`: carried in every access token and bumped on logout, block, password change,
  *   password reset and deletion, so the account's outstanding access tokens stop working on their next
  *   request instead of living out their TTL.

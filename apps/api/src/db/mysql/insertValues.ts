@@ -13,7 +13,7 @@ import { SequenceValue } from './parameters.js';
 import { tableInfo, type MysqlTableInfo } from './tables.js';
 
 /**
- * Values MySQL needs written differently (ADR 0001, "MySQL"): columns PostgreSQL defaults that MySQL cannot
+ * Values MySQL needs written differently: columns PostgreSQL defaults that MySQL cannot
  * (UUIDs generated here, so a planned RETURNING knows the key; the change sequence), and ISO-8601 text bound
  * to timestamp columns.
  */

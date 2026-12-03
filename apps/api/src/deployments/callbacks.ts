@@ -21,7 +21,7 @@ export type CallbackBody = {
   message?: string;
 };
 
-export type CallbackOutcome = { applied: boolean; status: string };
+type CallbackOutcome = { applied: boolean; status: string };
 
 const notFound = () => new AppError(404, 'NOT_FOUND', 'Unknown connection or run');
 

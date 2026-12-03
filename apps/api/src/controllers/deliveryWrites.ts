@@ -25,7 +25,7 @@ type UpdateRequest = FastifyRequest<{
 }>;
 
 /**
- * The write's context and route in today's names: through a schema lens (plan schema-lenses) the route key is
+ * The write's context and route in today's names: through a schema lens the route key is
  * the client's version's (404 for a model gone since, 409 `LENS_UNCOVERED` for a kind change).
  */
 const lensedWrite = async (
@@ -46,7 +46,7 @@ const lensedWrite = async (
 
 /**
  * `preValidation` of the write routes (after authentication, which `onRequest` resolves): an interface's route
- * has no entries of its own (plan interfaces), so an authenticated write there is refused with 405 before its
+ * has no entries of its own, so an authenticated write there is refused with 405 before its
  * body is validated, whatever the body holds. An anonymous caller gets the 401 an anonymous reader gets, and
  * learns nothing of the interface or its members (public delivery never shows schema shape to them).
  */

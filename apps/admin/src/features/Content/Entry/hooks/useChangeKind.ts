@@ -24,7 +24,7 @@ type UseChangeKindOptions = {
 };
 
 /**
- * Moving the entry to another kind of its family (plan polymorphic-types D11): the kinds it may become
+ * Moving the entry to another kind of its family: the kinds it may become
  * (every other family member the admin may create), the picked one's dry run (the fields whose values would
  * be dropped), and the change itself, which opens the entry under its new kind. Values are recoverable from
  * history, not from a toast, so there is no Undo.

@@ -117,7 +117,7 @@ const assertAnotherOwnerRemains = async (exceptUserId: string, trx: Transaction<
   }
 };
 
-export type UpdateAdminUserInput = { name?: string; status?: AdminUserStatus } & AssignmentsInput;
+type UpdateAdminUserInput = { name?: string; status?: AdminUserStatus } & AssignmentsInput;
 
 const sameAssignments = (a: readonly RoleAssignment[], b: readonly RoleAssignment[]) =>
   JSON.stringify(sortAssignments(a)) === JSON.stringify(sortAssignments(b));

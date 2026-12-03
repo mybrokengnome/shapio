@@ -38,7 +38,7 @@ type MeBody = { modelPermissions: Record<string, string[]> };
 const codeOf = (response: LightMyRequestResponse) => response.json<ErrorBody>().error.code;
 
 /**
- * Shared entries, write side (plan shared-content, D5, D6, D8): a type homed in the primary workspace (H) is
+ * Shared entries, write side: a type homed in the primary workspace (H) is
  * read-only from workspace B for every caller B has (a B token, a B app user, a B admin, a network token sent to
  * B), over REST and GraphQL; B's entries may link to H's entries of it, never to H's other entries; and H
  * cannot delete a linked entry, learning only how many entries elsewhere link to it.
@@ -403,7 +403,7 @@ describe('shared entries: writes and protection', () => {
     ]);
   };
 
-  describe('links from B (D8)', () => {
+  describe('links from B', () => {
     const refused = refusedLink;
 
     it('links to a published home entry, never to another workspace’s own entries', async () => {
@@ -475,7 +475,7 @@ describe('shared entries: writes and protection', () => {
     });
   });
 
-  describe('restoring a revision that links a home entry (D8)', () => {
+  describe('restoring a revision that links a home entry', () => {
     it('brings back a link the home unpublished since, never one to a deleted entry', async () => {
       const target = await createOn(networkOnHome, 'author', { name: 'Restored link' }, true);
       const linked = await createOn(networkOnReader, 'post', { title: 'Old', author: target.id });
@@ -508,7 +508,7 @@ describe('shared entries: writes and protection', () => {
     });
   });
 
-  describe('delete protection in the home (D6)', () => {
+  describe('delete protection in the home', () => {
     it('refuses deleting a linked home entry with counts only, per workspace for every-workspace callers', async () => {
       const linkedFromB = await createOn(networkOnHome, 'author', { name: 'Linked from B' }, true);
       // Across workspaces only published links count (a draft in B neither shows nor blocks).
@@ -579,7 +579,7 @@ describe('shared entries: writes and protection', () => {
     });
   });
 
-  describe('B entries linking to shared entries go through every write path (D8)', () => {
+  describe('B entries linking to shared entries go through every write path', () => {
     it('publishes, ships in a change set, and changes kind from B', async () => {
       const toPublish = await createOn(networkOnReader, 'post', {
         title: 'Publish me',
@@ -713,7 +713,7 @@ describe('shared entries: writes and protection', () => {
     });
   });
 
-  describe('B writing a link while the home clears its home or deletes the entry (D8 races)', () => {
+  describe('B writing a link while the home clears its home or deletes the entry (races)', () => {
     /** A homed `<name>` in H with one published entry, and a shared `<name>Note` that links to it. */
     const homedPair = async (name: string) => {
       const homed = await createSharedDefinition(network, {

@@ -1,4 +1,4 @@
-/** `/api/graphql` runtime limits (ADR 0006). */
+/** `/api/graphql` runtime limits. */
 
 /** Parsed-and-validated documents kept per GraphQL schema (least recently used dropped first). */
 export const GRAPHQL_DOCUMENT_CACHE_SIZE = 500;
@@ -14,7 +14,7 @@ export const GRAPHQL_SITE_SCHEMA_IDLE_MS = 10 * 60 * 1000;
 export const GRAPHQL_SCHEMA_VARIANTS_MAX = 32;
 
 /**
- * Lens schemas (plan schema-lenses), cached per workspace, then per caller visibility TODAY (which does not
+ * Lens schemas, cached per workspace, then per caller visibility TODAY (which does not
  * change with the version a request names), then per version's look (`lensSchemaKey`) in a segmented LRU:
  * this many entries on probation (built once) and this many protected (read again). A caller walking
  * versions churns only its own visibility's cache in its own workspace; nothing it does evicts another

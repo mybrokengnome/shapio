@@ -19,7 +19,7 @@ import { SIGNING_SECRET_SETTING } from '../services/signingSecret.js';
 import { DeliveryRuntimeError } from './errors.js';
 
 /**
- * In-process delivery (plan next-in-process §2): the delivery API's reads as function calls in the reading
+ * In-process delivery: the delivery API's reads as function calls in the reading
  * process (a Next.js server, an SSR site, a script), with the server's permissions, shapes and schema. Only
  * the database URL is required: the server records its release and a delivery descriptor (public URL, media
  * locations) at every start, and every call reads both with its request state.
@@ -147,7 +147,7 @@ const openRuntime = (options: DeliveryRuntimeOptions): DeliveryRuntime => {
   }
   const registryLog = log.child({ component: 'schema-registry' }) as unknown as FastifyBaseLogger;
   const registry = createSchemaRegistry({ db, log: registryLog });
-  // Which GIN index containment is emitted for (ADR 0001, "Filter data"). Not awaited (creating the runtime
+  // Which GIN index containment is emitted for. Not awaited (creating the runtime
   // never touches the database): until a catalog read confirms the filter form, containment uses the document
   // form, right on every database; a failed read is tried again every minute.
   const contentIndexWatch = watchContentIndexForm(db, registryLog);

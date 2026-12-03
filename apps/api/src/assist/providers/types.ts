@@ -16,7 +16,7 @@ export type CompletionRequest = {
   signal?: AbortSignal;
 };
 
-export type CompletionUsage = { inputTokens: number; outputTokens: number };
+type CompletionUsage = { inputTokens: number; outputTokens: number };
 
 export type CompletionResult = {
   text: string;
@@ -28,7 +28,7 @@ export type CompletionResult = {
 };
 
 /**
- * One model provider behind one contract (plan §I). Adapters speak the provider's wire format through
+ * One model provider behind one contract. Adapters speak the provider's wire format through
  * `sendOutbound` only; no vendor SDKs, no streaming. They throw AppErrors (assist/errors.ts).
  */
 export type AssistProvider = {

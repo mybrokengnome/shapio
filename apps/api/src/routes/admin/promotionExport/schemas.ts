@@ -6,12 +6,12 @@ import { ErrorResponseSchema } from '../../schemas/error.js';
 import { Nullable, NullableString } from '../../schemas/publishing.js';
 
 /**
- * /api/admin/promotion-export (plan promotion §4.1): what an instance pulling change sets reads from this one.
+ * /api/admin/promotion-export: what an instance pulling change sets reads from this one.
  * The pulling side (`content/promotion/client.ts`) reads these shapes; keep them in step.
  */
 
 /** `GET /capabilities`. */
-export const PromotionCapabilitiesSchema = Type.Object({
+const PromotionCapabilitiesSchema = Type.Object({
   shapioVersion: Type.String(),
   workspace: Type.Object({ key: Type.String(), name: Type.String() }),
   /** `<schemaId>:<version>` of this instance's current schema (shown only; never sent back). */
@@ -24,7 +24,7 @@ export const PromotionCapabilitiesSchema = Type.Object({
 export type PromotionCapabilities = Static<typeof PromotionCapabilitiesSchema>;
 
 /** One shipped set in `GET /change-sets`. */
-export const ShippedChangeSetSchema = Type.Object({
+const ShippedChangeSetSchema = Type.Object({
   id: UuidSchema,
   title: Type.String(),
   shippedAt: Type.String({ format: 'date-time' }),
@@ -34,15 +34,13 @@ export const ShippedChangeSetSchema = Type.Object({
   /** The set's own provenance when it was pulled here from another instance. */
   promotedFrom: Nullable(PromotedFromSchema),
 });
-export type ShippedChangeSet = Static<typeof ShippedChangeSetSchema>;
 
-export const ShippedChangeSetsPageSchema = Type.Object({
+const ShippedChangeSetsPageSchema = Type.Object({
   items: Type.Array(ShippedChangeSetSchema),
   nextCursor: NullableString,
 });
-export type ShippedChangeSetsPage = Static<typeof ShippedChangeSetsPageSchema>;
 
-export const ListShippedQuerySchema = Type.Object(
+const ListShippedQuerySchema = Type.Object(
   {
     cursor: Type.Optional(Type.String({ maxLength: 500 })),
     limit: Type.Optional(Type.Integer({ minimum: 1, maximum: PROMOTION_INCOMING_PAGE_LIMIT })),
@@ -51,10 +49,10 @@ export const ListShippedQuerySchema = Type.Object(
 );
 export type ListShippedQuery = Static<typeof ListShippedQuerySchema>;
 
-export const ChangeSetParamsSchema = Type.Object({ id: UuidSchema });
+const ChangeSetParamsSchema = Type.Object({ id: UuidSchema });
 export type ChangeSetParams = Static<typeof ChangeSetParamsSchema>;
 
-export const MediaParamsSchema = Type.Object({ id: UuidSchema, assetId: UuidSchema });
+const MediaParamsSchema = Type.Object({ id: UuidSchema, assetId: UuidSchema });
 export type MediaParams = Static<typeof MediaParamsSchema>;
 
 /** Response header carrying a media file's SHA-256 (hex); `content-length` carries its size. */

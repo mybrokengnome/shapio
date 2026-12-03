@@ -9,7 +9,7 @@ const envelope = (content: unknown[]) => ({
   doc: { type: 'doc', content },
 });
 
-/** The baseline document the admin's Tiptap editor (package F) produces: the contract both sides share. */
+/** The baseline document the admin's Tiptap editor produces: the contract both sides share. */
 export const BASELINE_DOCUMENT = envelope([
   { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Title' }] },
   {

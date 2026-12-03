@@ -33,7 +33,7 @@ export type BuiltSchema = { version: number; schema: GraphQLSchema };
 
 export type BuildOptions = {
   /**
-   * A schema lens (plan schema-lenses): `snapshot` is the client's version of the workspace, `visibility`
+   * A schema lens: `snapshot` is the client's version of the workspace, `visibility`
    * today's widened by `lensVisibility`. Fields today's visibility hides read null; mutations are the client
    * version's, written through the lens (`lensReads.ts`).
    */
@@ -42,7 +42,7 @@ export type BuildOptions = {
 
 /**
  * The GraphQL schema of one schema snapshot as one caller may see it (visibility.ts; admin callers and tools
- * see everything), built programmatically (never from SDL strings, ADR 0006). A model no policy allows is
+ * see everything), built programmatically (never from SDL strings). A model no policy allows is
  * absent; one the caller may only write has its mutations and no read queries. Resolvers close over the
  * snapshot they were built from, so a request always executes against the model definitions its schema
  * describes.
@@ -73,7 +73,7 @@ export const buildGraphqlSchema = (
       Object.assign(mutation, mutationFields(build, model));
     }
   }
-  // Interface definitions with a readable member (plan interfaces D8): their interface and two queries.
+  // Interface definitions with a readable member: their interface and two queries.
   const interfaces = snapshot.definitions
     .map((active) => active.definition)
     .filter((definition): definition is InterfaceDefinition => isInterfaceDefinition(definition))
@@ -87,7 +87,7 @@ export const buildGraphqlSchema = (
   query[SCHEMA_VERSION_FIELD] = {
     type: new GraphQLNonNull(GraphQLInt),
     description: 'The schema version this API reflects; it changes whenever a model changes',
-    // A request naming a schema version reads in that version's shape and reports it (plan schema-lenses).
+    // A request naming a schema version reads in that version's shape and reports it.
     resolve: (_root, _args, context) => context.schemaVersion ?? snapshot.version,
   };
   Object.assign(query, snapshotQueryFields(snapshot), siteQueryFields(snapshot, build.fixed));

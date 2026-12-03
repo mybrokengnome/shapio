@@ -1,4 +1,4 @@
-import { ANCHOR_ID_PATTERN } from '@shapio/schema';
+import { ANCHOR_ID_PATTERN, SAFE_LINK_PATTERN } from '@shapio/schema';
 import { Extension, type Extensions, type NodeViewRenderer } from '@tiptap/core';
 import { Link } from '@tiptap/extension-link';
 import { Subscript } from '@tiptap/extension-subscript';
@@ -8,7 +8,6 @@ import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
 import { MediaImage } from './imageNode';
 import { ListItemJoin } from './listItemJoin';
-import { SAFE_LINK_PATTERN } from './richTextDocument';
 
 /** Links: safe protocols only, no `title` attribute, and no target/rel/class unless set on purpose. */
 const SafeLink = Link.extend({
@@ -66,8 +65,8 @@ const ExclusiveSubscript = Subscript.extend({ excludes: 'superscript' });
 const ExclusiveSuperscript = Superscript.extend({ excludes: 'subscript' });
 
 /**
- * The editor's schema: exactly the nodes, marks and attributes the server stores (ADR 0003,
- * `packages/schema/src/richtext/spec.ts`). Anything else (strike, colors, other pasted styles) is
+ * The editor's schema: exactly the nodes, marks and attributes the server stores
+ * (`packages/schema/src/richtext/spec.ts`). Anything else (strike, colors, other pasted styles) is
  * not in the schema, so ProseMirror drops it on paste instead of the server rejecting the save. Link's
  * `title` attribute and table cells' `align` are removed for the same reason. `richTextContract.test.ts` checks the contract.
  */

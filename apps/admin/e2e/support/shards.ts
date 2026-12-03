@@ -8,7 +8,7 @@ import { join } from 'node:path';
  * never skipped. admin1Setup must open shard 1 (it expects first-run setup to be pending) and admin3Team and
  * admin4Auth must share a shard (the invite link). Unset, the whole suite runs as one, as the local gate does.
  */
-export const LISTED_SHARDS: readonly (readonly string[])[] = [
+const LISTED_SHARDS: readonly (readonly string[])[] = [
   [
     'admin1Setup.spec.ts',
     'admin2Shell.spec.ts',
@@ -33,7 +33,7 @@ export const LISTED_SHARDS: readonly (readonly string[])[] = [
     'keyboardMedia.spec.ts',
   ],
 ];
-export const SHARD_COUNT = LISTED_SHARDS.length + 1;
+const SHARD_COUNT = LISTED_SHARDS.length + 1;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fileMatchers = (files: readonly string[]) =>

@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { resolveWorkspace, WorkspaceOptionError } from '@shapio/schema';
 
 /** How the server was started: the Shapio instance, its token, and the two guards. */
 export type McpOptions = {
@@ -21,9 +22,6 @@ export type McpOptions = {
    */
   site?: string;
 };
-
-/** A workspace key as Shapio creates them (named by key in URLs, `?site=` and config). */
-const SITE_KEY = /^[a-z][a-z0-9-]{0,62}$/;
 
 export const USAGE = `Usage: shapio-mcp [--allow-ship] [--media-root <dir>] [--workspace <key>]
 
@@ -51,35 +49,6 @@ export class OptionsError extends Error {
     this.name = 'OptionsError';
   }
 }
-
-type Named = { name: string; value: string | undefined };
-
-/** One key from a documented spelling and its older one; both set and different is refused, never guessed. */
-const pickOne = (current: Named, older: Named): string | undefined => {
-  const first = current.value?.trim() || undefined;
-  const second = older.value?.trim() || undefined;
-  if (first !== undefined && second !== undefined && first !== second) {
-    throw new OptionsError(
-      `${current.name} "${first}" and ${older.name} "${second}" name different workspaces: set one of them.`,
-    );
-  }
-  return first ?? second;
-};
-
-/**
- * The workspace: `--workspace` (or `--site`, its name before 0.8.2), else `SHAPIO_WORKSPACE` (or `SHAPIO_SITE`).
- * The older names keep working and are left out of the help. Requests still name it with `Shapio-Site`, which
- * every Shapio server reads.
- */
-export const resolveWorkspace = (
-  flags: { workspace?: string | undefined; site?: string | undefined },
-  env: Readonly<Record<string, string | undefined>>,
-): string | undefined =>
-  pickOne({ name: '--workspace', value: flags.workspace }, { name: '--site', value: flags.site }) ??
-  pickOne(
-    { name: 'SHAPIO_WORKSPACE', value: env.SHAPIO_WORKSPACE },
-    { name: 'SHAPIO_SITE', value: env.SHAPIO_SITE },
-  );
 
 /** Reads the command line and environment; throws OptionsError with a message meant for stderr. */
 export const parseOptions = (
@@ -115,9 +84,13 @@ export const parseOptions = (
   if (!token) {
     throw new OptionsError('Set SHAPIO_TOKEN to an admin-scope API token.');
   }
-  const site = resolveWorkspace(parsed.values, env);
-  if (site !== undefined && !SITE_KEY.test(site)) {
-    throw new OptionsError(`"${site}" is not a workspace key (lower case, starting with a letter).`);
+  // `--workspace` (or `--site`, its name before 0.8.2), else `SHAPIO_WORKSPACE` (or `SHAPIO_SITE`); the older names
+  // keep working and are left out of the help. Requests still name it with `Shapio-Site`, which every server reads.
+  let site;
+  try {
+    site = resolveWorkspace(parsed.values, env);
+  } catch (error) {
+    throw error instanceof WorkspaceOptionError ? new OptionsError(error.message) : error;
   }
   return {
     baseUrl: baseUrl.replace(/\/+$/, ''),

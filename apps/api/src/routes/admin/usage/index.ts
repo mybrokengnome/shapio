@@ -3,7 +3,7 @@ import { getFieldUsage, getSchemaVersions } from '../../../controllers/usage.js'
 import { declareSiteScope } from '../../../plugins/siteResolution.js';
 import { fieldUsageSchema, schemaVersionsSchema } from './schemas.js';
 
-/** Field usage from delivery traffic (plan developer-face §5), for the people who manage API tokens. */
+/** Field usage from delivery traffic, for the people who manage API tokens. */
 export const adminUsageRoutes: FastifyPluginAsyncTypebox = async (app) => {
   declareSiteScope(app, 'site');
   // GET /api/admin/usage/fields?modelId&days

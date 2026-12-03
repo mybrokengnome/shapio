@@ -59,7 +59,7 @@ const SUMMARY_KEYS = {
 } as const satisfies Record<PlanBucket, string>;
 
 /**
- * The plan preview (brief §5 step 5), in a wide sheet so the builder stays in view: every change classified,
+ * The plan preview, in a wide sheet so the builder stays in view: every change classified,
  * the entries affected, the prerequisite jobs that run before activation, and explicit acknowledgement for
  * breaking or destructive changes. From here the draft either ships now (the primary action) or goes into
  * a change set to be reviewed and shipped with other work ("Review in a change set"). It can't be closed

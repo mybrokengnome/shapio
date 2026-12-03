@@ -9,7 +9,7 @@ import type { AppUsers, DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type AppUserRow = Selectable<AppUsers>;
-export type NewAppUser = Insertable<AppUsers>;
+type NewAppUser = Insertable<AppUsers>;
 
 /** Public columns: everything except the password hash. */
 const USER_COLUMNS = [

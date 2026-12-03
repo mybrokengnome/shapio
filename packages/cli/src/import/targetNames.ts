@@ -18,7 +18,7 @@ export const NAMES_NOT_CHECKED_NOTE =
 export const SHARED_PLAN_NOTE =
   "Names were checked against the view of the token's workspace (or the primary workspace): other workspaces' own definitions were not checked.";
 
-export type TargetOptions = {
+type TargetOptions = {
   baseUrl: string;
   token: string;
   /**
@@ -30,7 +30,7 @@ export type TargetOptions = {
 };
 
 /** The definitions the workspace can see: the same export `--map` reads. */
-export const fetchTargetDefinitions = async ({
+const fetchTargetDefinitions = async ({
   baseUrl,
   token,
   site,

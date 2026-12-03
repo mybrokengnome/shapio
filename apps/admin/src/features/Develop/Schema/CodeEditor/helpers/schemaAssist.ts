@@ -123,7 +123,7 @@ const valueOptions = (schema: JSONSchema7): unknown[] =>
   ]);
 
 /** A one-line description of a schema's type: `"a" | "b"`, `string`, `object`, `array of object`. */
-export const describeType = (schema: JSONSchema7): string => {
+const describeType = (schema: JSONSchema7): string => {
   const values = valueOptions(schema);
   if (values.length > 0 && values.length <= 12) {
     return values.map((value) => JSON.stringify(value)).join(' | ');

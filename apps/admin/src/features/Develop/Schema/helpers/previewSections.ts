@@ -14,7 +14,7 @@ import {
  * (`effectiveFormLayout`): one properties section per form section, no document section. `label`
  * undefined: the document, or fields outside any group.
  */
-export type PreviewSection = {
+type PreviewSection = {
   id: string;
   kind: 'document' | 'properties';
   label: string | undefined;

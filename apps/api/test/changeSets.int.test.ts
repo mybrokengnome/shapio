@@ -574,7 +574,7 @@ describe('change sets (content)', () => {
     expect(expectStatus(await ship(set), 200).json<ChangeSet>().status).toBe('shipped');
   });
 
-  describe('a scheduled set across a worker restart ships every item exactly once (brief §10)', () => {
+  describe('a scheduled set across a worker restart ships every item exactly once', () => {
     const LEASE_MS = 1500;
     const children: SpawnedProcess[] = [];
 

@@ -1,4 +1,4 @@
-/** Editor assists (plan agentic-ecosystem §A0, §I). */
+/** Editor assists. */
 export const ASSIST_ACTIONS = [
   'alt_text',
   'summarize',
@@ -18,7 +18,7 @@ export const ASSIST_CONTENT_OPS_MAX_ATTEMPTS = 3;
 export const ASSIST_CONTENT_OPS_MAX_FINDINGS = 50;
 export const CONTENT_OPS_RULES = ['altMissing', 'localeMissing', 'requiredEmpty', 'fieldEmpty'] as const;
 export type ContentOpsRule = (typeof CONTENT_OPS_RULES)[number];
-/** Rules that propose field values to accept into a change set (plan write-and-fill). */
+/** Rules that propose field values to accept into a change set. */
 export const FILL_RULES = ['requiredEmpty', 'fieldEmpty'] as const;
 export type FillRule = (typeof FILL_RULES)[number];
 export const isFillRule = (rule: string): rule is FillRule =>

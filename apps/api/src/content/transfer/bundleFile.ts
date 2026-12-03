@@ -16,7 +16,7 @@ import { BUNDLE_CONTENT_TYPE } from './format.js';
  * import job removes it when done (the request does, when the import fails before its job is queued).
  * `private/` objects are never served without a signature.
  */
-export const MAX_BUNDLE_BYTES = 20 * 1024 * 1024 * 1024;
+const MAX_BUNDLE_BYTES = 20 * 1024 * 1024 * 1024;
 
 export type StagedBundle = { path: string; size: number; open: () => Readable; remove: () => Promise<void> };
 

@@ -39,7 +39,7 @@ import { familyMembersFor, parseQueryFor } from './contentReads.js';
 import { resolvePreviewToken } from './previewTokens.js';
 
 /**
- * `/api/preview/content/:modelKey[/:id]` (brief §7): DRAFT content for a site's preview, in the delivery
+ * `/api/preview/content/:modelKey[/:id]`: DRAFT content for a site's preview, in the delivery
  * shape, authorized by a preview token. Reads are evaluated with the token creator's CURRENT permissions
  * (so revoking their role ends the preview), limited to read, to the token's model, entry and locale, and to
  * fields a delivery reader would see (`public` fields within the creator's read mask), so a shared preview
@@ -49,8 +49,6 @@ import { resolvePreviewToken } from './previewTokens.js';
  */
 const DRAFT: HeadSource = { kind: 'heads', state: 'draft' };
 const ITEM_PARAMETERS = new Set(['fields', 'populate', 'locale', 'richText', 'seo']);
-
-export type PreviewMeta = { locale: string; preview: true; expiresAt: Date };
 
 const unauthenticated = () =>
   new AppError(401, 'INVALID_PREVIEW_TOKEN', 'The preview token is invalid, expired or revoked');
@@ -63,7 +61,7 @@ const allows = (mask: Policy['readMask'], fieldId: string) =>
  * is what the site would see: with a delivery role bound, exactly that role's grants (non-public fields it
  * names included), evaluated as a delivery token of that role; without one, the public fields.
  */
-export const createPreviewPermissions = (
+const createPreviewPermissions = (
   base: PermissionEvaluator,
   creator: Principal,
   fields: FieldVisibilityLookup,
@@ -126,7 +124,7 @@ export const createPreviewPermissions = (
   };
 };
 
-export type PreviewRequest = {
+type PreviewRequest = {
   token: string | undefined;
   /** The route key (`routeKeyOf`): plural API ID of a collection, API ID of a singleton. */
   modelKey: string;
@@ -144,12 +142,12 @@ type PreviewScope = {
   context: ContentServiceContext;
   model: ContentModel;
   policy: Policy;
-  /** Every kind of the route's model the preview may read (plan polymorphic-types). */
+  /** Every kind of the route's model the preview may read. */
   members: ReadMember[];
 };
 
 /**
- * The model a preview route reads: the route's model, or on an interface's route (plan interfaces) the
+ * The model a preview route reads: the route's model, or on an interface's route the
  * token's own model when it is a member, read like a list of that model (the token reads its one entry).
  */
 const previewModelOf = (snapshot: SchemaSnapshot, routeKey: string, tokenModelId: string): ContentModel => {
@@ -178,7 +176,7 @@ const authorize = async (
     throw unauthenticated();
   }
   const model = previewModelOf(base.snapshot, request.modelKey, token.model_id);
-  // The token is for its entry's own kind; any ancestor's route reads it too (plan polymorphic-types).
+  // The token is for its entry's own kind; any ancestor's route reads it too.
   if (!familyIdsOf(base.snapshot, model.definition.id).includes(token.model_id)) {
     throw new AppError(403, 'PREVIEW_SCOPE', 'This preview token is for another model');
   }
@@ -247,8 +245,7 @@ const metaOf = (scope: PreviewScope, query: ContentQuery) => ({
 });
 
 /**
- * `meta.kinds` of a family list, as delivery reports it: through a schema lens in the client's version's names
- * (plan schema-lenses).
+ * `meta.kinds` of a family list, as delivery reports it: through a schema lens in the client's version's names.
  */
 const kindsOf = (scope: PreviewScope) => {
   const view = activeLens(scope.context)?.view;
@@ -262,23 +259,13 @@ const kindsOf = (scope: PreviewScope) => {
   return kinds ? { kinds } : {};
 };
 
-/** Checks the preview token and the route as a read would, with nothing else. */
-export const authorizePreview = async (
-  runtime: PublishingRuntime,
-  base: ContentServiceContext,
-  fields: FieldVisibilityLookup,
-  request: PreviewRequest,
-): Promise<void> => {
-  await authorize(runtime, base, fields, request);
-};
-
 const isRefusal = (error: unknown) =>
   error instanceof AppError && (error.statusCode === 401 || error.statusCode === 403);
 
 /**
  * `authorize` for a request that may name a schema version: the token is checked exactly as without one (a
  * refused request gets the answer the client's route key gives today), and only then is the request read
- * through the lens, its query translated (plan schema-lenses).
+ * through the lens, its query translated.
  */
 const authorizeRequest = async (
   runtime: PublishingRuntime,

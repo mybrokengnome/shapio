@@ -35,7 +35,7 @@ const issues = (proposed: ScopedDefinition[]) =>
     (found) => `${found.definitionId ?? ''} ${found.path} ${found.code}`,
   );
 
-/** Interfaces across sites (plan interfaces, D3 and decision 2). */
+/** Interfaces across sites. */
 describe('interface scopes', () => {
   it('a shared interface may have members on any site and shared ones', () => {
     expect(

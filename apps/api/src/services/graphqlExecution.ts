@@ -23,7 +23,7 @@ export type GraphqlOperationInput = {
   operationName?: string | null;
 };
 
-export type PreparedOperation =
+type PreparedOperation =
   | (PreparedDocument & { ok: true; operation: OperationDefinitionNode })
   | {
       ok: false;
@@ -59,7 +59,7 @@ const boundedByStack = <T>(work: () => T): T | { errors: readonly GraphQLError[]
 };
 
 /** Parses `source` within the document limits (size and nesting first, then graphql-js's own token limit). */
-export const parseDocument = (
+const parseDocument = (
   source: string,
   maxTokens: number,
 ): { document: DocumentNode } | { errors: readonly GraphQLError[] } => {

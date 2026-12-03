@@ -32,7 +32,7 @@ const TYPE_QUERY = `query ($name: String!) {
 }`;
 
 /**
- * GraphQL over model inheritance (plan polymorphic-types D9, WP4): interfaces per model with children, rows
+ * GraphQL over model inheritance: interfaces per model with children, rows
  * resolved to their kind, relations to a parent, usage through an interface, the schema of a delivery token
  * granted only a child, and an unchanged schema for a model without children.
  */
@@ -278,10 +278,10 @@ describe('model inheritance: GraphQL', () => {
   });
 
   /**
-   * The cases below need WP3's family reads: list and lookup of a parent read its whole family and every
+   * The cases below need family reads: list and lookup of a parent read its whole family and every
    * delivery entry carries `__model`; relation visibility checks a target in the target's family.
    */
-  describe('family reads (needs WP3)', () => {
+  describe('family reads', () => {
     it('lists every kind of a parent in price order, each as its own type', async () => {
       const data = dataOf(
         await gql<{ products: { nodes: Array<Record<string, unknown>>; totalCount: number } }>(

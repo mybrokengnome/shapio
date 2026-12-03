@@ -15,7 +15,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Grants flow down a family of types (plan polymorphic-types D8): a grant on a parent applies to every
+ * Grants flow down a family of types: a grant on a parent applies to every
  * model that extends it, a child's own grant widens it, and nothing granted on a child reaches the parent.
  */
 describe('model inheritance: permissions', () => {

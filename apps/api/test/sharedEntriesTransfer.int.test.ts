@@ -22,7 +22,7 @@ import { silentLogger } from './helpers/silentLogger.js';
 import { createTestDatabase, type TestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Transfer and shared entries (plan shared-content D9): an export of a reading workspace carries its links to
+ * Transfer and shared entries: an export of a reading workspace carries its links to
  * home entries by ID, never the home's entries; an import into a workspace that is not the type's home refuses
  * entries of a homed type in the plan, before anything is written; an import into the home works as before;
  * relation values to home entries are checked against this instance's home. The definition records carry the

@@ -55,7 +55,7 @@ export const createSession = async (
   return { sessionId: row.id, token, csrfSecret, expiresAt: absoluteExpiry };
 };
 
-export type ResolvedSession = {
+type ResolvedSession = {
   principal: AdminPrincipal;
   csrfSecret: string;
   /** Set when the session was rotated on this request: the caller must send the new cookie. */
@@ -101,7 +101,7 @@ export const resolveSession = async (
   if (!row || row.user_status !== 'active' || isExpired(row, now)) {
     return undefined;
   }
-  // Network-narrowed until the site resolution hook narrows it to the request's site (sites plan §H).
+  // Network-narrowed until the site resolution hook narrows it to the request's site.
   const principalFor = (sessionId: string): AdminPrincipal =>
     narrowToSite({ adminUserId: row.admin_user_id, sessionId, assignments: row.assignments }, null);
   if (row.rotation_required) {

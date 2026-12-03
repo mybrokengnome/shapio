@@ -21,7 +21,7 @@ type ApplyBody = { schemaVersion: number; results: Array<{ apiKey: string; decis
 type Issue = { path: string; code: string; message: string };
 
 /**
- * Plural API IDs (docs/plans/plural-api-id.md): delivery and preview address a collection by its plural API
+ * Plural API IDs: delivery and preview address a collection by its plural API
  * ID and a singleton by its API ID; GraphQL lists a collection under the plural; the admin API keeps the
  * singular. Collections stored before plural API IDs get the derived one on read, with a consistent hash.
  */

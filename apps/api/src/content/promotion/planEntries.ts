@@ -1,4 +1,4 @@
-import type { FieldDefinition } from '@shapio/schema';
+import type { DataType, FieldDefinition } from '@shapio/schema';
 import { PROMOTION_ERRORS } from '../../constants/promotion.js';
 import type { ContentData } from '../../db/contentData.js';
 import { AppError } from '../../helpers/appError.js';
@@ -7,7 +7,7 @@ import * as promotionPullRepository from '../../repositories/promotionPull.js';
 import * as transferImportRepository from '../../repositories/transferImport.js';
 import type { TargetEntryRow, TargetHeadRow } from '../../repositories/transferImport.js';
 import type { SchemaSnapshot } from '../../schema/snapshot.js';
-import { fieldDiff } from '../../services/changeSetReviewParts.js';
+import { fieldDiff, type RawFieldDiff } from '../../services/changeSetReviewParts.js';
 import type { ChangeSetServiceContext } from '../../services/changeSets.js';
 import { readableTitleOf } from '../../services/changeSetViews.js';
 import {
@@ -15,6 +15,7 @@ import {
   createReadableFieldsOf,
   type ReadableFieldsOf,
 } from '../../services/entryReadAccess.js';
+import type { FieldSummary } from '../../services/reviewSummary.js';
 import { homedElsewhere } from '../homes.js';
 import { componentLookupOf } from '../itemIds.js';
 import { resolveModelById, type ContentModel } from '../model.js';
@@ -33,15 +34,16 @@ import type {
 import { isEntryOverwrite, readPromotionItem } from './format.js';
 import { promotionContentHash, promotionPin, promotionStateHash } from './hash.js';
 import { assertPulledItemIds } from './items.js';
+import { summarizePlanFields } from './planSummaries.js';
 
 /**
- * The entries part of a pull's plan (plan promotion §7). Each (entry, locale) of the bundle is matched by
+ * The entries part of a pull's plan. Each (entry, locale) of the bundle is matched by
  * stable ID (a singleton by its model: this workspace's one, whatever its ID), checked against its workspace
  * and model, and guarded: this instance's published content now must hash to what the upstream had published
  * before the set shipped (or to the hash an overwrite chose). Data is validated under the schema the set will
  * form, its item IDs, relation and media targets and unique values checked here. Field diffs pass through the
  * puller's read mask. An entry that does not exist here is created when the set ships, so another set that
- * has not shipped and would create the same entry is a conflict. Shared entries (plan shared-content D9) are
+ * has not shipped and would create the same entry is a conflict. Shared entries are
  * published and unpublished in their home workspace only: an item of a type homed in another workspace here is
  * `homeElsewhere`, and a link to a shared entry is valid when the entry exists in its home on this instance.
  */
@@ -79,7 +81,7 @@ export type EntryPlanItem = {
    * `unchanged`: an unpublish of an entry that does not exist here, or was deleted here (nothing to do).
    * `restricted`: the caller may not read every field of this entry's model (row condition included), so the plan
    * says nothing about it: no reason, title, pin or fields, and the upstream's entry ID and locale, the same
-   * answer whether or not the entry exists here (security review N2). Such a caller cannot pull the set.
+   * answer whether or not the entry exists here. Such a caller cannot pull the set.
    */
   status: 'added' | 'updated' | 'unchanged' | 'conflict' | 'restricted';
   reason: EntryConflictReason | null;
@@ -93,8 +95,23 @@ export type EntryPlanItem = {
   overwrite: boolean;
   /** The draft here holds other changes and will stay a draft when the set ships. */
   draftKept: boolean;
-  fields: Array<{ fieldId: string; apiKey: string; label: string; before: unknown; after: unknown }>;
+  /**
+   * Each changed field the puller may read, with its type and a readable summary of each side (null when
+   * empty), as the change set review shows it (`planSummaries.ts`).
+   */
+  fields: Array<{
+    fieldId: string;
+    apiKey: string;
+    label: string;
+    type: DataType;
+    before: unknown;
+    after: unknown;
+    summary: FieldSummary;
+  }>;
 };
+
+/** A planned item before its fields are summarized: the raw field diff, with each field's definition. */
+export type PlannedItem = { plan: Omit<EntryPlanItem, 'fields'>; diffs: RawFieldDiff[] };
 
 /** What the creating step writes for one planned item. */
 export type EntryWrite = {
@@ -113,6 +130,8 @@ export type EntriesInput = {
   overwrite: readonly PromotionOverwrite[];
   /** Assets the bundle brings (media references to them are not missing). */
   bundleAssetIds: ReadonlySet<string>;
+  /** File names of the assets the bundle brings that this workspace lacks (the plan lists them already). */
+  bundleMediaNames: ReadonlyMap<string, string>;
   /** This pull's promotion key: a set holding it is this pull's own (a retried job), not another set. */
   promotionKey: string;
   /** The key pins are made with (`promotionPinKey`). */
@@ -213,7 +232,7 @@ type ItemContext = {
 type Verdict = { reason: EntryConflictReason; detail: string | null };
 
 /**
- * An item of a type whose entries live in another workspace here (plan shared-content D9). Decided from the
+ * An item of a type whose entries live in another workspace here. Decided from the
  * model alone, before the entry is looked up, so it says nothing about the other workspace.
  */
 const homeVerdict = ({ context, input, record }: ItemContext): Verdict | undefined =>
@@ -267,7 +286,7 @@ const entryVerdict = ({ context, record, target, model, pending }: ItemContext):
 
 /**
  * A publish of an entry deleted here is refused, with no overwrite: a deleted entry keeps its ID for good (no
- * path brings it back), so the way out is upstream (correctness review 3).
+ * path brings it back), so the way out is upstream.
  */
 const DELETED_ON_TARGET_DETAIL =
   'this entry was deleted on this workspace and its ID cannot be reused; to bring it back, duplicate it on the upstream and pull a change set that publishes the copy';
@@ -303,7 +322,7 @@ const guardVerdict = (
  * An overwrite choice whose pin is not this state's: the content here changed since the dry run, or the pins'
  * key did (it comes from the server's signing secret, so rotating the secret ends every pin shown before).
  */
-export const STALE_OVERWRITE_DETAIL =
+const STALE_OVERWRITE_DETAIL =
   'the overwrite choice is out of date (this entry changed here since the dry run, or the server signing secret changed); run the dry run again and choose again';
 
 /** What to do about published content here that is not what the upstream had before the set. */
@@ -347,7 +366,7 @@ const dataVerdict = async (
     entryIds: reference.entryIds.filter((id) => !bundleEntries.has(id)),
   }));
   // A link the entry does not hold here yet, to another workspace's shared entry, needs that entry published
-  // (D8, as a draft write and the ship check it); it reads as a missing target otherwise.
+  // (as a draft write and the ship check it); it reads as a missing target otherwise.
   const existingTargets = new Set(
     item.activeModel
       ? item.heads
@@ -357,7 +376,7 @@ const dataVerdict = async (
   );
   const targets = await findTargetIssues(
     context.db,
-    // The homes of the schema the set forms: a shared entry is a valid target in its home (D8, as the ship).
+    // The homes of the schema the set forms: a shared entry is a valid target in its home (as the ship).
     { relations, media: outcome.media, homeOf: input.proposed.homeOf },
     { siteId: context.site.id, lock: false, storedMediaIds: input.bundleAssetIds, existingTargets },
   );
@@ -429,15 +448,7 @@ const diffOf = (
   after: ContentData | null,
 ) => {
   const model = item.model ?? item.activeModel;
-  return fieldDiff(fields, published, after, componentLookupOf(model?.components ?? new Map())).map(
-    ({ field, before, after: next }) => ({
-      fieldId: field.id,
-      apiKey: field.apiKey,
-      label: field.label,
-      before,
-      after: next,
-    }),
-  );
+  return fieldDiff(fields, published, after, componentLookupOf(model?.components ?? new Map()));
 };
 
 /**
@@ -455,7 +466,7 @@ const titleOfItem = (
 };
 
 /** What the plan says of an (entry, locale) the caller may not read in full: nothing that depends on this instance. */
-const restrictedPlan = (item: ItemContext, entry: PromotionEntryLocale): EntryPlanItem => ({
+const restrictedPlan = (item: ItemContext, entry: PromotionEntryLocale): Omit<EntryPlanItem, 'fields'> => ({
   entryId: item.record.id,
   upstreamEntryId: item.record.id,
   modelId: item.record.modelId,
@@ -470,16 +481,15 @@ const restrictedPlan = (item: ItemContext, entry: PromotionEntryLocale): EntryPl
   targetPin: null,
   overwrite: false,
   draftKept: false,
-  fields: [],
 });
 
 /** Plans one (entry, locale) of the bundle. */
 const planLocale = async (
   item: ItemContext,
   entry: PromotionEntryLocale,
-): Promise<{ plan: EntryPlanItem; write?: EntryWrite }> => {
+): Promise<PlannedItem & { write?: EntryWrite }> => {
   if (!item.fullyReadable) {
-    return { plan: restrictedPlan(item, entry) };
+    return { plan: restrictedPlan(item, entry), diffs: [] };
   }
   const { context, input, record } = item;
   const locale = localeHere(
@@ -517,13 +527,13 @@ const planLocale = async (
     (nothingToDo
       ? undefined
       : (entryVerdict(item) ?? localeMissing ?? guard ?? (await dataVerdict(item, entry, locale))));
-  // Another workspace's entry shows nothing (ADR 0011); otherwise the puller's read grant on this entry here
+  // Another workspace's entry shows nothing; otherwise the puller's read grant on this entry here
   // (row condition included; an entry not here yet passes none) decides the fields and the title shown.
   const hidden = verdict?.reason === 'otherWorkspace';
   const fields = hidden
     ? []
     : await item.readableFieldsOf(item.model ?? item.activeModel, record.modelId, item.target ?? null);
-  const plan: EntryPlanItem = {
+  const plan: Omit<EntryPlanItem, 'fields'> = {
     entryId: item.entryId,
     upstreamEntryId: record.id,
     modelId: record.modelId,
@@ -538,13 +548,14 @@ const planLocale = async (
     targetPin,
     overwrite,
     draftKept: draftKeptOf(item, locale),
-    fields: diffOf(item, fields, published, entry.data),
   };
+  const diffs = diffOf(item, fields, published, entry.data);
   if (verdict || nothingToDo) {
-    return { plan };
+    return { plan, diffs };
   }
   return {
     plan,
+    diffs,
     write: {
       entryId: item.entryId,
       modelId: record.modelId,
@@ -562,7 +573,7 @@ const planLocale = async (
 };
 
 /**
- * One item per (entry, locale) here (security review N2): the bundle's parser refuses repeated records, and
+ * One item per (entry, locale) here: the bundle's parser refuses repeated records, and
  * this catches the records that only meet here (a single type's entry matched by model; the locales of a
  * non-localized model's entry, which all land on its one locale). Checked before any item is planned.
  */
@@ -599,7 +610,7 @@ export const planEntries = async (
   input: EntriesInput,
 ): Promise<{ items: EntryPlanItem[]; writes: EntryWrite[] }> => {
   const targets = await loadTargets(context, input.entries, input.promotionKey);
-  const items: EntryPlanItem[] = [];
+  const planned: PlannedItem[] = [];
   const writes: EntryWrite[] = [];
   const readableFieldsOf = createReadableFieldsOf(context);
   const fullReadOf = createFullReadOf(context);
@@ -631,12 +642,12 @@ export const planEntries = async (
       claimed,
     };
     for (const entry of record.locales) {
-      const planned = await planLocale(item, entry);
-      items.push(planned.plan);
-      if (planned.write) {
-        writes.push(planned.write);
+      const { write, ...plannedLocale } = await planLocale(item, entry);
+      planned.push(plannedLocale);
+      if (write) {
+        writes.push(write);
       }
     }
   }
-  return { items, writes };
+  return { items: await summarizePlanFields(context, input, planned), writes };
 };

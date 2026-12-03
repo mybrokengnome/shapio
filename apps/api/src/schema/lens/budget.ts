@@ -3,7 +3,7 @@ import type { Principal } from '../../permissions/types.js';
 import { createLru } from './lru.js';
 
 /**
- * How many lens builds a caller may cause (plan schema-lenses, review hardening). Building a lens view on a
+ * How many lens builds a caller may cause (review hardening). Building a lens view on a
  * cache miss reads a workspace's definitions at a version and builds its schema view; a client cycling
  * through versions could make every request do that. A caller draws cache-miss builds (hits are free) from
  * its own small token bucket. App users get a smaller one (open sign-up mints app users cheaply) and also
@@ -22,7 +22,7 @@ export const LENS_BUILDS_PER_MINUTE = 30;
 /** Each app user's own budget. */
 export const LENS_APP_USER_BUILDS_PER_MINUTE = 10;
 /** Buckets tracked at once; past it the least recently used is forgotten (and starts full again). */
-export const LENS_BUDGET_TRACKED_CALLERS = 10_000;
+const LENS_BUDGET_TRACKED_CALLERS = 10_000;
 
 /**
  * The buckets one request draws from, joined by `|` (every one must have a build left): `token:<id>`,

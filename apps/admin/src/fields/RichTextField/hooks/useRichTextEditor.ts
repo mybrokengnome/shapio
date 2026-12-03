@@ -11,7 +11,7 @@ import {
 } from '../richTextDocument';
 
 /** Mod+Shift+K: ⌘K is the command palette everywhere, so the link shortcut takes Shift. */
-export const isLinkShortcut = (event: KeyboardEvent) =>
+const isLinkShortcut = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k';
 
 type RichTextEditorOptions = {
@@ -92,6 +92,7 @@ export const useRichTextEditor = ({
       editor.commands.setContent(prepareRichText(value).doc, { emitUpdate: false });
     }
   }, [value, editor]);
-  useEffect(() => editor.setEditable(editable), [editor, editable]);
+  // No update event: a change of editable state is not an edit, so it must not reach `onChange`.
+  useEffect(() => editor.setEditable(editable, false), [editor, editable]);
   return { editor, initial, editable };
 };

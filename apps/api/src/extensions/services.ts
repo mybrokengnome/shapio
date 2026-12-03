@@ -27,10 +27,10 @@ import type {
 import { toServiceModel } from './serviceModels.js';
 
 /**
- * The services extensions get (ADR 0009): a small, safe subset of Shapio (content reads, media reference
+ * The services extensions get: a small, safe subset of Shapio (content reads, media reference
  * lookups, the project's own jobs, a logger) plus the project's custom services, constructed once.
  */
-export type ServiceEnvironment = {
+type ServiceEnvironment = {
   db: Database;
   registry: SchemaRegistry;
   permissions: PermissionEvaluator;
@@ -60,7 +60,7 @@ const contentContext = async (
   site: SiteRef,
   principal: Principal | undefined,
 ): Promise<ContentServiceContext> =>
-  // Content is per site (sites plan §H, ADR 0009 note): these services read their own site's view.
+  // Content is per site: these services read their own site's view.
   buildContentContext({
     db: environment.db,
     network: await environment.registry.getSnapshot(),

@@ -16,7 +16,7 @@ export type PlaceKinds = {
   kindOf: (modelKey: string) => ResolvedModelDefinition;
 };
 
-/** The place's family (plan polymorphic-types D13): its list holds every kind's entries. */
+/** The place's family: its list holds every kind's entries. */
 export const usePlaceKinds = (schema: ContentSchema, model: ResolvedModelDefinition): PlaceKinds => {
   const { data: me } = useMe();
   const kinds = useMemo(() => familyKindsOf(schema.models, schema.index, model.id), [schema, model.id]);

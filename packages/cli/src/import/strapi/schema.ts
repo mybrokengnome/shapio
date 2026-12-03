@@ -26,7 +26,7 @@ export type DefinitionPlan = {
   titleAttribute?: string;
 };
 
-export type SchemaPlan = { plans: Map<string, DefinitionPlan>; notes: string[] };
+type SchemaPlan = { plans: Map<string, DefinitionPlan>; notes: string[] };
 
 /** Every entry has these in Strapi; Shapio has its own. */
 const SYSTEM_ATTRIBUTES = new Set([

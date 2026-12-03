@@ -28,7 +28,7 @@ const withoutIds = (value: unknown): unknown =>
         )
       : value;
 
-/** The eighth review's findings (plan item-ids), each at the HTTP level. */
+/** The eighth review's findings, each at the HTTP level. */
 describe('item writes: eighth review', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

@@ -28,7 +28,7 @@ export const SECRET_LABELS = {
   token: 'publishing.deployments.secretLabels.token',
 } as const satisfies Record<SecretName, string>;
 
-export const SECRET_HINTS = {
+const SECRET_HINTS = {
   signingSecret: 'publishing.deployments.secretHints.signingSecret',
   deployHookUrl: 'publishing.deployments.secretHints.deployHookUrl',
   apiToken: 'publishing.deployments.secretHints.apiToken',

@@ -34,8 +34,8 @@ const content = (items: unknown): unknown =>
       : items;
 
 /**
- * A caller that cannot read a field inside a component never wipes it, and never moves it to another item
- * (plan item-ids): items it sends continue the stored items by the IDs it sends back, else by what it sees of
+ * A caller that cannot read a field inside a component never wipes it, and never moves it to another item:
+ * items it sends continue the stored items by the IDs it sends back, else by what it sees of
  * them when that is certain; when it is not, and the items can hold values the caller cannot see, the write is
  * refused (`AMBIGUOUS_ITEMS`). The same with and without a schema version.
  */
@@ -242,7 +242,7 @@ describe('component items written by a caller that cannot see all of them', () =
   const AMBIGUOUS = 'AMBIGUOUS_ITEMS';
   type Sent = { label: string; from?: number };
   /**
-   * The never-guess table (plan item-ids, section 4): `start` stored, `sent` written by a reader who sees the
+   * The never-guess table (section 4): `start` stored, `sent` written by a reader who sees the
    * draft (it is the published version) but not `note` (private). Without IDs the outcome is `withoutIds`
    * (`AMBIGUOUS_ITEMS` when not certain); with the IDs it read (`from`: the stored item it continues), always
    * `withIds`.
@@ -299,7 +299,7 @@ describe('component items written by a caller that cannot see all of them', () =
         { label: 'A2', from: 0 },
         { label: 'B', from: 1 },
       ],
-      // Without IDs an edit is never matched (plan item-ids, never guess).
+      // Without IDs an edit is never matched (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [
         { label: 'A2', note: 'nA' },
@@ -313,7 +313,7 @@ describe('component items written by a caller that cannot see all of them', () =
         { label: 'q', from: 0 },
         { label: 'q', from: 1 },
       ],
-      // Without IDs an edit is never matched (plan item-ids, never guess).
+      // Without IDs an edit is never matched (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [
         { label: 'q', note: 'h0' },
@@ -328,7 +328,7 @@ describe('component items written by a caller that cannot see all of them', () =
         { label: 'A', from: 0 },
       ],
       // Least edits: B deleted and B2 new (an edited item is never taken for a moved one), so B2 carries nothing.
-      // Without IDs an edit is never matched (plan item-ids, never guess).
+      // Without IDs an edit is never matched (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [
         { label: 'B2', note: 'nB' },
@@ -339,7 +339,7 @@ describe('component items written by a caller that cannot see all of them', () =
       name: 'P: replace the only item with a new one (an edit in place without IDs)',
       start: [{ label: 'p', note: 'h' }],
       sent: [{ label: 'new item' }],
-      // Without IDs an edit is never matched (plan item-ids, never guess).
+      // Without IDs an edit is never matched (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [{ label: 'new item', note: null }],
     },
@@ -403,7 +403,7 @@ describe('component items written by a caller that cannot see all of them', () =
         { label: 'A2', from: 0 },
         { label: 'B', from: 1 },
       ],
-      // The edited item could be either stored one: refused (plan item-ids, never guess).
+      // The edited item could be either stored one: refused (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [
         { label: 'A2', note: 'nA' },
@@ -417,7 +417,7 @@ describe('component items written by a caller that cannot see all of them', () =
         { label: 'q', note: 'n2' },
       ],
       sent: [{ label: 'q', from: 1 }, { label: 'x' }],
-      // Without IDs an edit is never matched (plan item-ids, never guess).
+      // Without IDs an edit is never matched (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [
         { label: 'q', note: 'n2' },
@@ -453,7 +453,7 @@ describe('component items written by a caller that cannot see all of them', () =
         { label: 'q', note: 'C-private' },
       ],
       sent: [{ label: 'e' }, { label: 'r' }, { label: 'p', from: 0 }],
-      // Without IDs an edit is never matched (plan item-ids, never guess).
+      // Without IDs an edit is never matched (never guess).
       withoutIds: AMBIGUOUS,
       withIds: [
         { label: 'e', note: null },

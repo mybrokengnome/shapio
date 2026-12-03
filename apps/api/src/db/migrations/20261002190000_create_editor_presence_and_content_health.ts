@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Editor experience (plan editor-experience §9):
+ * Editor experience:
  *
  * - `editor_presence`: who has an entry open, one row per browser tab, refreshed by a heartbeat and read
  *   with a TTL. UNLOGGED: it is advisory and rebuilt within one heartbeat, so it skips the WAL and is

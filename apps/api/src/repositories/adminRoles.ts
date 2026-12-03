@@ -5,9 +5,9 @@ import type { AdminRolePermissions, AdminRoles, DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type AdminRoleRow = Selectable<AdminRoles>;
-export type NewAdminRole = Insertable<AdminRoles>;
+type NewAdminRole = Insertable<AdminRoles>;
 export type AdminRolePermissionRow = Selectable<AdminRolePermissions>;
-export type NewAdminRolePermission = Insertable<AdminRolePermissions>;
+type NewAdminRolePermission = Insertable<AdminRolePermissions>;
 
 const PERMISSION_COLUMNS = ['role_id', 'action', 'model_id', 'condition', 'field_ids'] as const;
 

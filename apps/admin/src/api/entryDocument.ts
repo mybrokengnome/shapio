@@ -9,7 +9,7 @@ import { queryKeys } from './queryKeys';
 const silent = { silent: true } as const;
 
 /** Heartbeat interval while the document is visible (the server forgets a tab after 45s without one). */
-export const PRESENCE_HEARTBEAT_MS = 15_000;
+const PRESENCE_HEARTBEAT_MS = 15_000;
 
 /**
  * What publishing would run into, for the pre-flight sheet: read fresh every time it opens (the caller

@@ -14,12 +14,12 @@ import type { SchemaSnapshot } from '../../snapshot.js';
 import type { GraphqlContext } from './context.js';
 
 /**
- * `_changes` and `_snapshot` (plan developer-face §5): the snapshot diff API in GraphQL, through the same
+ * `_changes` and `_snapshot`: the snapshot diff API in GraphQL, through the same
  * service as REST `/api/snapshots`. Their names and the `SnapshotChange*`/`SnapshotInfo` types are reserved
  * in `@shapio/schema` naming.ts, so no model can take them.
  */
-export const CHANGES_QUERY = '_changes';
-export const SNAPSHOT_QUERY = '_snapshot';
+const CHANGES_QUERY = '_changes';
+const SNAPSHOT_QUERY = '_snapshot';
 
 const nonNull = <T extends GraphQLNullableType>(type: T) => new GraphQLNonNull(type);
 

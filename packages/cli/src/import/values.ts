@@ -54,7 +54,7 @@ export type BuildContext = {
   warnings: ConversionWarning[];
 };
 
-export type FieldSelection = {
+type FieldSelection = {
   /** Top-level field keys to leave out (deferred references). */
   omit?: ReadonlySet<string>;
   /** Only these top-level field keys (writing deferred references). */

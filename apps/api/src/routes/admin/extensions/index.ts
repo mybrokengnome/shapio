@@ -5,8 +5,7 @@ import { declareSiteScope } from '../../../plugins/siteResolution.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/extensions: what the project installed for the admin (custom field editors, ADR 0009; color
- * themes, docs/plans/themes.md).
+ * /api/admin/extensions: what the project installed for the admin (custom field editors and color themes).
  */
 export const adminExtensionsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   declareSiteScope(app, 'network');

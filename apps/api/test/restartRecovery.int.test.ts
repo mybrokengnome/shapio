@@ -22,7 +22,7 @@ type RevisionList = { items: Array<{ id: string } & Record<string, unknown>> };
 const SCHEDULE_DELAY_MS = 60 * 60_000;
 
 /**
- * Brief §10 "Restart/recovery preserves schemas, revisions, content, and queued jobs": a real server process
+ * Restart and recovery preserve schemas, revisions, content, and queued jobs: a real server process
  * builds up state, is stopped with SIGTERM, and a new process on the same database serves all of it and runs
  * the job that was queued for the future.
  */

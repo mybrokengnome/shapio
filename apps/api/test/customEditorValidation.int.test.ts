@@ -32,7 +32,7 @@ const INVALID_VALUES: ReadonlyArray<{ value: unknown; why: string }> = [
 const withoutPath = ({ path: _path, ...issue }: Issue) => issue;
 
 /**
- * Brief §10 "Custom editor uses the same server validation": validation belongs to the field, never to the
+ * A custom editor uses the same server validation: validation belongs to the field, never to the
  * editor. The same invalid value is refused with the identical error whether the field is edited with a
  * built-in editor, the installed custom editor (examples/custom-editor's `acme.starRating`, offering 8 stars
  * on a field whose maximum is 5) or the default one, and switching a field's editor live changes nothing.

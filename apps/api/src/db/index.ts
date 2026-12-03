@@ -124,7 +124,7 @@ export const createDb = ({
     // What the pool would use itself; Kysely opens it to cancel a query.
     controlClient: pg.Client,
   });
-  // A query that finds `filter_data` gone makes the process look at the catalog at once (ADR 0001, "Filter data").
+  // A query that finds `filter_data` gone makes the process look at the catalog at once.
   const log = (event: LogEvent) => {
     if (event.level === 'error') {
       noticeQueryError(event.error);

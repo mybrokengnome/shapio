@@ -36,7 +36,7 @@ export const createS3Client = (config: S3StorageConfig): S3Client =>
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
 
-export type S3AdapterOptions = {
+type S3AdapterOptions = {
   config: S3StorageConfig;
   publicBaseUrl: string | undefined;
   /** Injected in tests; created from `config` otherwise. */

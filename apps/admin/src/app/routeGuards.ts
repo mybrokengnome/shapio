@@ -25,7 +25,7 @@ const isSetupRequired = async (queryClient: QueryClient) => {
 };
 
 /**
- * The page's site, once `me` says which site the API answered for (sites plan §H):
+ * The page's site, once `me` says which site the API answered for:
  * - a URL without a site lands on a site the admin works on (the remembered or primary one, else their
  *   first site: a full navigation, so nothing cached for the other site survives);
  * - a site the admin works on is remembered for the next visit without a site;

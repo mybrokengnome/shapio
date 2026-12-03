@@ -28,7 +28,7 @@ export type DraftPlan = {
 };
 
 /** A draft's proposed definition as stored (normalized when it was saved). */
-export const storedDraftDefinition = (draft: SchemaDraftRow): SchemaDefinition | null =>
+const storedDraftDefinition = (draft: SchemaDraftRow): SchemaDefinition | null =>
   draft.definition === null ? null : readStoredDefinition(draft.definition);
 
 /**
@@ -44,7 +44,7 @@ export const draftScopeOf = (
 };
 
 /** The active definitions with these drafts applied (deletions removed, proposals swapped in or added). */
-export const proposedDefinitions = (
+const proposedDefinitions = (
   context: SchemaServiceContext,
   active: readonly ScopedDefinition[],
   drafts: readonly SchemaDraftRow[],
@@ -133,7 +133,7 @@ export const planDraft = async (
     existingIds: new Set(network.map((entry) => entry.definition.id)),
     siteKeys,
   });
-  // Relation values this draft would strand, given the set's other drafts (plan interfaces, decision 9);
+  // Relation values this draft would strand, given the set's other drafts;
   // shipping refuses them again under the lock.
   const stranded =
     plan.issues.length > 0

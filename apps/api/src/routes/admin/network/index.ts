@@ -4,7 +4,7 @@ import { declareSiteScope } from '../../../plugins/siteResolution.js';
 import { getNetworkApprovalSchema, updateNetworkApprovalSchema } from './schemas.js';
 
 /**
- * /api/admin/network: instance-wide settings every site inherits (plan approval-workflows). The default
+ * /api/admin/network: instance-wide settings every site inherits. The default
  * approval workflow is managed by whoever manages sites (`sites.manage`, a network action).
  */
 export const adminNetworkRoutes: FastifyPluginAsyncTypebox = async (app) => {

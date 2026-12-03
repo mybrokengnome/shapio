@@ -33,7 +33,7 @@ const UPDATE_PAGE = `mutation ($id: ID!, $v: Int, $data: PageInput) {
 }`;
 
 /**
- * Component item IDs in GraphQL (plan item-ids): every component item (a single instance, an item of a
+ * Component item IDs in GraphQL: every component item (a single instance, an item of a
  * repeatable component, a zone item, and items nested in them) reads `id: ID!`, the same in today's schema and
  * through an older schema version, and a mutation sending the IDs back after a reorder keeps each item,
  * including the values the caller cannot see.

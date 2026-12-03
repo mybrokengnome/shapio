@@ -1,7 +1,7 @@
 import type { ChangeSummary, ClassifiedChange } from '@shapio/schema';
 
 /**
- * How the plan preview groups changes (brief §5): applied instantly with no API impact, live and additive,
+ * How the plan preview groups changes: applied instantly with no API impact, live and additive,
  * gated on prerequisite jobs, or breaking/destructive and needing explicit acknowledgement.
  */
 export const PLAN_BUCKETS = ['breaking', 'prerequisites', 'live', 'metadata'] as const;

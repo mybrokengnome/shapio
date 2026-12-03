@@ -1,6 +1,6 @@
 /**
  * Translation keys whose "site" means an actual website, not the Shapio concept (which the admin calls a
- * workspace; plan workspace-rename). `workspaceWording.test.ts` allows "site" in these values and nowhere else.
+ * workspace). `workspaceWording.test.ts` allows "site" in these values and nowhere else.
  */
 export const WEBSITE_STRING_KEYS: readonly string[] = [
   // SEO settings: the website's name, title template and X (Twitter) account (og:site_name, twitter:site).

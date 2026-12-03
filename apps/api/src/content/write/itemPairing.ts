@@ -1,6 +1,7 @@
 import type { ComponentDefinition, FieldDefinition } from '@shapio/schema';
 import { ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { pointer, type ContentIssue } from '../validator/issues.js';
 import { componentOfItem, storedItemId, type CallerView, type ViewScope } from './callerView.js';
 import {
@@ -22,10 +23,7 @@ import {
  * Writes through a schema version pair in the client's shape (`content/lens/write.ts`), asking the same view,
  * and hand their pairing to the carry-over the same way.
  */
-export type ItemPairingResult = { pairings: FieldPairings; issues: ContentIssue[] };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type ItemPairingResult = { pairings: FieldPairings; issues: ContentIssue[] };
 
 /** The ID a sent instance names: a string, null (sent as new), or undefined (none sent). */
 const sentIdOf = (item: unknown): string | null | undefined =>

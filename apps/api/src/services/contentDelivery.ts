@@ -28,7 +28,7 @@ import { familyMembersFor, parseQueryFor } from './contentReads.js';
 import { assertMayReadDrafts } from './draftAccess.js';
 
 /**
- * The delivery API (build plan §4.E6): published heads (drafts only for callers allowed them, plan
+ * The delivery API: published heads (drafts only for callers allowed them, plan
  * drafts-mode), through the permission evaluator (delivery tokens, app users, anonymous callers). Each
  * response reads one consistent moment (one statement, or a REPEATABLE READ transaction when it needs more:
  * `contentDeliveryReads.ts`; a live read's relation visibility is the exception, checked against the live
@@ -44,14 +44,14 @@ export type DeliveryMeta = {
   publicationState?: 'draft';
 } & SchemaVersionMeta;
 
-/** One member of an interface list, for `meta.members` (plan interfaces). */
+/** One member of an interface list, for `meta.members`. */
 export type MemberMeta = { apiKey: string; label: string; routeKey: string };
 
 export type DeliveryList = {
   data: Array<Record<string, unknown>>;
   /**
-   * `kinds`: a model with kinds lists its family; the kinds the caller may read (plan polymorphic-types).
-   * `members`: an interface lists its members; the members the caller may read (plan interfaces).
+   * `kinds`: a model with kinds lists its family; the kinds the caller may read.
+   * `members`: an interface lists its members; the members the caller may read.
    */
   meta: DeliveryMeta & { pagination: Pagination; kinds?: KindMeta[]; members?: MemberMeta[] };
 };
@@ -59,11 +59,11 @@ export type DeliveryItem = { data: Record<string, unknown>; meta: DeliveryMeta }
 
 /**
  * Read variants GraphQL exposes as arguments:
- * - `fallback: false` serves the requested locale only, never a fallback locale (ADR 0004).
+ * - `fallback: false` serves the requested locale only, never a fallback locale.
  * - `drafts: true` reads draft heads in the delivery shape (GraphQL `publicationState: DRAFT`; REST and
  *   `@shapio/local` ask with `?publicationState=draft`). This service checks the caller may (draftAccess.ts).
  */
-export type DeliveryReadOptions = {
+type DeliveryReadOptions = {
   fallback?: boolean;
   drafts?: boolean;
   /**
@@ -91,19 +91,19 @@ const readRefused = (context: ContentServiceContext, modelKey: string) =>
 
 /**
  * What a route reads and the caller's read policies (401/403 when it may not read it). A model's route covers
- * every member of its family the caller may read (plan polymorphic-types). An interface's route covers the
+ * every member of its family the caller may read. An interface's route covers the
  * members the caller may read, and is refused only when it may read none; no policy is evaluated on the
- * interface itself (plan interfaces, D6).
+ * interface itself.
  */
 const readableRoute = async (context: ContentServiceContext, modelKey: string): Promise<ReadableRoute> => {
   const route = resolveContentRoute(context.snapshot, modelKey);
   if (route.kind === 'interface') {
     const policyFor = (modelId: string) =>
       context.permissions.evaluate(context.actor, { action: 'read', modelId });
-    // Through a lens, the members the client's version knows as members (plan schema-lenses).
+    // Through a lens, the members the client's version knows as members.
     const members = await readableMembers(context.snapshot, lensMemberIds(context, route), policyFor);
     // No type implements the interface yet: an empty list for anyone who may read some type of the site;
-    // with members, a caller who may read none of them is refused (plan interfaces, D6).
+    // with members, a caller who may read none of them is refused.
     const [first] = route.memberIds.length === 0 ? await someReadableModel(context, policyFor) : members;
     if (!first) {
       throw readRefused(context, modelKey);
@@ -137,14 +137,6 @@ const lensMemberIds = (
   }
   const known = new Set(lens.view.implementedBy(route.definition.id));
   return route.memberIds.filter((id) => known.has(id));
-};
-
-/** Whether the caller may read a route (401/403 when it may not), with nothing else: a read's authorization. */
-export const authorizeDeliveryRead = async (
-  context: ContentServiceContext,
-  modelKey: string,
-): Promise<void> => {
-  await readableRoute(context, modelKey);
 };
 
 /** Whether the caller may perform any of `actions` on some content type of the workspace today. */
@@ -314,7 +306,7 @@ const snapshotCheck =
   };
 
 /**
- * Counts a successful REST read for field usage (plan developer-face §5): once per request, after the
+ * Counts a successful REST read for field usage: once per request, after the
  * projection, by principal. Admin users and draft reads are never counted. A family read counts each kind's
  * fields under that kind, for the kinds the response carried (`shown`, by API ID); a read of one model
  * counts under it as always.
@@ -334,7 +326,7 @@ const recordUsage = async (
   // and would crowd tokens out of the review's list of older versions.
   const schemaVersion = context.actor.kind === 'token' ? context.lens?.requested : undefined;
   options.usage.recordRequest(context.site.id, principalKey, query.snapshot ?? null, schemaVersion);
-  // An interface read counts each member's own fields under that member (plan interfaces).
+  // An interface read counts each member's own fields under that member.
   const members: readonly (ReadMember & { query?: ContentQuery })[] = read.contract?.members ??
     read.members ?? [{ model: read.model, policy: read.policy }];
   const counted =
@@ -359,7 +351,7 @@ const recordUsage = async (
 };
 
 /**
- * What a lensed read counts (plan schema-lenses): today's fields by stable ID, never one the client's version
+ * What a lensed read counts: today's fields by stable ID, never one the client's version
  * reads as null because it is gone. A `fields=` selection counts its fields that still exist; null when the
  * client's version does not know the model.
  */
@@ -452,7 +444,7 @@ const lensVisibilityOf = (context: ContentServiceContext, model: ContentModel, p
 /**
  * The route a read covers, authorized, with the context and query it then runs with: through a schema lens the
  * lens's own checks and the query's translation come only after the caller is authorized, so a caller that may
- * not read gets exactly the answer it gets without a version (plan schema-lenses).
+ * not read gets exactly the answer it gets without a version.
  */
 const authorizedRead = async (
   context: ContentServiceContext,
@@ -494,7 +486,7 @@ export const listDelivery = async (
   const source = sourceOf(query, drafts);
   await authorizeDrafts(context, model, modelKey, drafts);
   const locale = query.locale ?? context.snapshot.defaultLocale;
-  // An interface route is always a list, whichever its members are (plan interfaces).
+  // An interface route is always a list, whichever its members are.
   const singleton = !route.contract && model.definition.kind === 'singleton';
   const read = routeRead(context, route, query, source, options.fallback ?? true);
   const { entries, limit, total, seq } = await readEntryPage(read, {

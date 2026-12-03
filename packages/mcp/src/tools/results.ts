@@ -2,7 +2,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import { ShapioApiError } from '@shapio/client';
 
 /** A tool's answer: the API response as pretty JSON text (what agents read best). */
-export const jsonResult = (value: unknown): CallToolResult => ({
+const jsonResult = (value: unknown): CallToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(value ?? null, null, 2) }],
 });
 
@@ -10,7 +10,7 @@ export const jsonResult = (value: unknown): CallToolResult => ({
  * A refusal or failure the agent should see and act on (a stale version, a missing permission, validation
  * issues), with Shapio's error code and details. Never thrown: the MCP client gets `isError`.
  */
-export const errorResult = (error: unknown): CallToolResult => {
+const errorResult = (error: unknown): CallToolResult => {
   const body =
     error instanceof ShapioApiError
       ? { status: error.status, code: error.code, message: error.message, details: error.details }

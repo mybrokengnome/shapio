@@ -36,7 +36,7 @@ const EditorForm = ({ onSave, unknownRoleIds = [] }: EditorFormProps) => {
 
 const stage = (number: number) => screen.getByRole('group', { name: `Stage ${number}` });
 
-describe('WorkflowEditor (plan approval-workflows)', () => {
+describe('WorkflowEditor', () => {
   it('lists a deleted role as checked and refuses to save until it is unchecked', async () => {
     const onSave = vi.fn();
     render(<EditorForm onSave={onSave} unknownRoleIds={['gone']} />);

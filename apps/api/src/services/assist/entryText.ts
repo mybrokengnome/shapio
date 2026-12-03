@@ -8,6 +8,7 @@ import { ASSIST_SUGGEST_SOURCE_CHARS, ASSIST_SUGGEST_VALUE_CHARS } from '../../c
 import { hidesPrivateComponentFields, maskAllows } from '../../content/compiler/policy.js';
 import type { ContentModel } from '../../content/model.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { FieldMask } from '../../permissions/types.js';
 
 /** A rich-text value as plain text ('' for anything else). */
@@ -17,12 +18,9 @@ export const plainTextOf = (value: unknown): string =>
     : '';
 
 /** Leaves the field (by stable ID) out, with its component field when it is a component's field. */
-export type SourceExclusion = { fieldId: string; componentFieldId?: string };
+type SourceExclusion = { fieldId: string; componentFieldId?: string };
 
 type Part = { kind: 'title' | 'property' | 'body'; label: string; text: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A string, text or enum value as text: enum values by their labels. */
 const textOf = (field: FieldDefinition, value: unknown): string => {
@@ -68,7 +66,7 @@ const componentParts = (
 };
 
 /**
- * The text a suggestion is made from (plan write-and-fill §2): the entry's title, its string, text and enum
+ * The text a suggestion is made from: the entry's title, its string, text and enum
  * values (top level and in single components), then its rich text, as far as `mask` lets the caller read
  * them and within ASSIST_SUGGEST_SOURCE_CHARS (each property within ASSIST_SUGGEST_VALUE_CHARS). Repeatable
  * components, dynamic zones and other types are not read. '' when nothing readable holds text.

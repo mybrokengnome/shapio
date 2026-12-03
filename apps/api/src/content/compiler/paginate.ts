@@ -1,6 +1,6 @@
 import { QUERY_LIMITS } from './types.js';
 
-/** Offset pagination with a hard page-size cap (brief §4: "enforce pagination"). */
+/** Offset pagination with a hard page-size cap. */
 export type Pagination = { page: number; pageSize: number; total: number; pageCount: number };
 
 export const toLimitOffset = (page: number, pageSize: number) => {

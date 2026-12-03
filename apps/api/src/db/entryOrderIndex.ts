@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import type { Database } from './index.js';
 
 /**
- * `entry_heads_entry_order_idx` (ADR 0001, "Delivery perf 2"): the default newest-first list order on the
+ * `entry_heads_entry_order_idx`: the default newest-first list order on the
  * heads. The `20261005120000_entry_heads_entry_created_at` migration builds it on an empty table, else the
  * `schema.entryOrderIndex` job builds it here, `CONCURRENTLY` (PostgreSQL only: SQLite and MySQL build it in
  * their migrations).

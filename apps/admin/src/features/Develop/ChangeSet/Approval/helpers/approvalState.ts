@@ -1,13 +1,13 @@
 import type { ApprovalIneligibleReason, ChangeSet, ChangeSetApproval } from '@shapio/client';
 
-/** Set statuses each approval step accepts (the server's rule, plan approval-workflows). */
+/** Set statuses each approval step accepts (the server's rule). */
 const OPEN: ReadonlySet<string> = new Set(['open', 'failed']);
 const CLEARABLE: ReadonlySet<string> = new Set(['open', 'failed', 'shipped']);
 
 /** Reasons that still let the caller send the set back (they may sign at this stage, just not approve now). */
 const MAY_REQUEST_CHANGES: ReadonlySet<ApprovalIneligibleReason> = new Set(['signed', 'outdated']);
 
-export type ApprovalPermissions = { canManageChanges: boolean; canApproveChanges: boolean };
+type ApprovalPermissions = { canManageChanges: boolean; canApproveChanges: boolean };
 
 /**
  * What the approval offers this admin on this set. `hasWorkflow`: the site has an effective workflow, so sets
@@ -38,7 +38,7 @@ export const approvalStateOf = (
 export type ApprovalState = ReturnType<typeof approvalStateOf>;
 
 /** A translation key with its values: why Approve is off, in the words the change set page shows. */
-export type IneligibleMessage =
+type IneligibleMessage =
   | { key: 'changes.approval.ineligible.role'; values: { roles: string[] } }
   | {
       key:

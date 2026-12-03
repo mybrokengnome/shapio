@@ -62,7 +62,6 @@ export const SessionStartedSchema = Type.Object({ user: AdminUserSchema, csrfTok
 export const ContentActionSchema = Type.Enum(CONTENT_ACTIONS);
 export const GlobalActionSchema = Type.Enum(GLOBAL_ACTIONS);
 export const NetworkActionSchema = Type.Enum(NETWORK_ACTIONS);
-export const SiteActionSchema = Type.Enum(SITE_ACTIONS);
 /** What `me.sitePermissions` lists: site actions, and network actions a role on the site grants there. */
 export const SitePermissionSchema = Type.Enum([...SITE_ACTIONS, ...SITE_GRANTABLE_ACTION_LIST]);
 

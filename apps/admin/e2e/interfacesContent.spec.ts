@@ -5,7 +5,7 @@ import { ADMIN_URL } from './support/constants';
 import { ADMIN_API, signInAsOwner } from './support/session';
 
 /**
- * Interfaces on the content side (plan interfaces D11, part 2 of the interfaces e2e): a relation to the
+ * Interfaces on the content side (part 2 of the interfaces e2e): a relation to the
  * interface Featurable links a blog post, a guide, and the About singleton; the picker searches across the
  * member types through the content-targets endpoint, filters by type, names each result's and each linked
  * entry's type, and creates a member inline. Fixtures go through the admin API, never the UI under test.

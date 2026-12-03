@@ -6,7 +6,7 @@ import type { SiteRef } from './actorContext.js';
 import type { ContentServiceContext } from './contentAccess.js';
 
 /** What every caller of the content services has: an HTTP request, an extension service, an in-process read. */
-export type ContentContextInput = {
+type ContentContextInput = {
   db: Database;
   /** The full schema the caller is pinned to; the context sees the site's view of it. */
   network: NetworkSchema;
@@ -23,7 +23,7 @@ export type ContentContextInput = {
 
 /**
  * The content service context for one call, the same however the call arrived: the site's view of the pinned
- * schema (plan site-schema: shared definitions and the site's own), scoped to the site.
+ * schema (shared definitions and the site's own), scoped to the site.
  */
 export const buildContentContext = ({
   network,

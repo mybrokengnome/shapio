@@ -8,5 +8,3 @@ export const incomingSearchSchema = z.object({
   cursor: z.string().max(500).optional().catch(undefined),
   set: z.guid().optional().catch(undefined),
 });
-
-export type IncomingSearch = z.infer<typeof incomingSearchSchema>;

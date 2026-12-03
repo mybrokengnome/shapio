@@ -20,14 +20,14 @@ import { isDefinitionOverwrite, type PromotionDefinitionRecord, type PromotionOv
 import { promotionPin } from './hash.js';
 
 /**
- * The definitions part of a pull's plan (plan promotion §7): each bundle definition decided against this
+ * The definitions part of a pull's plan: each bundle definition decided against this
  * instance with `decideSync` and a hash-only base (versions are per instance), then the ones to write planned
  * together with the change set planner, as the drafts the arrived set will hold. A definition of another
  * workspace, or of the other scope (shared here, the workspace's own upstream, or the reverse), is a conflict.
  * A dependency (a definition the set's entries need that the set did not change) is not decided three-way:
  * see `decideDependency`.
  */
-export type DefinitionConflictReason =
+type DefinitionConflictReason =
   | SyncConflictReason
   | 'otherWorkspace'
   | 'otherScope'
@@ -75,7 +75,7 @@ export type DraftWrite = {
   shared: boolean;
 };
 
-export type DefinitionsPlan = {
+type DefinitionsPlan = {
   items: DefinitionPlanItem[];
   drafts: DraftWrite[];
   /** The view with the drafts applied: what entries are checked against. */
@@ -98,7 +98,7 @@ const NO_DIFF: Pick<
 };
 
 /** What pins a definition's state here: the pin key and the workspace planned for. */
-export type DefinitionPinning = { pinKey: Buffer; siteId: string };
+type DefinitionPinning = { pinKey: Buffer; siteId: string };
 
 const pinOf = (pinning: DefinitionPinning, id: string, active: ActiveDefinition | undefined) =>
   promotionPin(pinning.pinKey, { siteId: pinning.siteId, kind: 'definition', id }, active?.hash ?? null);
@@ -319,7 +319,7 @@ const proposedView = (
     byId.set(draft.definitionId, {
       definition: draft.definition,
       siteId: active ? active.siteId : draft.shared ? null : context.site.id,
-      // A set never changes a home (plan shared-content D1): the family's stays where this instance keeps it.
+      // A set never changes a home: the family's stays where this instance keeps it.
       homeSiteId: active?.homeSiteId ?? null,
       version: (active?.version ?? 0) + 1,
       // Validators are cached by revision ID: a proposal's is its content hash.

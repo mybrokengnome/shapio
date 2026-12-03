@@ -8,7 +8,7 @@ import { collectionQueryName, mutationName, singleQueryName } from './names.js';
 import { modelInSchema, modelReadable, type SchemaVisibility } from './visibility.js';
 
 /**
- * Schema lenses (plan schema-lenses): a definition the client's version cannot be served for (history that
+ * Schema lenses: a definition the client's version cannot be served for (history that
  * does not reach it) is left out of the lens schema rather than shown in a later shape. A document naming one of
  * its root fields fails validation there; this finds such a field, so the request is answered
  * `409 SCHEMA_VERSION_UNAVAILABLE` naming the definition and the oldest version that works, as REST answers.

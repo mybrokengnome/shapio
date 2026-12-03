@@ -13,7 +13,7 @@ import { queryKeys } from '@/api/queryKeys';
 import { expectedVersionOf, type VersionedRow } from '../helpers/expectedVersion';
 
 /** A row an action runs on: the entry and its own kind (a type's list holds its kinds' entries). */
-export type RowTarget = Required<EntryTarget>;
+type RowTarget = Required<EntryTarget>;
 
 /**
  * A list row's quick actions on one entry, in the list's locale. Each returns the request's promise, so an

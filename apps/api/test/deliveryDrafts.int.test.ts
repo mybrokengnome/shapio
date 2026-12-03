@@ -21,7 +21,7 @@ type DeliveryItem = { data: Record<string, unknown>; meta: Meta };
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 /**
- * Drafts mode (plan drafts-mode): a delivery token whose role grants `readDrafts` reads draft heads through
+ * Drafts mode: a delivery token whose role grants `readDrafts` reads draft heads through
  * `?publicationState=draft` and GraphQL `publicationState: DRAFT`; nobody else but admin principals may, and
  * published reads are unchanged.
  */

@@ -12,7 +12,7 @@ declare module 'fastify' {
   }
 }
 
-export const CallbackBodySchema = Type.Object({
+const CallbackBodySchema = Type.Object({
   runId: UuidSchema,
   status: Type.Union([Type.Literal('building'), Type.Literal('deployed'), Type.Literal('failed')]),
   logUrl: Type.Optional(Type.String({ maxLength: 2000 })),

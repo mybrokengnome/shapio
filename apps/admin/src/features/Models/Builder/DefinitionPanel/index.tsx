@@ -60,7 +60,7 @@ export const DefinitionPanel = ({
   const renamed = base !== null && base.apiKey !== draft.apiKey;
   const pluralRenamed =
     base !== null && withPlural(base) && withPlural(draft) && routeKeyOf(base) !== routeKeyOf(draft);
-  // A collection's (or interface's) plural follows the API ID until it has been edited by hand (decision 8).
+  // A collection's (or interface's) plural follows the API ID until it has been edited by hand.
   const setApiKey = (apiKey: string) =>
     update((current) =>
       current.kind === 'collection' || current.kind === 'interface'

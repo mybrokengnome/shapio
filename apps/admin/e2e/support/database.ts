@@ -12,9 +12,9 @@ const queryServerDatabase = <T extends Record<string, unknown>>(statement: strin
 };
 
 /**
- * Makes content reference a media asset, as package E's content saves do through
- * `services/mediaReferences.ts#addReferences`: a model, an entry, and its draft and published references.
- * The content admin (package F) does not exist yet, so the rows are written directly.
+ * Makes content reference a media asset, as content saves do through
+ * `services/mediaReferences.ts#addReferences`: a model, an entry, and its draft and published references,
+ * written directly as rows.
  */
 export const seedMediaReference = async (assetId: string) => {
   const modelId = randomUUID();
@@ -22,7 +22,7 @@ export const seedMediaReference = async (assetId: string) => {
     modelId,
     `mediaE2e${Date.now()}`,
   ]);
-  // The entry belongs to the primary site, where the admin's media library lives (sites plan §H). Its ID is
+  // The entry belongs to the primary site, where the admin's media library lives. Its ID is
   // chosen here: MySQL has no RETURNING.
   const entryId = randomUUID();
   await queryServerDatabase(

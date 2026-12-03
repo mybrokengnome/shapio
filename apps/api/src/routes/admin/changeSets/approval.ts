@@ -3,7 +3,7 @@ import * as handlers from '../../../controllers/changeSetApproval.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/change-sets/:id/approval (plan approval-workflows). Asking for approval and clearing it need
+ * /api/admin/change-sets/:id/approval. Asking for approval and clearing it need
  * `changes.manage`; approving and requesting changes also need `changes.approve`, and the service checks the
  * current stage's roles, self-approval and duplicate sign-offs. Registered inside the change-set routes' site
  * scope.

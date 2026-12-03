@@ -1,11 +1,11 @@
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import { SCHEMA_VERSION_QUERY_PARAMETER } from '../constants/schemaLens.js';
+import { SCHEMA_VERSION_QUERY_PARAMETER, SCHEMA_VERSION_TOKEN_PATTERN } from '../constants/schemaLens.js';
 import { schemaVersionInvalid } from '../schema/errors.js';
 import { AppError } from './appError.js';
 
 /**
- * How a request names the schema version it reads in (plan schema-lenses): `?schemaVersion=` or the
+ * How a request names the schema version it reads in: `?schemaVersion=` or the
  * `Shapio-Schema-Version` header, as `<schemaId>:<version>`. The schema lens plugin and in-process delivery
  * both read it here (this module stays free of the HTTP server, which in-process delivery never loads).
  */
@@ -14,11 +14,11 @@ import { AppError } from './appError.js';
 const SchemaVersionTokenSchema = Type.String({
   minLength: 3,
   maxLength: 80,
-  pattern: '^[0-9A-Za-z-]+:[0-9]{1,10}$',
+  pattern: SCHEMA_VERSION_TOKEN_PATTERN.source,
 });
 
 /** One place a schema version may come from, with its name for error messages. */
-export type SchemaVersionCandidate = { source: string; value: unknown };
+type SchemaVersionCandidate = { source: string; value: unknown };
 
 const schemaVersionMismatch = (first: string, second: string) =>
   new AppError(400, 'SCHEMA_VERSION_MISMATCH', `${first} and ${second} name different schema versions`);

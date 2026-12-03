@@ -17,7 +17,7 @@ const definition = (id: string, kind: SchemaDefinition['kind'], extra: Record<st
 
 const codesOf = (proposed: ScopedDefinition[]) => homeIssues(proposed).map((issue) => issue.code);
 
-/** The home rules (plan shared-content, D1). */
+/** The home rules. */
 describe('homeIssues', () => {
   it('accepts a shared collection or singleton at the root of its family, and anything without a home', () => {
     expect(

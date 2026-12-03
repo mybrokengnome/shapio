@@ -15,8 +15,8 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * The importers end to end (agentic plan §B3, §F "WordPress WXR and a Strapi export import into reviewable
- * change sets"): `shapio import … --plan`, `shapio schema apply` of the planned files, then `--map` against a
+ * The importers end to end (a WordPress WXR and a Strapi export import into reviewable change sets):
+ * `shapio import … --plan`, `shapio schema apply` of the planned files, then `--map` against a
  * listening instance. Media are downloaded from a local stand-in for the WordPress site.
  */
 const WXR_FIXTURE = resolve(API_ROOT, '../../packages/cli/test/fixtures/wxr/blog.xml');

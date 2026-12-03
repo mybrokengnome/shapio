@@ -10,7 +10,7 @@ type PreviewSessionInput = {
   connectionId: string | undefined;
 };
 
-export type PreviewSession =
+type PreviewSession =
   | { status: 'loading' }
   | { status: 'ready'; url: string | null }
   | { status: 'error'; error: unknown; retry: () => void };

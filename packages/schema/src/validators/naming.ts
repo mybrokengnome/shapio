@@ -7,9 +7,9 @@ import {
 } from '../types/definitions.js';
 
 /**
- * The names GraphQL (package J) and other generated contracts derive from API keys. Defined here, with the
+ * The names GraphQL and other generated contracts derive from API keys. Defined here, with the
  * validator, so a name that would collide in GraphQL is rejected when the model is saved, never later.
- * Package J must generate exactly these names.
+ * The GraphQL schema generator must use exactly these names.
  */
 export const toTypeName = (apiKey: string): string => apiKey.charAt(0).toUpperCase() + apiKey.slice(1);
 
@@ -25,12 +25,12 @@ export const MODEL_TYPE_SUFFIXES = [
 ] as const;
 export const COMPONENT_TYPE_SUFFIXES = ['', 'Input'] as const;
 /**
- * Suffixes of the types generated for an interface definition (plan interfaces): the GraphQL interface
+ * Suffixes of the types generated for an interface definition: the GraphQL interface
  * itself, its list's filter, sort, connection and edge. No input, no localizations, no mutations.
  */
 export const INTERFACE_DEFINITION_TYPE_SUFFIXES = ['', 'Filter', 'Connection', 'Edge', 'Sort'] as const;
 /**
- * Suffix of the GraphQL interface a model with children gets (`ProductInterface`, plan polymorphic-types).
+ * Suffix of the GraphQL interface a model with children gets (`ProductInterface`).
  * Claimed only by models that have children, so existing schemas keep validating.
  */
 export const INTERFACE_TYPE_SUFFIX = 'Interface';

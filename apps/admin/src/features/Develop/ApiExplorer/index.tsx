@@ -71,7 +71,7 @@ const Explorer = ({ document }: ExplorerProps) => {
 };
 
 /**
- * The API explorer (plan developer-face §2): delivery endpoints from the live OpenAPI document, a request
+ * The API explorer: delivery endpoints from the live OpenAPI document, a request
  * builder that calls the API as a site would (anonymous or with a pasted token), the live response and the
  * shape; GraphQL as the same request in a query, opened in the GraphQL page's vendored GraphiQL.
  */

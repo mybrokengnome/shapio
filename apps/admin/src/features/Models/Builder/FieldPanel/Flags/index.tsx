@@ -41,7 +41,7 @@ const CONTRACT_HINT_KEYS = {
   sortable: 'models.implements.flagIndexHint',
 } as const;
 
-/** The flags a contract field has (plan interfaces D1): those every member's field must match. */
+/** The flags a contract field has: those every member's field must match. */
 const CONTRACT_FLAGS = ['required', 'public', 'filterable', 'sortable'] as const;
 
 const hintKeyOf = (flag: FlagKey, draft: SchemaDefinition) => {

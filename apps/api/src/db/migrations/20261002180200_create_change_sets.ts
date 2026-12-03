@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Change sets (developer-face plan §5, ADR 0010): schema drafts and entry publications that ship as ONE
+ * Change sets: schema drafts and entry publications that ship as ONE
  * publication snapshot. Replaces releases (a clean rename: rows, permission strings, webhook event patterns,
  * deployment trigger policy and pending jobs move over; nothing keeps the old names).
  *

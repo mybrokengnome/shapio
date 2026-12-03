@@ -60,7 +60,7 @@ const startBuildEndpoint = async () => {
 };
 
 /**
- * Brief §10 "Worker crash/retry does not lose a publish event or create duplicate logical deployments": a
+ * A worker crash or retry does not lose a publish event or create duplicate logical deployments: a
  * real worker process is SIGKILLed while a deployment trigger is in flight; the next worker finishes the same
  * run, and every delivery the build endpoint saw carries that one run's ID (its idempotency key).
  */

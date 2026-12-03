@@ -16,7 +16,7 @@ type GraphqlChanges = { _changes: { nodes: Array<{ id: string; modelKey: string 
 
 /**
  * Pinned reads and the snapshot diff of a reading workspace place each type where its family was at the
- * number's schema version, never where today's family puts it (plan shared-content, D3): a type that joined a
+ * number's schema version, never where today's family puts it: a type that joined a
  * homed family later never lists the home's earlier entries, a type that left one still reads its home rows
  * at the old number, and a kind moved between homed families reads its former home's.
  */

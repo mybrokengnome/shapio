@@ -14,7 +14,7 @@ import { subjectSource, suggestFieldValue, type SuggestedValue } from './suggest
 import { fieldLabelOf, isTargetEmpty, resolveSuggestTarget, type SuggestTarget } from './suggestTarget.js';
 
 /**
- * A proposed value for an empty field of an entry's draft (plan write-and-fill §3). Nothing is written until
+ * A proposed value for an empty field of an entry's draft. Nothing is written until
  * it is accepted (`fillAccept.ts`). `options`/`multiple` describe an enum, `maxLength` a string or text.
  */
 export type FieldProposal = {
@@ -42,7 +42,7 @@ export type FillResult = {
 };
 
 /** What a fill run reads from its job payload. */
-export type FillInput = {
+type FillInput = {
   rule: FillRule;
   modelKey: string | null;
   fieldPath: string | null;
@@ -50,7 +50,7 @@ export type FillInput = {
 };
 
 /** The run's progress: kept in the job checkpoint so an attempt resumes where the last one stopped. */
-export type FillProgress = {
+type FillProgress = {
   context: AssistServiceContext;
   meter: UsageMeter;
   signal: AbortSignal;
@@ -60,7 +60,7 @@ export type FillProgress = {
   save: () => Promise<void>;
 };
 
-export const proposalKey = (entryId: string, locale: string, fieldPath: string) =>
+const proposalKey = (entryId: string, locale: string, fieldPath: string) =>
   `entry:${entryId}:${locale}:${fieldPath}`;
 
 /** The entry locales to work on, newest first, at most 50 (`fillTargets.ts`). */

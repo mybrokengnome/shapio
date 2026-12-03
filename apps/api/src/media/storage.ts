@@ -3,13 +3,13 @@ import type { UrlBuilder } from '../helpers/publicUrl.js';
 import { createLocalAdapter } from './localAdapter.js';
 import type { MediaStorage, StorageAdapter, StorageDriver } from './types.js';
 
-export type MediaStorageDependencies = {
+type MediaStorageDependencies = {
   urls: UrlBuilder;
   /** Required by the API (private URLs); jobs and the CLI never sign URLs. */
   signingSecret?: string;
 };
 
-export class StorageNotConfiguredError extends Error {
+class StorageNotConfiguredError extends Error {
   constructor(driver: StorageDriver) {
     super(
       driver === 's3'

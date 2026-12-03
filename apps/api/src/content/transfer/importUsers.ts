@@ -12,9 +12,9 @@ import type { AppUserRecord } from './format.js';
  * account whose email another account of the workspace already uses, or whose ID another workspace's
  * account holds, is reported and skipped.
  */
-export type UserImportError = { id: string; code: string; message: string };
+type UserImportError = { id: string; code: string; message: string };
 
-export type UserBatchResult = { added: number; unchanged: number; errors: UserImportError[] };
+type UserBatchResult = { added: number; unchanged: number; errors: UserImportError[] };
 
 export const importUserBatch = async (
   db: Database,
@@ -71,7 +71,7 @@ export const importUserBatch = async (
         await transferImportRepository.insertOAuthAccount({ appUserId: user.id, ...account }, trx);
       }
     }
-    // Role assignments changed: tokens re-validate against the database (ADR 0005).
+    // Role assignments changed: tokens re-validate against the database.
     await permissionsVersionRepository.bumpPermissionsVersion(trx);
   });
   result.added = added.length;

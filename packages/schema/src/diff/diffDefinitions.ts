@@ -157,7 +157,7 @@ export const diffDefinitions = (
   if (isModelDefinition(before) && isModelDefinition(after)) {
     changes.push(...diffImplements(definitionId, before, after));
     // Re-parenting (or gaining or losing a parent) is a contract change of its own; the fields gained or
-    // lost show up in a diff of the resolved definitions (plan polymorphic-types).
+    // lost show up in a diff of the resolved definitions.
     if ((before.extends ?? null) !== (after.extends ?? null)) {
       changes.push({
         kind: 'model.extends',

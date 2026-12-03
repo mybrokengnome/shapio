@@ -6,16 +6,11 @@ import { findConfigProblems, type ConfigProblem } from './configSchema.js';
 import type { ShapioConfig } from './public.js';
 
 /**
- * Finds and loads the project's `shapio.config.{ts,mts,js,mjs}` (ADR 0009) with jiti, so TypeScript works
+ * Finds and loads the project's `shapio.config.{ts,mts,js,mjs}` with jiti, so TypeScript works
  * without a build step (erasable syntax recommended), and validates it. Read once at startup: changing the
  * config or `extensions/` needs a restart, never a rebuild.
  */
-export const CONFIG_FILE_NAMES = [
-  'shapio.config.ts',
-  'shapio.config.mts',
-  'shapio.config.js',
-  'shapio.config.mjs',
-];
+const CONFIG_FILE_NAMES = ['shapio.config.ts', 'shapio.config.mts', 'shapio.config.js', 'shapio.config.mjs'];
 
 export type LoadedProjectConfig = {
   /** The config file, or undefined when the project has none (no extensions). */
@@ -49,7 +44,7 @@ export type LocateOptions = {
   searchDir?: string;
 };
 
-export const locateConfigFile = ({ configPath, searchDir = process.cwd() }: LocateOptions) => {
+const locateConfigFile = ({ configPath, searchDir = process.cwd() }: LocateOptions) => {
   if (configPath) {
     const file = resolve(configPath);
     if (!existsSync(file) || !statSync(file).isFile()) {

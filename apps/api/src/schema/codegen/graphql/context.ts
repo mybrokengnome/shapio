@@ -16,7 +16,7 @@ export type ValueNode = { data: Record<string, unknown>; scope: ReadScope };
 
 /** Per-operation state, built by requestContext.ts. */
 export type GraphqlRequestContext = {
-  /** The request's evaluator, memoized per (model, action): one evaluation per request (ADR 0005). */
+  /** The request's evaluator, memoized per (model, action): one evaluation per request. */
   permissions: PermissionEvaluator;
   /**
    * Records that a root field asked for drafts (`publicationState: DRAFT`), so the response is sent with
@@ -32,7 +32,7 @@ export type GraphqlRequestContext = {
   site: SiteRef;
   loaders: GraphqlLoaders;
   /**
-   * The schema version the request named (plan schema-lenses), which `_schemaVersion` reports; absent when it
+   * The schema version the request named, which `_schemaVersion` reports; absent when it
    * named none.
    */
   schemaVersion?: number;

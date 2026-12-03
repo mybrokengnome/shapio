@@ -25,7 +25,7 @@ import { resolveSiteKey } from '../schema/sync.js';
  */
 export type ImporterValues = Record<string, string | boolean | undefined>;
 
-export type ImporterSpec = {
+type ImporterSpec = {
   /** The subcommand: `wordpress`, `strapi`. */
   name: string;
   /** For messages and change set titles: `WordPress`, `Strapi`. */

@@ -20,7 +20,7 @@ import { actorOfIds, type ChangeSetActorView } from './changeSetActors.js';
 import { findOutdated } from './changeSetFingerprint.js';
 
 /**
- * The `approval` block of change set views (plan approval-workflows): where the review stands, whether the
+ * The `approval` block of change set views: where the review stands, whether the
  * caller may sign off now and why not, and on a single set the frozen workflow and every sign-off.
  */
 type Executor = Kysely<DB> | Transaction<DB>;
@@ -70,7 +70,7 @@ export type ChangeSetApprovalView = ChangeSetApprovalSummaryView & {
   approvedAt: Date | null;
 };
 
-export type ApprovalViewContext = { db: Database; actor: Principal; permissions: PermissionEvaluator };
+type ApprovalViewContext = { db: Database; actor: Principal; permissions: PermissionEvaluator };
 
 const signerOfRow = (row: Pick<ChangeSetApprovalRow, 'admin_user_id' | 'api_token_id'>): SignerRef => ({
   adminUserId: row.admin_user_id,

@@ -2,7 +2,7 @@ import type { RequestFn } from '../request.js';
 import { toQueryString } from './query.js';
 import type { FieldUsageQuery, FieldUsageResponse, SchemaVersionsResponse } from './usageTypes.js';
 
-export const USAGE_PATHS = {
+const USAGE_PATHS = {
   fields: '/api/admin/usage/fields',
   schemaVersions: '/api/admin/usage/schema-versions',
 } as const;
@@ -12,7 +12,7 @@ export const createUsageApi = (request: RequestFn) => ({
   usage: {
     fields: (query: FieldUsageQuery) =>
       request<FieldUsageResponse>(`${USAGE_PATHS.fields}${toQueryString(query)}`),
-    /** The schema version each reader of the workspace names now (plan schema-lenses). */
+    /** The schema version each reader of the workspace names now. */
     schemaVersions: () => request<SchemaVersionsResponse>(USAGE_PATHS.schemaVersions),
   },
 });

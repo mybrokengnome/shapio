@@ -24,7 +24,7 @@ export const hasSchemaPermission = (me: Me | null | undefined): boolean => {
   return Object.values(me.modelPermissions).some((actions) => actions.includes('schemaManage'));
 };
 
-/** Developer areas show with tokens or webhooks management, or any schema permission (plan §9). */
+/** Developer areas show with tokens or webhooks management, or any schema permission. */
 const DEVELOP_PERMISSIONS: readonly GlobalAction[] = ['tokens.manage', 'webhooks.manage'];
 
 export const canSeeDevelop = (me: Me | null | undefined): boolean =>

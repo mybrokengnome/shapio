@@ -36,7 +36,7 @@ import { tableNameOf, withDerivedValueSubqueries, withFromAsTables, wrapSubqueri
 import { tableInfo } from './tables.js';
 
 /**
- * Adapts Kysely queries written for PostgreSQL to MySQL (dialect boundary, ADR 0001, "MySQL"). Rewrites that
+ * Adapts Kysely queries written for PostgreSQL to MySQL (dialect boundary). Rewrites that
  * stay one statement happen here; statements MySQL cannot run as one (`RETURNING`, most `ON CONFLICT`) are
  * planned by the compiler (`plans.ts`). This plugin:
  * - fills the columns PostgreSQL defaults that MySQL cannot, and normalizes ISO text bound to timestamp

@@ -4,7 +4,7 @@ import type { DB } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type PresenceKey = { entryId: string; adminUserId: string; tabId: string };
+type PresenceKey = { entryId: string; adminUserId: string; tabId: string };
 
 /** Records a heartbeat: inserts the tab's row or refreshes it (keeping when it started). */
 export const touch = (

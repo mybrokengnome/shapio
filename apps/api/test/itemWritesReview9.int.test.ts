@@ -41,7 +41,7 @@ const replaceAt = (items: unknown, index: number, item: Item): Item[] =>
 const SYSTEM = new Set(['id', 'locale', 'createdAt', 'updatedAt', 'publishedAt', 'status', 'version']);
 
 /**
- * The ninth review (plan item-ids): a delivery client reads the published entry while its draft is ahead, and
+ * The ninth review: a delivery client reads the published entry while its draft is ahead, and
  * sends back what it read. The IDs that read gave it are never unknown to it.
  */
 describe('item writes: ninth review, IDs a published read gave while the draft is ahead', () => {

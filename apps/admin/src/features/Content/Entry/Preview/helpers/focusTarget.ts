@@ -3,7 +3,7 @@ import type { VisualFocusMessage } from '@shapio/visual';
 import { resolveFieldPath } from '../../helpers/fieldPath';
 
 /** What a click in the preview asks the document to do. */
-export type PreviewFocus =
+type PreviewFocus =
   | { kind: 'field'; path: string }
   | { kind: 'otherEntry' }
   | { kind: 'otherLocale'; locale: string }

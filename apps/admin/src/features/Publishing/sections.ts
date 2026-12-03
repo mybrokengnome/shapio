@@ -1,6 +1,6 @@
 import type { GlobalAction } from '@shapio/client';
 
-export type PublishingPath =
+type PublishingPath =
   '/publishing/scheduled' | '/publishing/deployments' | '/publishing/webhooks' | '/publishing/environments';
 
 type PublishingSection = {
@@ -14,7 +14,7 @@ type PublishingSection = {
  * The tabs of the Deployments area (its URLs keep the older `/publishing` name, so links and bookmarks still
  * work): connections and runs first, then scheduled publications, webhooks, and environments.
  */
-export const PUBLISHING_SECTIONS = [
+const PUBLISHING_SECTIONS = [
   // Everyone may follow deployments; managing connections needs `deployments.manage`.
   { to: '/publishing/deployments', labelKey: 'publishing.nav.deployments' },
   {

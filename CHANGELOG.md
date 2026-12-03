@@ -4,6 +4,38 @@ All notable changes to Shapio are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Anchor ids in rich text.** A heading or paragraph may carry an `id`, an in-page anchor such as `#pricing`:
+  ASCII letters, digits, `_`, `-`, `.` and `:`, starting with a letter, digit or `_`, at most 512 characters.
+  Rendered HTML includes it. Importers keep the ids that headings and paragraphs carry in HTML content: WordPress
+  bodies, and HTML written inside Strapi Markdown fields (Strapi blocks and plain Markdown headings have none). An
+  id that is not safe is left out and reported as `unsafeAnchor`. The admin's editor keeps a stored id when an
+  entry is saved and drops ids from pasted HTML. Documents without ids are stored as before.
+- A pull's dry run gives each changed entry field its type and a readable summary of both sides, as the change
+  set review does (`type` and `summary` on `entries[].fields`; additive). The admin's dry run shows the summary
+  instead of raw JSON or an asset ID; a related entry's title or a file name appears only where the caller may
+  read it.
+
+### Changed
+
+- The `shapio` remote commands refuse a `--workspace` (or `SHAPIO_WORKSPACE`) value that is not a workspace key
+  before contacting the instance, as `shapio mcp` and `shapio-mcp` already did.
+- Internal cleanup: unused code and exports removed, duplicated helpers shared, and code comments that pointed at
+  documents outside the repository rewritten to stand on their own.
+- A conflicting entry in the admin's pull dry run shows one reason line; the server's detail is a second line
+  only when it names something the reason does not.
+
+### Fixed
+
+- `shapio pull` printed a shortened text value without its closing quote.
+- A rich-text field reported an unchanged value when it opened and whenever it became editable again, which
+  cleared its server errors after a failed quick-edit save.
+- Documentation: the `TARGET_MOVED` error shape, the CLI's conflict line, `--allow-private-network`, and the
+  order of `shapio workspaces` output.
+
 ## [0.10.0] - 2026-12-03
 
 ### Added

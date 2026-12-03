@@ -27,5 +27,5 @@ export const PublicationActionSchema = Type.Union([Type.Literal('publish'), Type
 export const NameSchema = Type.String({ minLength: 1, maxLength: 200 });
 export const VersionSchema = Type.Integer({ minimum: 1 });
 
-/** The site a publishing record belongs to (sites plan §H): its ID and its key. */
+/** The site a publishing record belongs to: its ID and its key. */
 export const SiteRefSchema = Type.Object({ id: UuidSchema, key: Type.String() });

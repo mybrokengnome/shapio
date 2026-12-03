@@ -32,7 +32,7 @@ const freePort = async () => {
   }
 };
 
-/** A second Shapio server: the instance the e2e server pulls change sets from (plan promotion). */
+/** A second Shapio server: the instance the e2e server pulls change sets from. */
 export type Upstream = {
   /** e.g. http://127.0.0.1:31234 (its PUBLIC_URL; no BASE_PATH). */
   url: string;

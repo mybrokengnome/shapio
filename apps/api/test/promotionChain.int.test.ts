@@ -14,7 +14,7 @@ import { buildUploadForm, createPng, type MediaAssetBody, type UploadGrantBody }
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * Acceptance of pulling change sets (plan promotion §11) across three real instances, each on its own database
+ * Acceptance of pulling change sets across three real instances, each on its own database
  * with its own item ID key and schema ID: dev → staging → production. Staging requires approval; production's
  * default locale is not dev's. Everything goes through routes and the instances' own workers: sets are made
  * and shipped on dev as a person would, pulled by the target, and shipped through the target's own flow.
@@ -669,7 +669,7 @@ describe('pulling change sets along dev → staging → production', { timeout: 
       changeSetId: sets.launch,
       title: 'Launch',
       environmentName: null,
-      // Every hop before the direct one is as the upstream reported it (security review L2).
+      // Every hop before the direct one is as the upstream reported it.
       reportedByUpstream: true,
     });
     expect(arrived.promotedFrom?.via).toEqual([
@@ -693,7 +693,7 @@ describe('pulling change sets along dev → staging → production', { timeout: 
       );
     }
     // Snapshot numbers are each instance's own. A non-localized entry new to production is written in
-    // production's default locale (plan §5), so its `locale` is compared on its own.
+    // production's default locale, so its `locale` is compared on its own.
     const restPaths = [
       { path: `/api/content/articles/${entries.fresh}?locale=en&populate=related`, localized: true },
       { path: `/api/content/articles/${entries.fresh2}?locale=en`, localized: true },

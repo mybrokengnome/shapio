@@ -56,7 +56,7 @@ const Form = ({ bindings, roles, canManage }: FormProps) => {
 type AppRoleBindingsProps = { siteId: string; canManage: boolean };
 
 /**
- * The app roles this site grants (sites plan §H): `public` to anonymous delivery callers, `authenticated` to
+ * The app roles this site grants: `public` to anonymous delivery callers, `authenticated` to
  * every signed-in app user of the site. A new site binds nothing, so it shows nothing until bound here.
  */
 export const AppRoleBindings = ({ siteId, canManage }: AppRoleBindingsProps) => {

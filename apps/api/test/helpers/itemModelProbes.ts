@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { expectStatus } from './content.js';
 import {
   answerShape,
@@ -31,8 +32,6 @@ import {
  */
 
 type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const listOf = (value: unknown): Json[] => (Array.isArray(value) ? value.filter(isRecord) : []);
 
 // ---------------------------------------------------------------------------------------------------------
@@ -515,7 +514,7 @@ export const CANDIDATE_LABELS = [
 ] as const;
 
 /** `body` with every item's `id` taken, place by place, from a write response's item ID tree. */
-export const withTreeIds = (body: unknown, tree: unknown): unknown => {
+const withTreeIds = (body: unknown, tree: unknown): unknown => {
   if (Array.isArray(body)) {
     return body.map((item: unknown, index) =>
       withTreeIds(item, Array.isArray(tree) ? (tree as unknown[])[index] : undefined),
@@ -571,21 +570,15 @@ export const entryState = async (w: World, entryId: string) => {
   };
 };
 
-export type NoopBody = 'empty' | 'sameScalar' | 'readWithIds' | 'readWithoutIds' | 'subset';
-export const NOOP_BODIES: readonly NoopBody[] = [
-  'empty',
-  'sameScalar',
-  'readWithIds',
-  'readWithoutIds',
-  'subset',
-];
+type NoopBody = 'empty' | 'sameScalar' | 'readWithIds' | 'readWithoutIds' | 'subset';
+const NOOP_BODIES: readonly NoopBody[] = ['empty', 'sameScalar', 'readWithIds', 'readWithoutIds', 'subset'];
 
 /**
  * A body that changes no content, of one kind, from what the caller read (`read`, today's or V's shape) and what
  * is stored (`title`): empty; a scalar sent with its stored value; the components as read, with or without
  * their IDs; a random subset of the fields read.
  */
-export const noopBody = (kind: NoopBody, read: Json | null, title: unknown, random: Random): Json => {
+const noopBody = (kind: NoopBody, read: Json | null, title: unknown, random: Random): Json => {
   const meta = new Set([
     'id',
     '__model',

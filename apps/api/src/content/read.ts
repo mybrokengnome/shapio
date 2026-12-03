@@ -53,12 +53,12 @@ export type ReadEnvironment = {
   permissions: PermissionEvaluator;
   actor: Principal;
   /**
-   * The site read from (sites plan §H): heads, relation targets and media never cross it, except the published
+   * The site read from: heads, relation targets and media never cross it, except the published
    * entries of homed types, read from their homes (`homes`).
    */
   siteId: string;
   /**
-   * Homed types read from another workspace, and from where (plan shared-content, D2: `homesFor` in
+   * Homed types read from another workspace, and from where (`homesFor` in
    * `services/sharedEntryHomes.ts`, live plans in `content/homes.ts`). Absent: every model is read from `siteId`, so shared entries read as
    * missing (closed, never a leak).
    */
@@ -75,13 +75,13 @@ export type ReadEnvironment = {
   /** Delivery reads with `?seo=resolved`: the site's SEO defaults, merged into SEO fields. */
   seo?: SeoDefaults;
   /**
-   * Schema lenses (plan schema-lenses): rows are projected in the shape of the client's schema version, with
+   * Schema lenses: rows are projected in the shape of the client's schema version, with
    * today's visibility. Everything before projection (queries, policies, relation visibility, populate) stays
    * on `snapshot`, today's view.
    */
   lens?: ReadLens;
   /**
-   * The instance's item ID key (plan item-ids), when the caller already holds it; read from `executor` (once per
+   * The instance's item ID key, when the caller already holds it; read from `executor` (once per
    * handle) otherwise. Reads that run without a database (tests of the projection) pass one.
    */
   itemIdKey?: Buffer;
@@ -106,14 +106,13 @@ export const homesOf = (env: Pick<ReadEnvironment, 'homes'>): { homes?: MemberRe
 /**
  * Whether rows of this model show only the relation targets a delivery read would (null: every stored ID).
  * Admin reads see every ID of their own workspace's entries; a shared entry read from another workspace gets
- * delivery visibility there too, so the home's other IDs (its own posts, its drafts) never reach it (plan
- * shared-content, D2).
+ * delivery visibility there too, so the home's other IDs (its own posts, its drafts) never reach it.
  */
 const seesEveryTarget = (env: ReadEnvironment, model: ContentModel): boolean => !deliveryShaped(env, model);
 
 /**
  * Whether rows of this model are shown in delivery's shape: on delivery reads, and on a shared entry an admin
- * reads from another workspace (plan shared-content, D2 and D7). Its relation IDs are those delivery shows,
+ * reads from another workspace. Its relation IDs are those delivery shows,
  * and its media (fields and rich-text images) carry delivery's asset fields only, never the home's
  * attribution, folders, storage, or processing details.
  */
@@ -188,8 +187,8 @@ export const fetchHeadsByIds = async (
 export type FamilyHeads = { members: ReadMember[]; rows: HeadRow[] };
 
 /**
- * Heads of the given entries over the model's family (a relation to a model accepts any of its kinds, plan
- * polymorphic-types), each member under its own read policy, served per the locale chain (or `locales`).
+ * Heads of the given entries over the model's family (a relation to a model accepts any of its kinds),
+ * each member under its own read policy, served per the locale chain (or `locales`).
  * Members the caller may not read are left out.
  */
 export const fetchFamilyHeadsByIds = async (
@@ -213,7 +212,7 @@ export const fetchFamilyHeadsByIds = async (
     ...homesOf(env),
     members: plan.members,
     source: env.source,
-    // Every member shares the root's localization (plan polymorphic-types, D3).
+    // Every member shares the root's localization.
     locales: locales ?? readScopeFor(env.snapshot, model.definition, env.locale, { fallback: true }),
     conditions: [entryIdIn(ids), ...plan.conditions],
     orderBy: [],
@@ -221,13 +220,13 @@ export const fetchFamilyHeadsByIds = async (
   return { members, rows: await contentQueriesRepository.runHeadQuery(rows, env.executor) };
 };
 
-/** How `fetchTargetHeadsByIds` serves locales: `fallback: false` serves the requested locale only (ADR 0004). */
-export type TargetFetchOptions = { fallback?: boolean };
+/** How `fetchTargetHeadsByIds` serves locales: `fallback: false` serves the requested locale only. */
+type TargetFetchOptions = { fallback?: boolean };
 
 /**
  * The models among an interface's members (or any model, for any entry) that hold the given live entries on
  * the read's site, in the target's member order: one primary-key read of `entries` first, so an interface or
- * any-entry fetch plans arms only for the models that appear (plan interfaces, decision 8).
+ * any-entry fetch plans arms only for the models that appear.
  */
 const modelsHolding = async (
   env: ReadEnvironment,
@@ -251,7 +250,7 @@ const modelsHolding = async (
 };
 
 /**
- * Heads of the given entries over everything a relation's target accepts (plan interfaces, D4): a model's
+ * Heads of the given entries over everything a relation's target accepts: a model's
  * family, an interface's members, or any entry. Each member is read under its own read policy, in its own
  * locale scope (`readScopeFor` with `fallback`: a non-localized member serves its one head, a localized one
  * the chain, or the requested locale alone when `fallback` is false). Members the caller may not read, and
@@ -269,7 +268,7 @@ export const fetchTargetHeadsByIds = async (
     if (!model) {
       return { members: [], rows: [] };
     }
-    // Every kind shares the root's localization (plan polymorphic-types, D3): one scope serves the family.
+    // Every kind shares the root's localization: one scope serves the family.
     const locales = fallback
       ? undefined
       : readScopeFor(env.snapshot, model.definition, env.locale, { fallback });
@@ -314,7 +313,7 @@ type FetchedTargets = Map<string, { ids: ReadonlySet<string>; heads: FamilyHeads
 /**
  * Relation targets the caller may see in these rows: for delivery, only targets that are published (at the
  * same snapshot) and readable under their model's policy, so a published entry never leaks the ID of a
- * draft (brief §10). A relation to a model with kinds shows targets of any kind the caller may read. Admin
+ * draft. A relation to a model with kinds shows targets of any kind the caller may read. Admin
  * reads see every ID (null). The heads read are returned for populate.
  */
 const relationTargets = async (
@@ -333,7 +332,7 @@ const relationTargets = async (
     rows.map((row) => row.data),
     fields,
   );
-  // Keyed by the relation's stored target: a model, an interface or any entry (plan interfaces, D4).
+  // Keyed by the relation's stored target: a model, an interface or any entry.
   for (const [targetKey, ids] of targets) {
     const heads = await fetchTargetHeadsByIds(env, relationTargetFor(env.snapshot, targetKey), [...ids]);
     heads.rows.forEach((row) => visible.add(row.entry_id));
@@ -345,7 +344,7 @@ const relationTargets = async (
 /**
  * The relation targets a delivery caller may see among these documents' relations, at any depth: published and
  * readable under their model's policy today. Null for admin reads (every ID shows). A write through a lens
- * compares a value sent back with the read without the others (plan schema-lenses).
+ * compares a value sent back with the read without the others.
  */
 export const visibleRelationTargetIds = async (
   env: ReadEnvironment,
@@ -384,7 +383,7 @@ const fetchReusing =
 
 /**
  * Whether projecting these rows reads anything more (relation targets, populated entries, asset views). When
- * not, a delivery read is complete in the one statement that fetched the rows (plan delivery-perf).
+ * not, a delivery read is complete in the one statement that fetched the rows.
  */
 export const needsFollowUpReads = (
   env: ReadEnvironment,
@@ -436,7 +435,7 @@ type MediaViews = {
 
 /**
  * Asset views for the media a response shows (media fields and rich-text images). Private assets get signed,
- * expiring URLs (package G); the read mask already decided whether the caller may see the field at all.
+ * expiring URLs; the read mask already decided whether the caller may see the field at all.
  * Delivery views carry only what a site needs, never storage keys or internal attribution.
  */
 const loadMediaViews = async (
@@ -470,8 +469,8 @@ const loadMediaViews = async (
 };
 
 /**
- * The live assets among the rows' media and the default SEO image, each resolved on its own workspace (plan
- * shared-content, D7): the rows' assets on the workspace the rows are read from (a shared entry's home), the
+ * The live assets among the rows' media and the default SEO image, each resolved on its own workspace:
+ * the rows' assets on the workspace the rows are read from (a shared entry's home), the
  * SEO image on the reader's (its defaults are the reader's). One query per workspace present, at most two.
  */
 const liveAssetsByWorkspace = async (
@@ -519,10 +518,10 @@ export const toDeliveryAsset = (view: MediaAssetView) => ({
     })),
 });
 
-export type ProjectedEntry = Record<string, unknown>;
+type ProjectedEntry = Record<string, unknown>;
 
 /** The singular API IDs of a model's lineage, root first, the model last. */
-export const kindLineage = (snapshot: ReadEnvironment['snapshot'], modelId: string): string[] =>
+const kindLineage = (snapshot: ReadEnvironment['snapshot'], modelId: string): string[] =>
   [...snapshot.ancestors(modelId), modelId].flatMap((id) => {
     const apiKey = snapshot.byId.get(id)?.definition.apiKey;
     return apiKey === undefined ? [] : [apiKey];
@@ -530,7 +529,7 @@ export const kindLineage = (snapshot: ReadEnvironment['snapshot'], modelId: stri
 
 /**
  * System attributes first, then the readable, selected fields by API key. `__model` is the API ID of the
- * entry's own model, on every entry (plan polymorphic-types): a family read mixes kinds, and a client can rely
+ * entry's own model, on every entry: a family read mixes kinds, and a client can rely
  * on it everywhere, as it does on `__component` in dynamic zones. `__kinds` is the kind's lineage, root first,
  * so a client can tell a Physical row from its Apparel kind without knowing the schema.
  */
@@ -563,7 +562,7 @@ const fieldsOnRow = (
 };
 
 /**
- * Rows with an ID on every component instance (plan item-ids): the stored one, or the one derived for an item
+ * Rows with an ID on every component instance: the stored one, or the one derived for an item
  * stored without one, so every read shows the same `id` for the same stored item.
  */
 const withRowItemIds = async (
@@ -708,7 +707,7 @@ export const readsNullThroughLens = (
   // The grant's shape decides, never what the mask happens to cover today (permissions/unrestrictedGrant.ts).
   hasUnrestrictedGrant(policy, 'read');
 /**
- * What a lensed query may name on a model for this caller (plan schema-lenses): `readsNull`, the client fields
+ * What a lensed query may name on a model for this caller: `readsNull`, the client fields
  * it reads as null (`fields=` may name them); `mayName`, the client fields whose fate since the version it may
  * learn (a grant naming no fields, the field public at the version). Anything else is answered as a field that
  * never existed.
@@ -736,7 +735,7 @@ export const lensQueryVisibility = (
 };
 
 /**
- * `projectRows` through a schema lens (plan schema-lenses): today's rows, read with today's policies, relation
+ * `projectRows` through a schema lens: today's rows, read with today's policies, relation
  * visibility, populate and asset views, then translated (`readThroughLens`), cut to what the caller may read
  * today (by stable ID, at every depth; never by the client's flags), and projected through the client's
  * definition. A client field public in its version that the caller cannot read today (gone, or private since)
@@ -850,13 +849,13 @@ const projectRowsThroughLens = async (
 };
 
 /** What a projection takes from a query: the selected fields and what to populate. */
-export type ProjectionQuery = { fields: readonly FieldDefinition[] | null; populate: PopulateTree };
+type ProjectionQuery = { fields: readonly FieldDefinition[] | null; populate: PopulateTree };
 
 /**
- * Rows of a family read projected each through its own member (plan polymorphic-types): the member's
+ * Rows of a family read projected each through its own member: the member's
  * effective fields, read mask, components and SEO fields. Without `fields=` a row carries every field its kind
  * has and the caller may read; with it, the named (shared) fields. Rows keep their order; a row of a model
- * that is not a member is left out. An interface read (plan interfaces) passes each member's own query
+ * that is not a member is left out. An interface read passes each member's own query
  * (`memberQuery`): its `fields` and `populate` name the member's field IDs.
  */
 export const projectMemberRows = async (

@@ -6,7 +6,7 @@ import type { KnownVersions, PermissionEvaluator, PermissionExecutor, Principal 
  * `read` reads them (or returns the read already made) and `isRead` says whether a read was started. A caller
  * that already holds them passes the versions themselves.
  */
-export type ScopeVersions = KnownVersions | { read: () => Promise<KnownVersions>; isRead: () => boolean };
+type ScopeVersions = KnownVersions | { read: () => Promise<KnownVersions>; isRead: () => boolean };
 
 const isLazy = (
   versions: ScopeVersions,
@@ -33,7 +33,7 @@ const boundEvaluator = async (
 
 /**
  * One scope's evaluator (an HTTP request, an in-process delivery call): checked against the scope's durable
- * versions (ADR 0005: a revoke applies from the next scope, not mid-scope) and memoized per (principal, action,
+ * versions (a revoke applies from the next scope, not mid-scope) and memoized per (principal, action,
  * model) for the scope (`memo.ts`).
  */
 export const scopePermissions = (

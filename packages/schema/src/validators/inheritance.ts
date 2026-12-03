@@ -10,7 +10,7 @@ import { checkDisplay } from './definition.js';
 import { issue, type ValidationIssue } from './issues.js';
 
 /**
- * Cross-definition checks of model inheritance (plan polymorphic-types): the parent exists and is a
+ * Cross-definition checks of model inheritance: the parent exists and is a
  * collection, no cycles, at most MAX_INHERITANCE_DEPTH levels, a child's flags equal its parent's, its own
  * fields' API IDs differ from every inherited one, and its display is valid against its resolved fields.
  * Issues are reported on the definition that has to change, on its own paths.

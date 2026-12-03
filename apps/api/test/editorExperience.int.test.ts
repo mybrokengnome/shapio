@@ -54,7 +54,7 @@ type DraftState = {
 
 const HEALTH_TYPES = Object.values(CONTENT_HEALTH_JOBS);
 
-/** The entry document's endpoints (plan editor-experience §2, §5, §9) against a real database. */
+/** The entry document's endpoints against a real database. */
 describe('editor experience: pre-flight, content health, presence, counts, model permissions', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

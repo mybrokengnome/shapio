@@ -1,5 +1,5 @@
 /**
- * Deployment run states (brief §7): a trigger accepted is not a build succeeded, and Shapio never invents a
+ * Deployment run states: a trigger accepted is not a build succeeded, and Shapio never invents a
  * state. `unknown` means the provider stopped reporting before the run finished.
  */
 export const RUN_STATUSES = ['queued', 'triggered', 'building', 'unknown', 'deployed', 'failed'] as const;

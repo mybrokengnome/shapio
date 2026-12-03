@@ -1,4 +1,4 @@
-/** Every admin route the client calls (packages B, D, F and G, `apps/api/src/routes/admin/**`). */
+/** Every admin route the client calls (D, F and G, `apps/api/src/routes/admin/**`). */
 export const ADMIN_PATHS = {
   setup: '/api/admin/setup',
   csrf: '/api/admin/auth/csrf',

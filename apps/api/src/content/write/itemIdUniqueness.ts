@@ -1,19 +1,17 @@
 import type { FieldDefinition } from '@shapio/schema';
 import { ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { componentOfItem, renewedItemId, type ComponentLookup } from '../itemIds.js';
 
 /**
- * Item IDs are unique within one head's data (one locale's field tree, plan item-ids): a write continues an
+ * Item IDs are unique within one head's data (one locale's field tree): a write continues an
  * item by its ID, so two instances under one ID could never be told apart. Data Shapio persists from a source
  * it did not make itself (an import bundle, an older revision restored or republished, a conversion, a copy)
  * may repeat an ID; the first instance keeps it and every later one gets a renewed ID, derived from the
  * repeated ID so the same data is renewed the same way wherever it is written (a draft and its published
  * version, a head and its revision, every locale of a shared field).
  */
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const storedIdOf = (item: Readonly<Record<string, unknown>>): string | undefined => {
   const id = item[ITEM_ID_KEY];

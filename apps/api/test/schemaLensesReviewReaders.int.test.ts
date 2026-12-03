@@ -28,7 +28,7 @@ type Definition = ModelBody['definition'];
 type Field = Definition['fields'][number];
 
 /**
- * Who the review lists on which schema version, and what inherited fields lost (plan schema-lenses): pinned
+ * Who the review lists on which schema version, and what inherited fields lost: pinned
  * versions are kept ahead of versions merely read from, a re-pinned token is on its new pin only, an unread
  * pinned network token is listed, and a parent's steps count for the fields a kind inherits.
  */

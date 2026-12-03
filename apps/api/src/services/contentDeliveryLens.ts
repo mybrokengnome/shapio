@@ -8,7 +8,6 @@ import type { ContentAction } from '../permissions/types.js';
 import { lensUncovered, schemaVersionUnavailable } from '../schema/errors.js';
 import type { LensBudgetKey } from '../schema/lens/budget.js';
 import type { RequestLens } from '../schema/lens/views.js';
-import type { SchemaSnapshot } from '../schema/snapshot.js';
 import {
   activeLens,
   loadSchemaLens,
@@ -17,22 +16,14 @@ import {
 } from './contentAccess.js';
 
 /**
- * Schema lenses at the request's edge (plan schema-lenses): a delivery or preview request written in the
+ * Schema lenses at the request's edge: a delivery or preview request written in the
  * client's schema version (its route keys and API IDs) becomes one in today's, so the unchanged services,
  * parser and compiler serve it from today's storage. The response is shaped back by the projection
  * (`content/read.ts`, through the context's lens).
  */
-export type LensedRequest = {
-  /** The context, with the lensed `fields=` selection. */
-  context: ContentServiceContext;
-  /** Today's route key of the definition the client's route key named. */
-  routeKey: string;
-  /** The querystring in today's API IDs. */
-  rawQuery: string;
-};
 
 /** A querystring tree back to bracket syntax (`parseQueryTree` reads it as the same tree). */
-export const serializeQueryTree = (tree: QueryTree): string => {
+const serializeQueryTree = (tree: QueryTree): string => {
   const params = new URLSearchParams();
   const append = (key: string, value: QueryValue) => {
     if (typeof value === 'string') {
@@ -49,31 +40,6 @@ export const serializeQueryTree = (tree: QueryTree): string => {
     append(key, value);
   }
   return params.toString();
-};
-
-/** The definition a client route key names in its version: a model's route, else an interface's. */
-const clientDefinitionId = (view: SchemaSnapshot, routeKey: string): string => {
-  const model = view.modelsByRouteKey.get(routeKey);
-  if (model && isModelDefinition(model.definition)) {
-    return model.definition.id;
-  }
-  const contract = view.interfacesByRouteKey.get(routeKey);
-  if (contract && isInterfaceDefinition(contract.definition)) {
-    return contract.definition.id;
-  }
-  throw modelNotFound(routeKey);
-};
-
-/** Today's route key of a definition; 404 when it is gone. */
-const currentRouteKey = (current: SchemaSnapshot, id: string, clientRouteKey: string): string => {
-  const definition = current.byId.get(id)?.definition;
-  if (definition && isModelDefinition(definition)) {
-    return modelRouteOf(current, definition).key;
-  }
-  if (definition && isInterfaceDefinition(definition)) {
-    return routeKeyOf(definition);
-  }
-  throw modelNotFound(clientRouteKey);
 };
 
 /**
@@ -173,7 +139,7 @@ export const authorizeClientRoute = async <T>(
  * without a version; for a key today's schema does not know (a route renamed since), the caller must hold some
  * grant on the workspace (`holdsAnyGrant`), else it gets the 404 a request without a version gets.
  */
-export const authorizeBeforeLens = async (
+const authorizeBeforeLens = async (
   context: ContentServiceContext,
   routeKey: string,
   authorize: (apiKey: string) => Promise<unknown>,
@@ -264,26 +230,6 @@ export const lensQueryOf = (
   };
 };
 
-/**
- * A request's route key and querystring in today's names, in one step and before authorization (GraphQL's
- * root reads, which authorize per field afterwards). REST, preview and in-process reads use `clientRouteOf`,
- * `authorizeClientRoute` and `lensQueryOf` instead, so nothing lens-specific answers a caller that may not read.
- */
-export const lensDeliveryRequest = (
-  context: ContentServiceContext,
-  routeKey: string,
-  rawQuery: string,
-): LensedRequest => {
-  const lens = activeLens(context);
-  if (!lens) {
-    return { context, routeKey, rawQuery };
-  }
-  const id = clientDefinitionId(lens.view, routeKey);
-  routeLens(lens, id, routeKey);
-  const current = currentRouteKey(context.snapshot, id, routeKey);
-  return { ...lensQueryOf(context, id, routeKey, rawQuery), routeKey: current };
-};
-
 /** `meta.schemaVersion` of a read naming a schema version: both versions as `<schemaId>:<version>` tokens. */
 export type SchemaVersionMeta = { schemaVersion?: { requested: string; current: string } };
 
@@ -362,7 +308,7 @@ const inClientNames = (names: ReadonlyMap<string, string>, error: AppError): App
 
 /**
  * Parses (or otherwise checks) a lensed query so its errors name the client's fields and models: wrap the
- * parse of a request `lensDeliveryRequest` rewrote. Without an active lens it only runs `parse`.
+ * parse of a request `lensQueryOf` rewrote. Without an active lens it only runs `parse`.
  */
 export const withClientQueryNames = <T>(
   context: ContentServiceContext,

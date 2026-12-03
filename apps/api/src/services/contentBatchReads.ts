@@ -18,13 +18,13 @@ import { homesFor } from './sharedEntryHomes.js';
  * `localizations`). The projection is REST's `populate` projection: the target model's policy (row filter
  * and read mask), published heads only unless an admin asked for drafts, relation IDs limited to visible
  * targets, media as asset views, rich text with sanitized HTML. A relation target is read over every model it
- * accepts (a family, plan polymorphic-types D7; an interface's members or any entry, plan interfaces D4): each
+ * accepts (a family; an interface's members or any entry): each
  * entry is projected as its own model, under that model's policy.
  */
 export type BatchReadOptions = {
   /** Requested locale; the default locale when absent. */
   locale: string | undefined;
-  /** Serve a fallback locale when the requested one has no version (ADR 0004). */
+  /** Serve a fallback locale when the requested one has no version. */
   fallback: boolean;
   /** Draft heads instead of published ones (admin principals only; checked by the caller). */
   drafts: boolean;
@@ -39,7 +39,7 @@ export type BatchReadOptions = {
 
 export type DeliveryEntry = Record<string, unknown>;
 
-/** The homes of a batch: the caller's, else resolved for this context and source (plan shared-content, D2). */
+/** The homes of a batch: the caller's, else resolved for this context and source. */
 const homesOfBatch = (
   context: ContentServiceContext,
   source: HeadSource,
@@ -57,7 +57,7 @@ export const sourceOf = (options: Pick<BatchReadOptions, 'drafts' | 'snapshot'>)
 };
 
 /**
- * Entries a relation's target accepts by ID (plan interfaces D4), keyed by entry ID, each projected as its own
+ * Entries a relation's target accepts by ID, keyed by entry ID, each projected as its own
  * model under that model's policy: a model and its kinds, an interface's members, or any entry (the models the
  * IDs belong to are looked up first, so only those are read). Entries the caller may not read (a model it may
  * not read included) are simply absent. One head query per batch, whatever the number of models.

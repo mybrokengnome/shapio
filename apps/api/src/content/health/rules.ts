@@ -4,7 +4,7 @@ import type { ContentIssue } from '../validator/issues.js';
 import { imageUsesOf } from './imageUses.js';
 
 /**
- * The content health rules (plan editor-experience §5, §9), as pure functions of what the service loaded.
+ * The content health rules, as pure functions of what the service loaded.
  * Every finding is advisory (`warning`); the publish pre-flight adds its own errors on top.
  */
 export const HEALTH_RULES = [
@@ -19,9 +19,6 @@ export const HEALTH_RULES = [
   'unpublishedChanges',
 ] as const;
 export type HealthRule = (typeof HEALTH_RULES)[number];
-
-/** `*` marks a finding about the entry as a whole. */
-export const ENTRY_LOCALE = '*';
 
 export type FindingParams = Record<string, string | number | null>;
 

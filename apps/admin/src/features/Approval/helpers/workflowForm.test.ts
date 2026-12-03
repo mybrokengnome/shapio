@@ -27,7 +27,7 @@ const issuesOf = (input: ApprovalSettingsValues, unknownRoleIds: string[] = []) 
     : Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]));
 };
 
-describe('approvalSettingsSchema (plan approval-workflows)', () => {
+describe('approvalSettingsSchema', () => {
   it('accepts a workflow inside the server limits', () => {
     expect(
       issuesOf(values([stage(), stage({ name: 'Publisher', required: '20', roleIds: ['r1'] })])),

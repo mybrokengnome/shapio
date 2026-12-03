@@ -8,7 +8,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Model inheritance foundation (plan polymorphic-types, WP1): a child created through the admin API sees its
+ * Model inheritance foundation: a child created through the admin API sees its
  * parent's fields, an entry of the child stores an inherited field, and a parent change makes a write pinned
  * to the old schema fail the write guard even though the child's own version did not move.
  */

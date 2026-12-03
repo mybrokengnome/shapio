@@ -13,7 +13,7 @@ import { usageDayOf } from '../usage/keys.js';
 import type { SiteRef } from './actorContext.js';
 
 /**
- * Field usage from delivery traffic (plan developer-face §5): who reads which fields, from the daily
+ * Field usage from delivery traffic: who reads which fields, from the daily
  * counters the usage aggregator flushes. Used by the usage API and by change-set reviews (the consumers
  * of fields a breaking change affects).
  */
@@ -23,10 +23,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_USAGE_DAYS = 7;
 
 /** The first day (UTC, inclusive) of a window of `days` days ending today. */
-export const windowStartDay = (days: number, now: Date = new Date()): string =>
+const windowStartDay = (days: number, now: Date = new Date()): string =>
   usageDayOf(new Date(now.getTime() - (Math.max(days, 1) - 1) * DAY_MS));
 
-export type FieldPrincipalUsage = {
+type FieldPrincipalUsage = {
   /** The site the reads were made on (a token is on one site; anonymous readers are counted per site). */
   site: SiteRef;
   /** `token:<id>`, `app_users` or `anonymous`. */
@@ -40,9 +40,9 @@ export type FieldPrincipalUsage = {
 };
 
 /** Readers on sites the viewer may not see in detail: how many, and how many reads. */
-export type OtherSitesUsage = { consumers: number; reads: number };
+type OtherSitesUsage = { consumers: number; reads: number };
 
-export type FieldConsumers = {
+type FieldConsumers = {
   fieldId: string;
   principals: FieldPrincipalUsage[];
   /** Null when the viewer sees every site; otherwise the anonymous totals of the other sites. */
@@ -80,14 +80,14 @@ const byPrincipal = (rows: readonly FieldUsageRow[]): FieldPrincipalUsage[] => {
 const pathInvolves = (fieldPath: string, fieldId: string) => fieldPath.split('.').includes(fieldId);
 
 /**
- * Which sites' readers a viewer sees in detail (sites plan §H): every site for a network viewer (roles on
+ * Which sites' readers a viewer sees in detail: every site for a network viewer (roles on
  * every site, or a network token), otherwise their own site, with the other sites as anonymous totals.
  */
-export type ConsumersView = {
+type ConsumersView = {
   siteId: string;
   network: boolean;
   /**
-   * Fields of the site's own definitions (plan site-schema): only this site can read them, so their readers
+   * Fields of the site's own definitions: only this site can read them, so their readers
    * are this site's, with no other-site totals (counters left from before a scope change are dropped).
    */
   siteFieldIds?: ReadonlySet<string>;
@@ -130,7 +130,7 @@ export const consumersOf = async (
   });
 };
 
-export type ModelFieldUsage = {
+type ModelFieldUsage = {
   fieldPath: string;
   /** API keys along the path in the current schema (`author.name`); null when a field no longer exists. */
   apiKeyPath: string | null;
@@ -139,7 +139,7 @@ export type ModelFieldUsage = {
   principals: FieldPrincipalUsage[];
 };
 
-export type PrincipalUsageSummary = {
+type PrincipalUsageSummary = {
   principalKey: string;
   tokenName?: string;
   requests: number;
@@ -148,7 +148,7 @@ export type PrincipalUsageSummary = {
   lastSnapshot: number | null;
 };
 
-export type ModelUsage = {
+type ModelUsage = {
   modelId: string;
   days: number;
   /** First day counted (UTC, inclusive). */
@@ -180,7 +180,7 @@ const apiKeyPathOf = (snapshot: SchemaSnapshot, modelId: string, fieldPath: stri
 
 /**
  * The fields a relation's targets may have: the target model's, or (a relation to an interface or to any
- * entry, plan interfaces) every model's it accepts, since a read counts a target's field under its own ID.
+ * entry) every model's it accepts, since a read counts a target's field under its own ID.
  */
 const targetFieldsOf = (snapshot: SchemaSnapshot, target: string): readonly FieldDefinition[] => {
   const accepted = relationTargetFor(snapshot, target);
@@ -282,10 +282,10 @@ export const writeUsageBatch = (database: Database, batch: UsageBatch): Promise<
     }
   });
 
-export type SchemaVersionReader = {
+type SchemaVersionReader = {
   principalKey: string;
   tokenName?: string;
-  /** The schema version the reader's latest request was served at (plan schema-lenses). */
+  /** The schema version the reader's latest request was served at. */
   schemaVersion: number;
   /** The version is the token's pin, not one the client sends. */
   pinned: boolean;

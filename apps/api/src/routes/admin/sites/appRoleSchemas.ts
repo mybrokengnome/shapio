@@ -5,7 +5,7 @@ import { ErrorResponseSchema } from '../../schemas/error.js';
 const BoundRolesSchema = Type.Array(UuidSchema, { maxItems: 50 });
 
 /** The app roles a site binds: `public` for anonymous callers, `authenticated` for every signed-in app user. */
-export const SiteAppRolesSchema = Type.Object({
+const SiteAppRolesSchema = Type.Object({
   siteId: UuidSchema,
   public: BoundRolesSchema,
   authenticated: BoundRolesSchema,

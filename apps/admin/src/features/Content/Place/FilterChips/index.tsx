@@ -33,7 +33,7 @@ type FilterChipsProps = {
   items: readonly AdminEntryListItem[] | undefined;
 };
 
-export type FilterChanges = {
+type FilterChanges = {
   filters?: ListFilter[];
   status?: EntryStatus | undefined;
   author?: string | undefined;

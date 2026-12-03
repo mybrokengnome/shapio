@@ -121,7 +121,7 @@ class SqliteTransformer extends OperationNodeTransformer {
 }
 
 /**
- * Adapts Kysely queries written for PostgreSQL to SQLite (dialect boundary, ADR 0001): drops row locks,
+ * Adapts Kysely queries written for PostgreSQL to SQLite (dialect boundary): drops row locks,
  * spells out PostgreSQL's NULL ordering, retargets conflicts on NULLS NOT DISTINCT constraints and records
  * the result-type markers of computed columns for the driver.
  */

@@ -9,7 +9,7 @@ import { useReloadDraft } from './useReloadDraft';
 
 /**
  * Sets, moves, or clears the home workspace of a shared content type's entries, against the version the draft
- * is based on (plan shared-content, D1). On success the draft (clean: the action is off while it has edits)
+ * is based on. On success the draft (clean: the action is off while it has edits)
  * starts over from the new revision, so the builder doesn't report its own change as a remote one. A version
  * conflict goes to `onConflict` (the builder's reload banner); `HOME_IN_USE` is kept as `inUse` for the panel
  * to explain with its counts; other refusals reject for the confirmation to show.

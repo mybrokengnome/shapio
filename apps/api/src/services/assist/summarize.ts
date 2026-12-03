@@ -17,13 +17,13 @@ import { plainTextOf } from './entryText.js';
 import { runAssist } from './runs.js';
 import { askWithinLength, cleanModelText } from './text.js';
 
-export type SummarizeInput = {
+type SummarizeInput = {
   modelKey: string;
   entryId: string;
   locale?: string | undefined;
   fieldApiKey: string;
 };
-export type SummarizeResult = { text: string; truncated: boolean; model: string };
+type SummarizeResult = { text: string; truncated: boolean; model: string };
 
 const notSummarizable = (fieldApiKey: string, reason: string) =>
   new AppError(
@@ -38,7 +38,7 @@ const notSummarizable = (fieldApiKey: string, reason: string) =>
 /**
  * The target must be a live string or text field (not the title) of a model with a rich-text body
  * (`richTextBodyOf`: the document's rich-text canvas fields, or every rich-text field of a form), wherever
- * the field is placed: the summary is made from that body (plan §I).
+ * the field is placed: the summary is made from that body.
  */
 const summaryTarget = (definition: ModelDefinition, fieldApiKey: string) => {
   const title = effectiveTitleField(definition);

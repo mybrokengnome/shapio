@@ -10,7 +10,7 @@ const withNote = (description: string, note: string | undefined) =>
 
 type DangerZoneProps = {
   title: string;
-  /** A shared entry in its home: how many entries of other workspaces link to it (plan shared-content, D6). */
+  /** A shared entry in its home: how many entries of other workspaces link to it. */
   linkNote?: string;
   /** Present while this locale is live. */
   onUnpublish?: () => Promise<unknown>;

@@ -119,7 +119,26 @@ const CONFLICT = entry({
   status: 'conflict',
   reason: 'changedOnTarget',
   targetPin: PIN,
-  fields: [{ fieldId: 'f1', apiKey: 'title', label: 'Title', before: 'Here', after: 'Upstream' }],
+  fields: [
+    {
+      fieldId: 'f1',
+      apiKey: 'title',
+      label: 'Title',
+      type: 'string',
+      before: 'Here',
+      after: 'Upstream',
+      summary: { before: 'Here', after: 'Upstream' },
+    },
+    {
+      fieldId: 'f2',
+      apiKey: 'body',
+      label: 'Body',
+      type: 'richtext',
+      before: { format: 'shapio-richtext', version: 1, doc: { type: 'doc' } },
+      after: { format: 'shapio-richtext', version: 1, doc: { type: 'doc' } },
+      summary: { before: 'Old words', after: 'New words' },
+    },
+  ],
 });
 
 type Sent = { method: string; path: string; body: unknown };
@@ -175,6 +194,8 @@ describe('shapio pull', () => {
       `conflict  publish page "Home" ${ENTRY_ID}/en: the published content here is not what the upstream had before this set`,
     );
     expect(out()).toContain('title: "Here" -> "Upstream"');
+    // A rich text field shows the server's summary, not its stored JSON.
+    expect(out()).toContain('body: "Old words" -> "New words"');
     expect(out()).toContain(`--overwrite <entry ID>/<locale>`);
     expect(out()).toContain(`  ${ENTRY_ID}/en`);
     expect(sent.some((request) => request.path === '/api/admin/promotions')).toBe(false);

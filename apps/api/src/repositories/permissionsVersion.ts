@@ -5,7 +5,7 @@ import type { DB } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-/** The durable permissions version; caches compare against it (build plan §3.4). */
+/** The durable permissions version; caches compare against it. */
 export const getPermissionsVersion = async (trx: Executor = db): Promise<number> => {
   const row = await trx.selectFrom('system_versions').select('permissions_version').executeTakeFirstOrThrow();
   return row.permissions_version;

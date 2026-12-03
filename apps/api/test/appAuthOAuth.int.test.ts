@@ -28,7 +28,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const APP_ORIGIN = 'https://app.example.com';
 const RETURN_TO = `${APP_ORIGIN}/signed-in?from=shapio`;
 
-/** Google and GitHub sign-in against a local fake of their token and profile endpoints (build plan §4.I2). */
+/** Google and GitHub sign-in against a local fake of their token and profile endpoints. */
 describe('app-user OAuth sign-in', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

@@ -4,7 +4,7 @@ import { postgresContentDialect, postgresDocumentContainmentDialect } from './po
 import { sqliteContentDialect } from './sqlite.js';
 import type { ContentDialectName, ContentSqlDialect } from './types.js';
 
-export type { ContentDialectName, ContentSqlDialect } from './types.js';
+export type { ContentSqlDialect } from './types.js';
 
 const DIALECTS: Readonly<Record<ContentDialectName, ContentSqlDialect>> = {
   postgres: postgresDocumentContainmentDialect,

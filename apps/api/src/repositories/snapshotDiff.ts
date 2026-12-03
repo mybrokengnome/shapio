@@ -8,7 +8,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 export type { SnapshotDiffArm };
 
 /**
- * The snapshot diff (plan developer-face §5) of one site's ledger: which of its (entry, locale) pairs serve different live content at
+ * The snapshot diff of one site's ledger: which of its (entry, locale) pairs serve different live content at
  * publication sequence `to` than at `from`, in one query over `publication_log` (db/snapshotDiffQuery.ts).
  *
  * Candidates are the pairs whose live period opened (`from_seq`) or closed (`to_seq`) in `(from, to]`; only
@@ -20,7 +20,7 @@ export type { SnapshotDiffArm };
  * |----------------|--------------------|---------------|
  * | no             | yes                | `published`   |
  * | yes            | no                 | `unpublished` |
- * | yes (R1)       | yes (R2, R2 ≠ R1)  | `updated`     |
+ * | yes       | yes (R2 ≠ R1)  | `updated`     |
  * | yes (R)        | yes (same R)       | dropped       |
  * | no             | no                 | dropped       |
  *
@@ -30,7 +30,7 @@ export type { SnapshotDiffArm };
  * Entry deletion closes the entry's live periods (it reads as `unpublished`); locale deletion removes that
  * locale's rows (history is rewritten, so a later diff no longer mentions the locale).
  *
- * Shared entries (plan shared-content, D3): a reading workspace's diff also covers its homes' logs, between the
+ * Shared entries: a reading workspace's diff also covers its homes' logs, between the
  * home numbers its two ends are linked to (`homeArms`, built by `services/snapshotChanges.ts`); one query, one
  * keyset over the union.
  */
@@ -80,7 +80,7 @@ export type SnapshotDiffQuery = {
   homeRowFilter?: RawBuilder<unknown> | null;
 };
 
-export type SnapshotDiffPage = { items: SnapshotEntryChange[]; nextAfter: string | null };
+type SnapshotDiffPage = { items: SnapshotEntryChange[]; nextAfter: string | null };
 
 export const listChanges = async (
   query: SnapshotDiffQuery,
@@ -165,7 +165,7 @@ export const snapshotCreatedAt = async (
       .executeTakeFirst()
   )?.created_at;
 
-export type RecentWindowQuery = {
+type RecentWindowQuery = {
   siteId: string;
   /** The window ends here; only periods live at `to` count. */
   to: number;

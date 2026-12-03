@@ -2,7 +2,7 @@ import { i18next } from '@/app/i18n';
 import type { BuiltInEditorProps } from '../types';
 import { stringOption } from './props';
 
-export type Choice = { value: string; label: string };
+type Choice = { value: string; label: string };
 
 /** The choices of an enum (labels are content, shown as authored) or a boolean (Yes/No or custom labels). */
 export const choicesOf = (props: BuiltInEditorProps): Choice[] => {

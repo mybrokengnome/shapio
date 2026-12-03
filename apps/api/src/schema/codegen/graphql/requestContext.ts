@@ -12,7 +12,7 @@ type GraphqlContextInput = {
   /** The content service context, built on first use; the snapshot is the one the schema was built from. */
   content: (snapshot: SchemaSnapshot) => Promise<ContentServiceContext>;
   /**
-   * A request naming a schema version (plan schema-lenses): its content context, built before the schema was
+   * A request naming a schema version: its content context, built before the schema was
    * chosen, with the lens. Reads through an active lens keep its snapshot (today's view, which the lens was
    * compiled against) whatever schema they were built from: the lens schema is the client's version.
    */

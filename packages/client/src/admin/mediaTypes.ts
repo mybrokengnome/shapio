@@ -1,4 +1,4 @@
-/** Media library types (package G, `apps/api/src/routes/admin/media/schemas.ts`). Dates are ISO-8601 strings. */
+/** Media library types (`apps/api/src/routes/admin/media/schemas.ts`). Dates are ISO-8601 strings. */
 
 import type { MEDIA_KINDS } from '@shapio/schema';
 

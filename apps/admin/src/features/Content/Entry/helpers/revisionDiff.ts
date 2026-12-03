@@ -4,7 +4,7 @@ import { withoutItemIds } from '@/fields/helpers/itemIds';
 import { summarizeValue } from '@/fields/helpers/summary';
 import { isEmptyValue, isSameContent, type FormValues } from '@/fields/helpers/values';
 
-export type FieldChange = {
+type FieldChange = {
   field: FieldDefinition;
   kind: 'added' | 'removed' | 'changed';
   /** Short readable values (empty for structured values, which show their kind of change only). */

@@ -1,7 +1,7 @@
 import { BlockList, isIP } from 'node:net';
 import type { RawConfig } from './schema.js';
 
-/** Outbound requests (webhooks, deploy hooks, provider APIs) and provider endpoints (package H). */
+/** Outbound requests (webhooks, deploy hooks, provider APIs) and provider endpoints. */
 export type PublishingConfig = {
   /**
    * CIDRs (or single IPs) that webhooks and deployment connections may reach although they are private,
@@ -39,9 +39,7 @@ const parseList = (value: string): string[] =>
     .filter((item) => item.length > 0);
 
 /** `10.0.0.0/8`, `fd00::/8` or a single address. Returns the parts, or undefined when malformed. */
-export const parseCidr = (
-  value: string,
-): { address: string; prefix: number; type: 'ipv4' | 'ipv6' } | undefined => {
+const parseCidr = (value: string): { address: string; prefix: number; type: 'ipv4' | 'ipv6' } | undefined => {
   const [address = '', prefixText, extra] = value.split('/');
   const version = isIP(address);
   if (version === 0 || extra !== undefined) {

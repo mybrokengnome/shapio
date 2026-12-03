@@ -1,5 +1,5 @@
 /**
- * Which GIN index serves equality containment on PostgreSQL (ADR 0001, "Filter data"), so the compiler emits
+ * Which GIN index serves equality containment on PostgreSQL, so the compiler emits
  * the containment that index covers:
  * - `document`: `data @> $1`, served by `entry_heads_data_gin` on the whole `data` while it exists. The default
  *   of every process, and correct on every database: it never depends on `filter_data`.

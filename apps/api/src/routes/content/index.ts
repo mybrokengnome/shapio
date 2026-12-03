@@ -20,9 +20,9 @@ const SAVE = { exempt: 'content saves are recorded as revisions' } as const;
  * /api/content/:modelKey: the delivery API. `:modelKey` is the route key: the plural API ID of a collection
  * (`/api/content/articles`), the API ID of a singleton (`/api/content/homepage`). Reads serve published content only; delivery tokens, app users
  * and anonymous callers go through the same evaluator (anonymous callers get what the `public` app role
- * grants, nothing by default). Writes (package I) run the content service under the caller's policy: the
+ * grants, nothing by default). Writes run the content service under the caller's policy: the
  * owner is set server-side and `ownedByPrincipal` limits updates and deletes to the caller's own entries.
- * An interface's route (plan interfaces) is read-only: writes are refused (405) before their body is checked.
+ * An interface's route is read-only: writes are refused (405) before their body is checked.
  */
 export const deliveryRoutes: FastifyPluginAsyncTypebox = async (app) => {
   declareSiteScope(app, 'site');

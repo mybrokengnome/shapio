@@ -11,7 +11,7 @@ import {
 import type { RelationValueQuery } from '../../repositories/relationEdgeCounts.js';
 
 /**
- * Relation values a change would strand (plan interfaces, decision 9). A relation accepts the entries of its
+ * Relation values a change would strand. A relation accepts the entries of its
  * target: a collection's family, an interface's members, or every collection and singleton (`*`). A change
  * can take a model out of that set without touching the relation itself: a type stops implementing an
  * interface, a member or a kind is deleted, a kind moves to another parent. Values pointing at that model's
@@ -23,7 +23,7 @@ import type { RelationValueQuery } from '../../repositories/relationEdgeCounts.j
 type RelationField = { owner: SchemaDefinition; field: FieldDefinition<'relation'> };
 
 /** One model leaving one target, with the unchanged relation fields that target it. */
-export type LeavingModel = { target: string; modelId: string; fields: RelationField[] };
+type LeavingModel = { target: string; modelId: string; fields: RelationField[] };
 
 /** Relation fields that can hold values: on models and components (an interface's contract stores nothing). */
 const relationFieldsOf = (definitions: readonly SchemaDefinition[]): RelationField[] =>

@@ -8,7 +8,7 @@ import type { RoleAssignment } from '../permissions/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type AdminUserRow = Selectable<AdminUsers>;
-export type NewAdminUser = Insertable<AdminUsers>;
+type NewAdminUser = Insertable<AdminUsers>;
 
 /** Public columns: everything except the password hash. */
 const USER_COLUMNS = [

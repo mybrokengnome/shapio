@@ -34,7 +34,7 @@ const POST = collection(1, 'post', [
 ]);
 const GUIDE = collection(2, 'guide', [[21, 'level']], 1);
 
-describe('schema files of a family (plan polymorphic-types)', () => {
+describe('schema files of a family', () => {
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'shapio-family-'));
@@ -106,7 +106,7 @@ const FEATURABLE = {
 } as unknown as SchemaDefinition;
 const FEATURED_POST = { ...POST, implements: [id(5)] } as SchemaDefinition;
 
-describe('schema files of interfaces (plan interfaces)', () => {
+describe('schema files of interfaces', () => {
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'shapio-interfaces-'));

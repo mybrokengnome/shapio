@@ -19,7 +19,7 @@ import { assertCanChangeNetworkSchema, type SchemaServiceContext } from './schem
  * global schema version under the schema lock, with its audit row, outbox event and notification.
  */
 
-export type LocaleInputBody = { code: string; label: string; fallbacks?: string[] };
+type LocaleInputBody = { code: string; label: string; fallbacks?: string[] };
 
 const notFound = (code: string) => new AppError(404, 'NOT_FOUND', `No locale "${code}"`);
 

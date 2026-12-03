@@ -47,7 +47,7 @@ const runCli = async (args: string[], env: Record<string, string>) => {
   return { code, stdout: out.join(''), stderr: err.join('') };
 };
 
-/** Interfaces through the admin API and schema files (plan interfaces, WP1). */
+/** Interfaces through the admin API and schema files. */
 describe('interface definitions', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

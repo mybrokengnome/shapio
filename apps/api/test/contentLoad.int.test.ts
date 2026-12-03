@@ -8,7 +8,7 @@ import { waitFor } from './helpers/waitFor.js';
 type ModelBody = { definition: Record<string, unknown> & { id: string; fields: unknown[] }; version: number };
 
 /**
- * Brief §10: "optional field creation while normal traffic continues, with unchanged process identity".
+ * Optional field creation while normal traffic continues, with unchanged process identity.
  * A real server process takes reads and writes while a field is added; the same PID serves the new field
  * immediately, and nothing fails with a 5xx.
  */

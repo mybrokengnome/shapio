@@ -6,7 +6,7 @@ import { useHomeChoicesAndNames } from '../../hooks/useHomeChoicesAndNames';
 type SaveErrorProps = { error: unknown };
 
 /**
- * Why shipping the draft failed. A re-parent across a home boundary (plan shared-content, D1) refused with
+ * Why shipping the draft failed. A re-parent across a home boundary refused with
  * `HOME_IN_USE` gets the same counted explanation as the Home control; anything else, `HOME_FORBIDDEN`
  * included, shows the server's message.
  */

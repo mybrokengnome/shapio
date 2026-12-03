@@ -49,7 +49,7 @@ const TONE = {
 };
 
 /**
- * GraphQL over interfaces (plan interfaces D8, WP3): the interface type from a definition, its members'
+ * GraphQL over interfaces: the interface type from a definition, its members'
  * types, `Entry` on an any-entry relation, the schema of a delivery token granted one member, usage through
  * an interface, and a model untouched by interfaces changing only by `Entry`.
  */
@@ -308,7 +308,7 @@ describe('interfaces: GraphQL', () => {
     );
   });
 
-  /** These read the interface route (`listDelivery`/`getDelivery` with the interface's API ID, WP2). */
+  /** These read the interface route (`listDelivery`/`getDelivery` with the interface's API ID). */
   describe('the interface route', () => {
     it('lists every member in title order, each as its own type with fragments', async () => {
       const data = dataOf(

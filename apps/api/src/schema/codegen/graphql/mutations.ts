@@ -25,7 +25,7 @@ import { assertId, type RootField } from './operations.js';
  * `createPage`, `updatePage`, `deletePage`, `publishPage`, `unpublishPage` (names from naming.ts). They call
  * the content services REST's delivery writes and publish endpoints call, under the same evaluator, and
  * return the entry's identity and state (`EntryState`), never values: writes create drafts. In a lens schema
- * (plan schema-lenses) names and inputs are the client's version's; the delivery write service translates
+ * names and inputs are the client's version's; the delivery write service translates
  * them in the limited form REST writes have (`LENS_WRITE_UNSUPPORTED` for fields that cannot be written).
  */
 type EntryResult = deliveryWritesService.DeliveryWriteResult['data'];
@@ -54,7 +54,7 @@ export const mutationFields = (
   build: SchemaBuild,
   model: ResolvedModelDefinition,
 ): GraphQLFieldConfigMap<unknown, GraphqlContext> => {
-  // Shared entries are written in their home workspace only (plan shared-content, D5): no mutations elsewhere.
+  // Shared entries are written in their home workspace only: no mutations elsewhere.
   // A request through an older cached document is still refused by the content services.
   if (homedElsewhere(build.snapshot, build.snapshot.siteId, model.id)) {
     return {};

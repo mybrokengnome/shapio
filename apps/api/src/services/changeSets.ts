@@ -35,7 +35,7 @@ import {
 import type { ContentServiceContext } from './contentAccess.js';
 
 /**
- * Change sets (developer-face plan §5): create, edit, add and remove entry items, discard, list. Schema drafts
+ * Change sets: create, edit, add and remove entry items, discard, list. Schema drafts
  * are in changeSetDrafts.ts, review in changeSetReview.ts, shipping in publishing/changeSetShip.ts.
  * Routes guard with `changes.manage`; entry items need update permission on their model when added and
  * publish permission when the set ships, shipping needs `changes.ship`, schema drafts need schema permission.
@@ -102,7 +102,7 @@ const parseStatuses = (raw: string | undefined): ChangeSetStatus[] => {
 
 const APPROVAL_FILTER: ReadonlySet<string> = new Set(['none', 'requested', 'approved', 'changes_requested']);
 
-/** `approval=requested,approved`: the approval states a list keeps (plan approval). */
+/** `approval=requested,approved`: the approval states a list keeps. */
 const parseApprovalStatuses = (raw: string): ApprovalStatus[] => {
   const statuses = raw.split(',').filter((value) => value !== '');
   const unknown = statuses.find((status) => !APPROVAL_FILTER.has(status));
@@ -183,7 +183,7 @@ export const listChangeSets = async (
   };
 };
 
-export type NewChangeSetInput = {
+type NewChangeSetInput = {
   title: string;
   description?: string | undefined;
   source?: 'manual' | 'builder' | 'assist' | undefined;

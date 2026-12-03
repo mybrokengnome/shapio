@@ -134,7 +134,7 @@ describe('diffDefinitions', () => {
   });
 });
 
-describe('diffDefinitions: extends (plan polymorphic-types)', () => {
+describe('diffDefinitions: extends', () => {
   it('reports gaining, changing and losing a parent as model.extends', () => {
     const child = { ...base(), extends: id(8) };
     expect(diffDefinitions(base(), child)).toEqual([

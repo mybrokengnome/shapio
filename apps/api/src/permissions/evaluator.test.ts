@@ -370,7 +370,7 @@ describe('permission evaluator', () => {
     expect(await evaluator.canPerform(networkToken, 'users.manage')).toBe(true);
   });
 
-  describe('schema per site (plan site-schema)', () => {
+  describe('schema per site', () => {
     const SITE_MODEL = 'model-site-a';
     const scoped = createStaticFieldVisibility({}, { modelSites: { [SITE_MODEL]: SITE_A } });
     const grants = [

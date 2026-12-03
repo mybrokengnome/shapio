@@ -25,7 +25,7 @@ const DEPTH_CLASSES = ['', 'pl-6', 'pl-9', 'pl-12'] as const;
 const depthClassOf = (depth = 0) => DEPTH_CLASSES[Math.min(Math.max(depth, 0), DEPTH_CLASSES.length - 1)];
 
 /** Options under a heading; empty groups are left out. */
-export type SelectOptionGroup = { label: string; options: readonly SelectOption[] };
+type SelectOptionGroup = { label: string; options: readonly SelectOption[] };
 
 type SelectControlProps = ControlBaseProps & {
   value: string | undefined;

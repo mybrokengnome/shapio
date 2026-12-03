@@ -11,7 +11,7 @@ import {
 } from '../schemas/adminIdentity.js';
 import { ErrorResponseSchema } from '../schemas/error.js';
 
-/** Route schemas of the public app-user endpoints (/api/app-auth, package I). */
+/** Route schemas of the public app-user endpoints (/api/app-auth). */
 
 const closed = { additionalProperties: false } as const;
 
@@ -19,7 +19,7 @@ const AppPasswordSchema = Type.String({ minLength: APP_PASSWORD_MIN_LENGTH, maxL
 const DisplayNameSchema = Type.String({ maxLength: 200 });
 const ProviderSchema = Type.String({ pattern: '^[a-z]{1,20}$' });
 
-export const AppUserSchema = Type.Object({
+const AppUserSchema = Type.Object({
   id: UuidSchema,
   email: Type.String(),
   name: Type.String(),
@@ -30,7 +30,7 @@ export const AppUserSchema = Type.Object({
   lastLoginAt: NullableDateTimeSchema,
 });
 
-export const AppSessionSchema = Type.Object({
+const AppSessionSchema = Type.Object({
   user: AppUserSchema,
   accessToken: Type.String(),
   tokenType: Type.Literal('Bearer'),

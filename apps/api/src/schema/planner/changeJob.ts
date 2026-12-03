@@ -35,14 +35,14 @@ import {
 import { isIndexStep, stepKey, type ContentStep, type PrerequisiteStep } from './steps.js';
 
 /** Stored with the change row so the UI and CLI can say what failed and why. */
-export type ChangeFailure = {
+type ChangeFailure = {
   step?: string;
   reason: string;
   invalidCount?: number;
   sampleEntryIds?: string[];
 };
 
-export type Checkpoint = {
+type Checkpoint = {
   completed: string[];
   watermarks: Record<string, unknown>;
   stepCheckpoints: Record<string, unknown>;
@@ -91,7 +91,7 @@ const contentStepsOf = (steps: readonly PrerequisiteStep[]) =>
   steps.filter((step): step is ContentStep => !isIndexStep(step));
 
 /** Resumable progress of one change's prerequisites, as the job saves it. */
-export type StepsCheckpointIo = {
+type StepsCheckpointIo = {
   checkpoint: unknown;
   saveCheckpoint: (checkpoint: unknown) => Promise<boolean>;
 };
@@ -100,7 +100,7 @@ export type StepsCheckpointIo = {
  * The dry run of the content steps, then the index builds; each resumes from the checkpoint. A change set
  * runs several changes in one job, so where the checkpoint lives is the caller's (`io`).
  */
-export const runSteps = async (
+const runSteps = async (
   deps: HandlerDeps,
   steps: readonly PrerequisiteStep[],
   context: JobContext,
@@ -143,7 +143,7 @@ export const runSteps = async (
  * Runs inside the activation transaction: the watermark re-check, then the content rewrite. Returns what the
  * change leaves to do (the dry run's and the re-check's required-value gaps), or undefined when nothing.
  */
-export const applyContent =
+const applyContent =
   (deps: HandlerDeps, steps: readonly PrerequisiteStep[], checkpoint: Checkpoint) =>
   async (trx: Transaction<DB>, activation: ActivationContext): Promise<ChangeResult | undefined> => {
     const contentSteps = contentStepsOf(steps);
@@ -167,7 +167,7 @@ export const discardStaged = (deps: HandlerDeps, steps: readonly PrerequisiteSte
   deps.ports.migration.discard(contentStepsOf(steps));
 
 /** One job checkpoint holding the prerequisite progress of several changes, keyed by change ID. */
-export const keyedCheckpointIo = (job: JobContext, changeId: string): StepsCheckpointIo => {
+const keyedCheckpointIo = (job: JobContext, changeId: string): StepsCheckpointIo => {
   const all = () => (job.checkpoint ?? {}) as Record<string, unknown>;
   return {
     checkpoint: all()[changeId] ?? null,
@@ -267,8 +267,8 @@ const loadInFlight = async (deps: HandlerDeps, changeIds: readonly string[], con
  * `schema.change`: dry-runs the content steps and builds the indexes of its changes (resuming from the
  * checkpoint), then activates the pending revisions together; the activation re-checks content written
  * after the watermark and rewrites converted values in the same transaction. Content that fails a check
- * fails every change of the job and leaves the previous revisions active and stored content untouched
- * (brief §5); the job itself succeeds, since retrying cannot help.
+ * fails every change of the job and leaves the previous revisions active and stored content untouched;
+ * the job itself succeeds, since retrying cannot help.
  */
 const createSchemaChangeHandler =
   (deps: HandlerDeps): JobHandler =>

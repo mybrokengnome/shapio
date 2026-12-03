@@ -21,7 +21,7 @@ const maintenanceUrl = () => {
   return url;
 };
 
-export const isSqliteRun = () => maintenanceUrl().startsWith('sqlite:');
+const isSqliteRun = () => maintenanceUrl().startsWith('sqlite:');
 
 const isMysqlRun = () => maintenanceUrl().startsWith('mysql:');
 

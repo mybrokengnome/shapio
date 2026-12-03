@@ -73,7 +73,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "axe-core": "catalog:",
     "jsdom": "catalog:",
     "mysql2": "catalog:",
     "pg": "catalog:",

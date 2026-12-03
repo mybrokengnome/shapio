@@ -23,7 +23,7 @@ describe('matchHooks', () => {
     expect(matchHooks(hooks, { apiKey: 'article', id: 'm_123' }, 'beforePublish')).toEqual([]);
   });
 
-  it("runs a parent type's hooks for its kinds, never a kind's hooks for its parent (ADR 0012)", () => {
+  it("runs a parent type's hooks for its kinds, never a kind's hooks for its parent", () => {
     const onPost = () => undefined;
     const onGuide = () => undefined;
     const onRootId = () => undefined;

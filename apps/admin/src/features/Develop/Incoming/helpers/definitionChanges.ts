@@ -16,7 +16,7 @@ const definitionOf = (raw: Record<string, unknown> | null): SchemaDefinition | n
   return parsed.ok ? parsed.definition : null;
 };
 
-export type DefinitionChanges = {
+type DefinitionChanges = {
   before: SchemaDefinition | null;
   after: SchemaDefinition | null;
   /** From this workspace's version to the upstream's, classified the way the planner classifies them. */

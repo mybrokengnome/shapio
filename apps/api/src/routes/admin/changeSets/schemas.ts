@@ -37,25 +37,18 @@ import {
 } from './approvalSchemas.js';
 
 /**
- * /api/admin/change-sets (developer-face plan §5): a named bundle of schema drafts and entry publications that
- * ships as ONE publication snapshot. These schemas are the contract the admin (D2) builds against.
+ * /api/admin/change-sets: a named bundle of schema drafts and entry publications that
+ * ships as ONE publication snapshot. These schemas are the contract the admin builds against.
  */
 
-export const CHANGE_SET_STATUSES = [
-  'open',
-  'scheduled',
-  'shipping',
-  'shipped',
-  'failed',
-  'discarded',
-] as const;
-export const ChangeSetStatusSchema = Type.Enum(CHANGE_SET_STATUSES);
+const CHANGE_SET_STATUSES = ['open', 'scheduled', 'shipping', 'shipped', 'failed', 'discarded'] as const;
+const ChangeSetStatusSchema = Type.Enum(CHANGE_SET_STATUSES);
 /** While `shipping`: preparing (prerequisite dry runs, index builds) or activating (the final transaction). */
-export const ShipPhaseSchema = Nullable(Type.Enum(['preparing', 'activating']));
-export const ChangeSetSourceSchema = Type.Enum(['manual', 'release', 'restore', 'builder', 'assist']);
-export const ItemStatusSchema = Type.Enum(['pending', 'done', 'failed']);
-export const DefinitionCategorySchema = Type.Enum(DEFINITION_CATEGORIES);
-export const SchemaOperationSchema = Type.Enum(['create', 'update', 'delete']);
+const ShipPhaseSchema = Nullable(Type.Enum(['preparing', 'activating']));
+const ChangeSetSourceSchema = Type.Enum(['manual', 'release', 'restore', 'builder', 'assist']);
+const ItemStatusSchema = Type.Enum(['pending', 'done', 'failed']);
+const DefinitionCategorySchema = Type.Enum(DEFINITION_CATEGORIES);
+const SchemaOperationSchema = Type.Enum(['create', 'update', 'delete']);
 
 const ActorSchema = Type.Object({
   type: Type.Enum(['admin', 'token', 'system']),
@@ -64,14 +57,14 @@ const ActorSchema = Type.Object({
 });
 
 /** Why a ship failed: the message, and the item that stopped it (null when not tied to one item). */
-export const ChangeSetErrorSchema = Type.Object({
+const ChangeSetErrorSchema = Type.Object({
   code: Type.String(),
   message: Type.String(),
   itemId: Nullable(UuidSchema),
   details: Type.Optional(Type.Unknown()),
 });
 
-export const EntryItemSchema = Type.Object({
+const EntryItemSchema = Type.Object({
   id: UuidSchema,
   kind: Type.Literal('entry'),
   position: Type.Integer(),
@@ -87,13 +80,13 @@ export const EntryItemSchema = Type.Object({
   status: ItemStatusSchema,
   error: NullableString,
   /**
-   * A pulled item whose entry does not exist on this instance yet (plan promotion): the ship creates it with
+   * A pulled item whose entry does not exist on this instance yet: the ship creates it with
    * `entryId`. Until then there is no entry to open; the title comes from what the item publishes.
    */
   newEntry: Type.Boolean(),
 });
 
-export const SchemaItemSchema = Type.Object({
+const SchemaItemSchema = Type.Object({
   id: UuidSchema,
   kind: Type.Literal('schema'),
   position: Type.Integer(),
@@ -112,7 +105,7 @@ export const SchemaItemSchema = Type.Object({
   outcome: ChangeResultSchema,
 });
 
-export const ChangeSetItemSchema = Type.Union([EntryItemSchema, SchemaItemSchema]);
+const ChangeSetItemSchema = Type.Union([EntryItemSchema, SchemaItemSchema]);
 
 const summaryFields = {
   id: UuidSchema,
@@ -140,7 +133,7 @@ const summaryFields = {
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
   version: Type.Integer(),
-  /** Approval (plan approval-workflows): where the review stands and whether the caller may sign off. */
+  /** Approval: where the review stands and whether the caller may sign off. */
   approval: ChangeSetApprovalSummarySchema,
   /** A pulled set's provenance (origin, then every hop; the direct upstream's hop names the environment). */
   promotedFrom: Nullable(PromotedFromSchema),
@@ -148,7 +141,7 @@ const summaryFields = {
   stagedMediaBytes: NullableInteger,
 };
 
-export const ChangeSetSummarySchema = Type.Object(summaryFields);
+const ChangeSetSummarySchema = Type.Object(summaryFields);
 export const ChangeSetSchema = Type.Object({
   ...summaryFields,
   /** The full approval block: the summary, the frozen workflow and every sign-off. */
@@ -175,7 +168,7 @@ export const ListChangeSetsQuerySchema = Type.Object(
     /** Comma-separated approval states (`none`, `requested`, `approved`, `changes_requested`). */
     approval: Type.Optional(Type.String({ maxLength: 200, pattern: '^[a-z_,]+$' })),
     /**
-     * Only sets in review the caller can sign off now (plan approval-workflows). A page can be short and
+     * Only sets in review the caller can sign off now. A page can be short and
      * still have a next cursor: one call scans a bounded number of sets.
      */
     awaitingMe: Type.Optional(Type.Boolean()),
@@ -191,7 +184,7 @@ export const listChangeSetsSchema = {
 
 export const getChangeSetSchema = { params: IdParamsSchema, response: { 200: ChangeSetSchema, ...errors } };
 
-// Approval (plan approval) -------------------------------------------------------------------------
+// Approval -------------------------------------------------------------------------
 
 /** `POST /:id/approval/request { note? }` and `POST /:id/approval/approve { note? }`. */
 export const approvalWithNoteSchema = {
@@ -275,7 +268,7 @@ export const removeItemSchema = { params: ItemParamsSchema, response: { 200: Cha
 export const DraftParamsSchema = Type.Object({ id: UuidSchema, definitionId: StableIdSchema });
 export type DraftParams = Static<typeof DraftParamsSchema>;
 
-export const SchemaDraftSchema = Type.Object({
+const SchemaDraftSchema = Type.Object({
   id: UuidSchema,
   changeSetId: UuidSchema,
   definitionId: StableIdSchema,
@@ -331,6 +324,7 @@ export const deleteSchemaDraftSchema = {
 
 // Review -------------------------------------------------------------------------------------------
 
+/** One changed field of an entry, with readable summaries; the dry run's entry fields share it. */
 export const FieldDiffSchema = Type.Object({
   fieldId: Type.String(),
   apiKey: Type.String(),
@@ -342,16 +336,16 @@ export const FieldDiffSchema = Type.Object({
   summary: Type.Object({ before: NullableString, after: NullableString }),
 });
 
-export const ReviewIssueSchema = Type.Object({
+const ReviewIssueSchema = Type.Object({
   path: Type.String(),
   code: Type.String(),
   message: Type.String(),
-  /** Interface issues on a member (plan interfaces): the interface and the contract field's API ID. */
+  /** Interface issues on a member: the interface and the contract field's API ID. */
   interfaceId: Type.Optional(Type.String()),
   fieldApiKey: Type.Optional(Type.String()),
 });
 
-export const ReviewEntryItemSchema = Type.Object({
+const ReviewEntryItemSchema = Type.Object({
   itemId: UuidSchema,
   entryId: UuidSchema,
   modelId: UuidSchema,
@@ -366,7 +360,7 @@ export const ReviewEntryItemSchema = Type.Object({
    */
   draftVersion: NullableInteger,
   /**
-   * The item came with a change set pulled from another instance (plan promotion): it publishes the data it
+   * The item came with a change set pulled from another instance: it publishes the data it
    * carries, not a draft, and ships only if this workspace still holds the state it expects.
    */
   pulled: Type.Boolean(),
@@ -385,7 +379,7 @@ export const ReviewEntryItemSchema = Type.Object({
   issues: Type.Array(ReviewIssueSchema),
 });
 
-export const ReviewSchemaItemSchema = Type.Object({
+const ReviewSchemaItemSchema = Type.Object({
   itemId: UuidSchema,
   draftId: UuidSchema,
   definitionId: StableIdSchema,
@@ -414,7 +408,7 @@ export const ReviewSchemaItemSchema = Type.Object({
   beforeRevisionId: Nullable(UuidSchema),
 });
 
-export const NOT_RESTORABLE_REASONS = [
+const NOT_RESTORABLE_REASONS = [
   'entry_deleted',
   'model_missing',
   'publishing_disabled',
@@ -423,11 +417,11 @@ export const NOT_RESTORABLE_REASONS = [
   'invalid',
   'unique_conflict',
   'kind_changed',
-  // A home workspace's shared entry, listed on a workspace that reads it (plan shared-content, D3).
+  // A home workspace's shared entry, listed on a workspace that reads it.
   'sharedEntry',
 ] as const;
 
-export const NotRestorableSchema = Type.Object({
+const NotRestorableSchema = Type.Object({
   entryId: UuidSchema,
   modelId: UuidSchema,
   modelKey: NullableString,
@@ -436,7 +430,7 @@ export const NotRestorableSchema = Type.Object({
   detail: Type.String(),
 });
 
-export const FieldConsumersSchema = Type.Object({
+const FieldConsumersSchema = Type.Object({
   modelId: UuidSchema,
   fieldId: Type.String(),
   apiKey: Type.String(),
@@ -461,7 +455,7 @@ export const FieldConsumersSchema = Type.Object({
   otherSites: Nullable(Type.Object({ consumers: Type.Integer(), reads: Type.Integer() })),
 });
 
-export const ChangeSetReviewSchema = Type.Object({
+const ChangeSetReviewSchema = Type.Object({
   changeSet: ChangeSetSchema,
   entries: Type.Array(ReviewEntryItemSchema),
   schema: Type.Array(ReviewSchemaItemSchema),
@@ -531,7 +525,7 @@ export const scheduleSchema = {
 
 // Timeline ------------------------------------------------------------------------------------------
 
-export const TimelineEventSchema = Type.Object({
+const TimelineEventSchema = Type.Object({
   at: DateTimeSchema,
   /** created, updated, item_added, item_removed, schema_draft_saved, scheduled, unscheduled, shipping,
    * shipped, failed, discarded, item.changedAfterReview, item.draftKept, approval.requested, approval.signed,
@@ -555,7 +549,7 @@ export const TimelineEventSchema = Type.Object({
       toVersion: NullableInteger,
     }),
   ),
-  /** Approval rows (plan approval-workflows): the round, the stage and, for a sign-off, k of required. */
+  /** Approval rows: the round, the stage and, for a sign-off, k of required. */
   approval: Nullable(
     Type.Object({
       round: NullableInteger,
@@ -572,7 +566,7 @@ export const getTimelineSchema = {
 
 // Unassigned work -----------------------------------------------------------------------------------
 
-export const UnassignedEntrySchema = Type.Object({
+const UnassignedEntrySchema = Type.Object({
   entryId: UuidSchema,
   modelId: UuidSchema,
   modelKey: NullableString,

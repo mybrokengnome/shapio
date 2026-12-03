@@ -24,7 +24,7 @@ const sortKeys = (value: unknown): unknown => {
 
 export const canonicalJson = (value: unknown): string => `${JSON.stringify(sortKeys(value), null, 2)}\n`;
 
-/** Field properties that mean nothing on an interface's contract field (plan interfaces). */
+/** Field properties that mean nothing on an interface's contract field. */
 const CONTRACT_FIELD_OMITTED = ['editor', 'width', 'deprecated', 'defaultValue'] as const;
 
 /**

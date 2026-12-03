@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Schema lenses (plan schema-lenses): the history a lens needs and two columns other packages use.
+ * Schema lenses: the history a lens needs and two columns other packages use.
  * - `schema_activations`: which revision of each definition, in which scope, every global schema version
  *   made active (`revision_id` null: deleted at that version). Activation writes a row in its own
  *   transaction from now on. Baseline: one row per live definition from `model_active_versions`, marked

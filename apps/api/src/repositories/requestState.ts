@@ -61,7 +61,7 @@ export const read = async (lookup: SiteLookup | undefined, trx: Executor = db): 
   };
 };
 
-/** What an in-process delivery call reads besides the request state (plan next-in-process §2). */
+/** What an in-process delivery call reads besides the request state. */
 export type DeliveryStateRow = RequestStateRow & {
   /** The release the server last started with; null before a server of this release started. */
   release: string | null;

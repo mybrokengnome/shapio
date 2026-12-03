@@ -41,7 +41,7 @@ import {
 import { viewAfterWrite, type AdminEntryView } from './contentReads.js';
 
 /**
- * Change kind (plan polymorphic-types, D11): an entry moves to another model of its family. Values of the
+ * Change kind: an entry moves to another model of its family. Values of the
  * fields the new kind lacks are dropped (history keeps them); fields the new kind adds start from their
  * defaults. Every head moves in one transaction: one new revision per distinct head revision (a draft and a
  * published head that shared one share the new one), the derivations, the unique registry, the publication
@@ -49,9 +49,9 @@ import { viewAfterWrite, type AdminEntryView } from './contentReads.js';
  * entry's model. Older snapshots keep serving the entry under its old kind: the log's model is historical.
  */
 
-export type DroppedField = { id: string; apiKey: string; label: string };
+type DroppedField = { id: string; apiKey: string; label: string };
 
-export type KindTarget = { modelId: string; modelKey: string; routeKey: string };
+type KindTarget = { modelId: string; modelKey: string; routeKey: string };
 
 export type ChangeKindInput = {
   targetModelKey: string;
@@ -63,7 +63,7 @@ export type ChangeKindInput = {
   acknowledgeDroppedFields?: boolean;
 };
 
-export type ChangeKindResult = {
+type ChangeKindResult = {
   droppedFields: DroppedField[];
   target: KindTarget;
   /** The entry as its new kind; absent on a dry run. */
@@ -233,7 +233,7 @@ const moveHeads = async (
   const revisions = new Map<string, string>();
   const published: Array<{ locale: string; revisionId: string }> = [];
   for (const head of heads) {
-    // Item IDs stay unique in what is written (plan item-ids): a repeat stored before IDs were checked is renewed.
+    // Item IDs stay unique in what is written: a repeat stored before IDs were checked is renewed.
     const data = withUniqueItemIds(
       dataForTarget(head.data, dropped, source, target),
       target.definition.fields,

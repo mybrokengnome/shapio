@@ -2,7 +2,7 @@ import { RESTORE_MAX_ITEMS } from './publishing.js';
 import { MAX_CONTENT_DEPTH } from './requestBody.js';
 
 /**
- * Pulling a change set from another instance (plan promotion, ADR 0016). The job name and the webhook event
+ * Pulling a change set from another instance. The job name and the webhook event
  * live with the other publishing ones (`PUBLISHING_JOBS.changeSetPull`, `CHANGE_SET_EVENTS.pulled`).
  */
 
@@ -42,11 +42,10 @@ export const CANCELABLE_PROMOTION_STATUSES = [
 
 /**
  * A bundle as a whole, and one of its lines. The whole-bundle cap is the ceiling: an upstream never writes more,
- * and a pulling instance reads at most PROMOTION_MAX_BUNDLE_BYTES (default below, at most this), because the plan
- * holds the parsed bundle in memory (about five times its size; security review M4).
+ * and a pulling instance reads at most PROMOTION_MAX_BUNDLE_BYTES (default 32 MiB, at most this), because the plan
+ * holds the parsed bundle in memory (about five times its size).
  */
 export const PROMOTION_MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
-export const PROMOTION_DEFAULT_PULL_BUNDLE_BYTES = 32 * 1024 * 1024;
 export const PROMOTION_MAX_LINE_BYTES = 16 * 1024 * 1024;
 /**
  * The deepest one bundle record may nest: an entry record holds content (at most `MAX_CONTENT_DEPTH`) under the
@@ -69,7 +68,7 @@ export const PROMOTION_MAX_PULL_AGE_MS = 2 * 60 * 60 * 1000;
 /**
  * The window of PROMOTION_RATE_LIMIT_MAX: requests that make this instance call an upstream (test, incoming,
  * dry run, pull), per admin or admin API token. Each one opens outbound connections and a dry run reads a
- * whole bundle into memory (security review M4).
+ * whole bundle into memory.
  */
 export const PROMOTION_OUTBOUND_RATE_WINDOW_MS = 60 * 1000;
 /**

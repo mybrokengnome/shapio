@@ -32,7 +32,7 @@ type BindingsBody = { siteId: string; public: string[]; authenticated: string[] 
 const codeOf = (response: LightMyRequestResponse) => response.json<{ error: { code: string } }>().error.code;
 
 /**
- * Sites as a permission boundary (plan agentic-ecosystem §H, G3): role assignments per site, network vs site
+ * Sites as a permission boundary: role assignments per site, network vs site
  * actions, `me` per site, app users per site and the per-site `public`/`authenticated` bindings.
  */
 describe('sites and permissions (plan §H, G3)', () => {
@@ -259,7 +259,7 @@ describe('sites and permissions (plan §H, G3)', () => {
       const siteAdmin = await adminWith([{ roleId: roleIds.admin ?? '', siteId: marketingId }]);
       const onSite = as(siteAdmin, 'marketing');
       expect((await onSite.get('/api/admin/users')).statusCode).toBe(403);
-      // A role on one site creates that site's own definitions (plan site-schema), never shared ones.
+      // A role on one site creates that site's own definitions, never shared ones.
       const newModel = {
         definition: { kind: 'collection', apiKey: 'nope', label: 'Nope', fields: [] },
       };

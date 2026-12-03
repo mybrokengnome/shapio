@@ -66,7 +66,7 @@ export const loginAppUser = (app: FastifyInstance, email: string, password = APP
   });
 
 /** Replaces a role's grants directly in the database (built-in or custom) and bumps the permissions version. */
-export const setAppRoleGrants = async (db: Database, roleId: string, grants: readonly GrantSpec[]) =>
+const setAppRoleGrants = async (db: Database, roleId: string, grants: readonly GrantSpec[]) =>
   db.transaction().execute(async (trx) => {
     await appRolesRepository.deletePermissionsForRole(roleId, trx);
     await appRolesRepository.insertPermissions(

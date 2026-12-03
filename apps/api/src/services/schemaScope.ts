@@ -24,14 +24,14 @@ import {
 } from './schemaDefinitions.js';
 
 /**
- * Sharing a definition with every site, or keeping it on one (plan site-schema, rule 2). A scope change is
+ * Sharing a definition with every site, or keeping it on one. A scope change is
  * metadata: it writes a new revision of the same definition (so the per-model version moves and every
  * editor's optimistic token with it), bumps the global schema version and takes no snapshot (rule 7).
  * Site → shared needs every view to stay valid with the definition in it; shared → site needs no other site
  * to hold an entry of it (checked again under the activation's exclusive lock, so no concurrent writer on
  * another site can slip one in) and nothing shared or on another site to reference it.
  */
-export type ScopeChangeInput = {
+type ScopeChangeInput = {
   category: DefinitionCategory;
   id: string;
   scope: DefinitionScope;
@@ -41,7 +41,7 @@ export type ScopeChangeInput = {
   expectedVersion: number;
 };
 
-export type ScopeChangeOutcome = {
+type ScopeChangeOutcome = {
   status: 'activated' | 'unchanged';
   definitionId: string;
   scope: DefinitionScope;
@@ -112,7 +112,7 @@ export const changeScope = async (
       schemaVersion: context.snapshot.version,
     };
   }
-  // A family moves together (plan polymorphic-types D3): from its root, every kind with it.
+  // A family moves together: from its root, every kind with it.
   const network = context.snapshot.network;
   const [rootId] = network.ancestors(input.id);
   if (rootId !== undefined) {
@@ -136,7 +136,7 @@ export const changeScope = async (
   /** No other site may hold an entry of any member of the family. */
   const assertNoEntriesElsewhere = async (executor: Parameters<typeof entriesElsewhere>[0]) => {
     // Components and interfaces hold no entries of their own (an interface's members are checked by
-    // validation: a site's interface may only have that site's members, plan interfaces D3).
+    // validation: a site's interface may only have that site's members).
     if (target === null || !isModelDefinition(active.definition)) {
       return;
     }

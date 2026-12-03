@@ -14,9 +14,9 @@ const siteOf = async (siteId: string | null, trx: Parameters<OutboxSubscriber>[1
 };
 
 /**
- * The webhook dispatcher: for each outbox event (relayed in order, one transaction per event, ADR 0007),
+ * The webhook dispatcher: for each outbox event (relayed in order, one transaction per event),
  * a delivery and a delivery job for every enabled webhook subscribed to it, in the relay's transaction. A
- * site's webhooks get that site's events; network webhooks get every site's (sites plan §H). The body
+ * site's webhooks get that site's events; network webhooks get every site's. The body
  * names the site.
  */
 export const webhookOutboxSubscriber: OutboxSubscriber = async (event, trx) => {

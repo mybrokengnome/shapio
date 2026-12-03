@@ -33,7 +33,7 @@ import { loadActiveSnapshot, loadProposedSnapshot } from './proposed.js';
 import { scanEntries } from './scan.js';
 
 /**
- * The content side of an activation (ADR 0002 pipeline), inside the activation transaction under the
+ * The content side of an activation, inside the activation transaction under the
  * exclusive model locks, so no entry write runs concurrently:
  * 1. the delta re-check: entries with a head written after the dry run's watermark are proposed and checked
  *    like the dry run did (their staged unique claims released and made anew first);
@@ -46,7 +46,7 @@ type Context = {
   steps: readonly ContentStep[];
   proposed: SchemaById;
   activation: ActivationContext;
-  /** What item IDs are derived under before and after the change (plan item-ids). */
+  /** What item IDs are derived under before and after the change. */
   itemIds: ConversionItemIds;
 };
 
@@ -173,7 +173,7 @@ const headKey = (head: { locale: string; state: string }) => `${head.locale}|${h
 /**
  * Writes one entry in its proposed form: entry-level conversions first, then converted values. Every head the
  * change rewrites, or whose instances would read with other IDs under the new schema, stores the IDs its
- * instances read with before (plan item-ids), carried through the conversion: the same instance keeps one ID
+ * instances read with before, carried through the conversion: the same instance keeps one ID
  * in the draft and the published version, and a client holding it can send it back.
  */
 const rewriteEntry = async (

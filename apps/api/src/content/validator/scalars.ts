@@ -2,6 +2,7 @@ import {
   BIGINTEGER_PATTERN,
   DATE_PATTERN,
   DECIMAL_PATTERN,
+  EMAIL_PATTERN,
   isStableId,
   SLUG_PATTERN,
   TIME_PATTERN,
@@ -11,20 +12,19 @@ import {
 import type { IssueCode } from './issues.js';
 
 /**
- * Value rules for scalar data types (ADR 0001 storage formats). Each returns the canonical stored value or
+ * Value rules for scalar data types (their storage formats). Each returns the canonical stored value or
  * a problem. Canonical forms are what make text sorting and containment equality correct:
  * - datetime: UTC with milliseconds, `YYYY-MM-DDTHH:mm:ss.sssZ` (offsets are converted to UTC);
  * - time: `HH:mm:ss.sss`;
  * - decimal and biginteger: strings (numbers are accepted when they convert exactly).
  */
-export type ScalarOutcome = { ok: true; value: unknown } | { ok: false; code: IssueCode; message: string };
+type ScalarOutcome = { ok: true; value: unknown } | { ok: false; code: IssueCode; message: string };
 
 const ok = (value: unknown): ScalarOutcome => ({ ok: true, value });
 const problem = (code: IssueCode, message: string): ScalarOutcome => ({ ok: false, code, message });
 
 const INPUT_DATETIME =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
 const DEFAULT_URL_PROTOCOLS = ['http', 'https', 'mailto', 'tel'];
 
@@ -61,7 +61,7 @@ export const canonicalTime = (value: unknown): string | undefined => {
 };
 
 /** Decimal strings compared exactly (BigInt on a common scale). */
-export const compareDecimal = (a: string, b: string): number => {
+const compareDecimal = (a: string, b: string): number => {
   const scale = (text: string) => (text.split('.')[1] ?? '').length;
   const digits = Math.max(scale(a), scale(b));
   const toBig = (text: string) => {
@@ -181,7 +181,7 @@ const checkString = (field: FieldDefinition, value: unknown): ScalarOutcome => {
         ? checkLength(value, field.settings)
         : problem('INVALID_FORMAT', 'may only contain letters, digits and _ . ~ -');
     case 'email':
-      return EMAIL.test(value) && value.length <= MAX_EMAIL_LENGTH
+      return EMAIL_PATTERN.test(value) && value.length <= MAX_EMAIL_LENGTH
         ? ok(value)
         : problem('INVALID_FORMAT', 'must be an email address');
     case 'url':

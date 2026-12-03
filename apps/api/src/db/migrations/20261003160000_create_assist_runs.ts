@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Editor assists (plan agentic-ecosystem §A0, §I): one `assist_runs` row per assist request (who, which
+ * Editor assists: one `assist_runs` row per assist request (who, which
  * action, which model, token usage, duration, outcome). Never prompt or response text. Content-ops runs are
  * jobs: `job_id` points at the job whose result holds the proposals. Pruned by the retention job after
  * USAGE_RETENTION_DAYS. Change sets an assist run opens are marked `source = 'assist'`.

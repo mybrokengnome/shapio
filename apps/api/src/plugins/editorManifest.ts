@@ -4,7 +4,7 @@ import type { EditorManifest } from '../extensions/editorManifest.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    /** Custom field editors from the project (read at startup; ADR 0009). */
+    /** Custom field editors from the project (read at startup). */
     editorManifest: EditorManifest;
   }
 }

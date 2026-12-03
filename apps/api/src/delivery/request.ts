@@ -51,7 +51,7 @@ export type MatchedRequest = {
   route: DeliveryRoute;
   query: string;
   site: string | undefined;
-  /** `?schemaVersion=` (plan schema-lenses): the shape the call reads in; null for today's. */
+  /** `?schemaVersion=`: the shape the call reads in; null for today's. */
   schemaVersion: string | null;
   /**
    * A version the path could not name (malformed, repeated): answered, like every lens-specific error, only
@@ -183,7 +183,7 @@ const dispatch = async (
   unloaded: ContentServiceContext,
   { route, query, schemaVersion, schemaVersionError }: MatchedRequest,
 ): Promise<unknown> => {
-  // A version is read only after the call is authorized, as over HTTP (plan schema-lenses).
+  // A version is read only after the call is authorized, as over HTTP.
   const base = await deferSchemaLens(unloaded, schemaVersion);
   switch (route.kind) {
     case 'list': {

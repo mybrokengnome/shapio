@@ -33,7 +33,7 @@ const NOT_HERE =
   'is not an item of this list. If the list changed since you read it, read it again; to add an item copied from elsewhere, send it with "id": null.';
 
 /**
- * The thirteenth review (plan item-ids). A new item a client copies, through an older schema version, from a head it
+ * The thirteenth review. A new item a client copies, through an older schema version, from a head it
  * read stores what the same write without a version stores (the fields it cannot write there are carried from that
  * head), and sending it again changes nothing. Items copied or moved with their ids from another entry or another
  * field, where items can hold values hidden from the caller, are new when every stored item is still claimed, and

@@ -12,7 +12,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const MIGRATIONS = { postgres: postgresMigration, mysql: mysqlMigration, sqlite: sqliteMigration } as const;
 
 /**
- * A reading workspace's number may link several homes (plan shared-content, D3), on every dialect: `up` (in
+ * A reading workspace's number may link several homes, on every dialect: `up` (in
  * the template) allows it, `down` keeps the link of the lowest home ID per number and restores one link per
  * number, `up` again allows several.
  */

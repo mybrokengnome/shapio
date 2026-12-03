@@ -1,17 +1,13 @@
 import { sql, type RawBuilder } from 'kysely';
+import { postgresTextMatches } from '../../../db/sql/text.js';
 import { CONTENT_HEADS_COLUMNS } from '../heads.js';
 import { modelIdMatches } from './modelMatch.js';
-import type {
-  ContentSqlDialect,
-  ReferenceIds,
-  SnapshotArm,
-  ListElement,
-  TextMatchOperator,
-  ValueCast,
-} from './types.js';
+import { snapshotCteOf } from './snapshot.js';
+import { textMatch } from './textMatch.js';
+import type { ContentSqlDialect, ReferenceIds, SnapshotArm, ListElement, ValueCast } from './types.js';
 
 /**
- * PostgreSQL content SQL (ADR 0001): JSONB with a GIN `jsonb_path_ops` index serving containment, so
+ * PostgreSQL content SQL: JSONB with a GIN `jsonb_path_ops` index serving containment, so
  * equality on a field without an index is emitted as `filter_data @> {...}`; ranges, sorts and equality on
  * indexed fields (filterable or sortable) use per-field B-tree expression indexes built `CONCURRENTLY` with a
  * matching `CREATE STATISTICS` object.
@@ -58,21 +54,6 @@ const ARRAY_TYPES: Readonly<Record<ListElement, RawBuilder<unknown>>> = {
 
 const MISSING_JSON = sql`('null'::jsonb, '""'::jsonb, '[]'::jsonb)`;
 
-/** LIKE escaping (the default `\` escape character). */
-export const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
-
-const likePattern = (operator: TextMatchOperator | '$containsi', text: string) => {
-  const escaped = escapeLike(text);
-  switch (operator) {
-    case '$startsWith':
-      return `${escaped}%`;
-    case '$endsWith':
-      return `%${escaped}`;
-    default:
-      return `%${escaped}%`;
-  }
-};
-
 const fieldText = (fieldId: string): RawBuilder<unknown> => sql`(${DATA} ->> ${sql.lit(fieldId)})`;
 
 const fieldJson = (fieldId: string): RawBuilder<unknown> => sql`(${DATA} -> ${sql.lit(fieldId)})`;
@@ -113,10 +94,10 @@ const containmentOn =
     sql`(${target} @> ${JSON.stringify(document)}::jsonb)`;
 
 /** Against `filter_data`, served by `entry_heads_filter_data_gin`. */
-export const filterContainment: Containment = containmentOn(FILTER_DATA);
+const filterContainment: Containment = containmentOn(FILTER_DATA);
 
 /** Against the whole `data`, served by `entry_heads_data_gin` (an upgraded instance until the switch). */
-export const documentContainment: Containment = containmentOn(DATA);
+const documentContainment: Containment = containmentOn(DATA);
 
 /** Published revisions of a model (or a family) of one workspace as of its sequence (a `snapshotCte` arm, relation targets). */
 // Revisions have no `filter_data`; their `data` stands in for it, which every containment the compiler emits
@@ -172,7 +153,7 @@ const postgresDialectWith = (containment: Containment): ContentSqlDialect => ({
     if (target.indexed && target.cast) {
       // The index expression (and its statistics) serve the filter; a GIN containment match must recheck,
       // and decompress, every candidate row. `is not null` keeps it false, never null, for a missing value,
-      // like containment, so `$ne`/`$nin`/`$not` still include missing values (ADR 0001 amendment).
+      // like containment, so `$ne`/`$nin`/`$not` still include missing values.
       const expression = fieldValue(target.fieldId, target.cast);
       return sql`(${expression} = ${castParameter(value, target.cast)} and ${expression} is not null)`;
     }
@@ -184,21 +165,12 @@ const postgresDialectWith = (containment: Containment): ContentSqlDialect => ({
     const json = fieldJson(fieldId);
     return sql`(${json} is null or ${json} in ${MISSING_JSON})`;
   },
-  textMatch: (fieldId, operator, text) =>
-    operator === '$notContains'
-      ? sql`(coalesce(${fieldText(fieldId)}, '') not like ${likePattern(operator, text)})`
-      : sql`(${fieldText(fieldId)} like ${likePattern(operator, text)})`,
-  containsInsensitive: (fieldId, text) =>
-    sql`(${fieldText(fieldId)} ilike ${likePattern('$containsi', text)})`,
+  textMatch: (fieldId, operator, text) => textMatch(postgresTextMatches, fieldText(fieldId), operator, text),
+  containsInsensitive: (fieldId, text) => postgresTextMatches.containsInsensitive(fieldText(fieldId), text),
 
   localeRank: (chain, column) => sql`array_position(${[...chain]}::text[], ${column})`,
   sortDirection: (direction) => (direction === 'desc' ? sql`desc` : sql`asc`),
-  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${sql.join(
-    source.arms.map(snapshotRows),
-    sql`
-    union all`,
-  )}
-  ) `,
+  snapshotCte: snapshotCteOf(snapshotRows),
   snapshotRows,
   referenceIds,
 

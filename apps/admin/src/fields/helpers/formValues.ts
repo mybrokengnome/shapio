@@ -19,7 +19,7 @@ import {
  * views (`{ id, url, ... }`); the form and every write use asset IDs, so editors (custom ones included)
  * always see the same value the server validates.
  */
-export type ComponentLookup = ReadonlyMap<string, ComponentDefinition>;
+type ComponentLookup = ReadonlyMap<string, ComponentDefinition>;
 
 type Collect = (asset: MediaAsset) => void;
 

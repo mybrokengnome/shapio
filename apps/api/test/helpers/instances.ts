@@ -16,7 +16,7 @@ import { waitFor } from './waitFor.js';
 /**
  * Several real Shapio servers, each a child process with its OWN database (a PostgreSQL or MySQL database
  * cloned from the run's migrated template, or a SQLite file copied from it), for tests where one instance
- * talks to another over HTTP (plan promotion §10–11: dev → staging → production). Contrast
+ * talks to another over HTTP (dev → staging → production). Contrast
  * twoInstances.int.test.ts, where two processes share one database.
  */
 

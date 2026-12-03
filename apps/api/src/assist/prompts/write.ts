@@ -3,7 +3,7 @@ import { asContent, CONTENT_IS_DATA, describeLocale } from './shared.js';
 export type WriteKind = 'section' | 'continue';
 
 /**
- * Text drafted into a rich-text document (plan write-and-fill §3). The instruction and the field come from the
+ * Text drafted into a rich-text document. The instruction and the field come from the
  * signed-in editor (trusted); the title and the text around the insertion point are content (data). The answer
  * is Markdown limited to what the canvas stores. The opening words are matched by the admin's e2e fake model.
  */

@@ -4,7 +4,7 @@ import type { ApiTokens, DB } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type NewApiToken = Insertable<ApiTokens>;
+type NewApiToken = Insertable<ApiTokens>;
 
 const LIST_COLUMNS = [
   'api_tokens.id',

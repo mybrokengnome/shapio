@@ -7,7 +7,7 @@ import type { DatabaseSync, SQLInputValue, SQLOutputValue } from 'node:sqlite';
  * constraints; a database file is therefore only fully usable through Shapio (another SQLite client lacks
  * them).
  */
-export type ConnectionHooks = {
+type ConnectionHooks = {
   /** The transaction's start time (or this statement's, outside a transaction), as stored text. */
   now: () => string;
   /** Next value of a named counter in `sequences`. */

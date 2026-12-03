@@ -6,9 +6,9 @@ import type { SiteRef } from './actorContext.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type AuditActorType = 'admin' | 'app_user' | 'token' | 'anonymous' | 'system';
+type AuditActorType = 'admin' | 'app_user' | 'token' | 'anonymous' | 'system';
 
-export type AuditInput = {
+type AuditInput = {
   actor: Principal;
   /** Dotted, past-tense-free verb phrase, e.g. `schema.activate`, `session.revoke`. */
   action: string;

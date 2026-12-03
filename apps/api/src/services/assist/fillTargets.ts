@@ -1,5 +1,6 @@
 import { ASSIST_CONTENT_OPS_MAX_FINDINGS, ASSIST_FILL_SCAN_LIMIT } from '../../constants/assist.js';
 import { isMissingValue } from '../../content/validator/index.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { listFindings } from '../contentHealthReads.js';
 import { listAdminEntries } from '../contentReads.js';
 import type { AssistServiceContext } from './context.js';
@@ -48,9 +49,6 @@ export const requiredEmptyGroups = async (
   } while (cursor && groups.size <= ASSIST_CONTENT_OPS_MAX_FINDINGS);
   return [...groups.values()].slice(0, ASSIST_CONTENT_OPS_MAX_FINDINGS);
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The target's value in a list row's data (API IDs, as the admin list returns it). */
 const listedValue = (data: Record<string, unknown>, target: SuggestTarget): unknown => {

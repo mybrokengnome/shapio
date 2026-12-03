@@ -26,7 +26,7 @@ type ContractFixSheetProps = {
 const NO_ISSUES: readonly MissingContractIssue[] = [];
 
 /**
- * The review of an interface whose new contract fields some members lack (plan interfaces decision 4): the
+ * The review of an interface whose new contract fields some members lack: the
  * members missing them, and the offer to add them to every member here in one change set with the
  * interface's change. Members on another site are listed with where to add the field first.
  */

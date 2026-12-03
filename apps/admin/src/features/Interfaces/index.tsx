@@ -17,7 +17,7 @@ import { ExternalLink } from '@/features/Publishing/ExternalLink';
 
 /**
  * `/develop/interfaces`: contracts of fields that several types share, so a relation or a list can take any
- * of them (Develop → Interfaces, plan interfaces D11).
+ * of them (Develop → Interfaces).
  */
 export const Interfaces = () => {
   const { t } = useTranslation();

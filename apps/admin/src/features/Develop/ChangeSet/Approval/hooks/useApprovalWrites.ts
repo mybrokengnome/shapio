@@ -8,7 +8,7 @@ import {
 } from '@/api/changeSets';
 
 /**
- * The four approval writes for one set, each with its confirmation toast (plan approval-workflows). Failures come back
+ * The four approval writes for one set, each with its confirmation toast. Failures come back
  * to the caller (the popover shows them inline); `clear` has no form, so its failure is a toast.
  */
 export const useApprovalWrites = (setId: string) => {

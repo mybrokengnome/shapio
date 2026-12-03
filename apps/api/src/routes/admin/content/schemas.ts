@@ -102,7 +102,7 @@ export const restoreRevisionSchema = {
   response: entry,
 };
 
-/** Change kind (plan polymorphic-types, D11): the entry's new kind, within its family. */
+/** Change kind: the entry's new kind, within its family. */
 export const changeKindSchema = {
   params: EntryParamsSchema,
   querystring: Type.Object(
@@ -134,7 +134,7 @@ export const changeKindSchema = {
   },
 };
 
-/** Who links to an entry (plan shared-content, D6): the `ENTRY_REFERENCED` details, for confirmations. */
+/** Who links to an entry: the `ENTRY_REFERENCED` details, for confirmations. */
 export const getReferrersSchema = {
   params: EntryParamsSchema,
   response: {

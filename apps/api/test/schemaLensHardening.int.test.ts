@@ -51,7 +51,7 @@ const appErrorOf = async (work: () => unknown): Promise<AppError> => {
 const URLS = { absoluteUrl: (path: string) => `http://localhost${path}` } as unknown as UrlBuilder;
 
 /**
- * Review findings on activation history and lens views (plan schema-lenses, WP2 hardening): a view stays
+ * Review findings on activation history and lens views (hardening): a view stays
  * consistent when history is not, compiled lenses see every revision they read, an impossible history
  * conflict is not reported as a taken API ID, views are cached while the backfill runs and dropped when it
  * finishes (generated contracts included), and the backfill repairs the rows an earlier run wrote.

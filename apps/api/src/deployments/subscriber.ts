@@ -9,7 +9,7 @@ import type { TriggerPolicy } from './types.js';
 export const policyFor = (event: { type: string; payload: unknown }): TriggerPolicy | undefined => {
   switch (event.type) {
     // `shared_entries.changed`: a home's shared entries changed, and this workspace took a number that reads
-    // them (plan shared-content, D4).
+    // them.
     case 'entry.published':
     case 'entry.unpublished':
     case SHARED_ENTRIES_CHANGED_EVENT:
@@ -30,9 +30,9 @@ export const policyFor = (event: { type: string; payload: unknown }): TriggerPol
 };
 
 /**
- * Deployment triggers from the outbox (ADR 0007): in the relay's transaction, every enabled connection whose
+ * Deployment triggers from the outbox: in the relay's transaction, every enabled connection whose
  * trigger policy matches gets a queued run (or joins the one already queued), so builds follow publishes
- * at least once and bursts coalesce. Deployments are per site (sites plan §H): a site's event builds that
+ * at least once and bursts coalesce. Deployments are per site: a site's event builds that
  * site's connections; a network event (a schema change, which every site shares) builds every site's.
  */
 export const deploymentOutboxSubscriber: OutboxSubscriber = async (event, trx) => {

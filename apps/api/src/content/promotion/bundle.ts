@@ -50,7 +50,7 @@ import {
 import { promotionStateHash } from './hash.js';
 
 /**
- * The promotion bundle of one shipped change set (plan promotion §6), built from immutable history so the same
+ * The promotion bundle of one shipped change set, built from immutable history so the same
  * set always gives the same bundle: for each (entry, locale) item, the revision live at the set's snapshot N
  * and the content published right before the ship (snapshot N - 1), each hashed with the model it was stored
  * under; schema items as the definition active at the draft's base against the one the ship activated; and
@@ -574,7 +574,7 @@ async function* entryRecords(
 }
 
 /** Every record of a planned bundle, in the order the format requires. */
-export async function* promotionBundleRecords(
+async function* promotionBundleRecords(
   db: Database,
   plan: PromotionBundlePlan,
 ): AsyncGenerator<PromotionRecord> {

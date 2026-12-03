@@ -4,7 +4,7 @@ import { ADMIN_URL } from './support/constants';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * Approval workflows on change sets (plan approval-workflows) against the real API: the network default with
+ * Approval workflows on change sets against the real API: the network default with
  * two stages, the site inheriting it, asking for approval, a sign-off by the owner (Editorial, anyone who may
  * approve) and one by a second admin who holds the Legal role, the stage strip moving between them, the
  * reason Approve is off for someone without the role, the Inbox for the second admin, shipping once approved,

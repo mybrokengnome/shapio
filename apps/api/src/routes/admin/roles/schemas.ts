@@ -1,3 +1,4 @@
+import { KEY_PATTERN } from '@shapio/schema';
 import { Type, type Static } from 'typebox';
 import { DateTimeSchema, IdParamsSchema, PermissionSchema, UuidSchema } from '../../schemas/adminIdentity.js';
 import { ErrorResponseSchema } from '../../schemas/error.js';
@@ -23,7 +24,7 @@ export const getRoleSchema = { params: IdParamsSchema, response: { 200: RoleSche
 
 export const CreateRoleBodySchema = Type.Object(
   {
-    key: Type.String({ pattern: '^[a-z][a-z0-9-]{0,62}$' }),
+    key: Type.String({ pattern: KEY_PATTERN.source }),
     name: Type.String({ minLength: 1, maxLength: 100 }),
     description: Type.Optional(Type.String({ maxLength: 1000 })),
     kind: Type.Optional(RoleKindSchema),

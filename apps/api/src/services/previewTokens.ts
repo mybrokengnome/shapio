@@ -22,12 +22,12 @@ import { recordAudit } from './audit.js';
 import { assertEntryVisible, modelWithPolicy, type ContentServiceContext } from './contentAccess.js';
 
 /**
- * Preview tokens (brief §7): scoped to one entry (and locale) of one site, expiring, revocable, signed with
+ * Preview tokens: scoped to one entry (and locale) of one site, expiring, revocable, signed with
  * a key derived from the instance signing secret and stored only as a hash. They read DRAFT content through
  * `/api/preview/content` with the creator's current permissions (services/previewContent.ts). They are the
  * only credential that ever appears in a preview URL; admin credentials never do.
  */
-export type PreviewTokenView = {
+type PreviewTokenView = {
   id: string;
   tokenPrefix: string;
   modelId: string;
@@ -46,7 +46,7 @@ export type PreviewTokenView = {
 
 const PREFIX_DISPLAY_LENGTH = 12;
 
-export const toPreviewTokenView = (snapshot: SchemaSnapshot, row: PreviewTokenSummary): PreviewTokenView => ({
+const toPreviewTokenView = (snapshot: SchemaSnapshot, row: PreviewTokenSummary): PreviewTokenView => ({
   id: row.id,
   tokenPrefix: row.token_prefix,
   modelId: row.model_id,
@@ -62,7 +62,7 @@ export const toPreviewTokenView = (snapshot: SchemaSnapshot, row: PreviewTokenSu
   createdAt: row.created_at,
 });
 
-export const isPreviewTokenFormat = (value: string) => value.startsWith(PREVIEW_TOKEN_PREFIX);
+const isPreviewTokenFormat = (value: string) => value.startsWith(PREVIEW_TOKEN_PREFIX);
 
 /** `shpv_<random>.<mac>`: the MAC lets forged or foreign tokens be rejected without a database lookup. */
 const mintToken = (runtime: PublishingRuntime) => {
@@ -76,7 +76,7 @@ const hasValidMac = (runtime: PublishingRuntime, token: string) => {
 };
 
 /**
- * The site of a presented live token, or undefined: the preview routes' credential site (sites plan §H), so
+ * The site of a presented live token, or undefined: the preview routes' credential site, so
  * a request naming another site is refused (403 SITE_MISMATCH) before anything is read.
  */
 export const previewTokenSiteOf = async (
@@ -103,9 +103,9 @@ export const resolvePreviewToken = async (runtime: PublishingRuntime, token: str
   return row;
 };
 
-export type CreatePreviewTokenInput = {
+type CreatePreviewTokenInput = {
   modelKey: string;
-  /** Required (sites plan §H): a preview token previews one entry of the request's site. */
+  /** Required: a preview token previews one entry of the request's site. */
   entryId: string;
   locale?: string | undefined;
   ttlSeconds?: number | undefined;
@@ -236,7 +236,7 @@ export const openPreview = async (
   };
 };
 
-export type PreviewTarget = {
+type PreviewTarget = {
   connectionId: string;
   name: string;
   /** Where its previews open; null when the template's origin depends on a variable. */

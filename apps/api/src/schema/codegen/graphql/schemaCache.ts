@@ -15,7 +15,7 @@ import { buildGraphqlSchema, type BuildOptions, type BuiltSchema } from './schem
 import { FULL_VISIBILITY, type SchemaVisibility } from './visibility.js';
 
 /**
- * The GraphQL schemas of the sites' views (ADR 0006), one per (site, visibility): admin callers share a site's
+ * The GraphQL schemas of the sites' views, one per (site, visibility): admin callers share a site's
  * full schema, and delivery callers with the same masks share one masked schema (visibility.ts), so a schema
  * never names what its caller cannot read. Each request asks for its pinned view: a schema is built on its
  * first request, one build per (site, visibility, version) however many requests wait for it, and replaces
@@ -37,7 +37,7 @@ export type GraphqlSchemaCache = {
   /** Every schema held: its site, visibility key and built version (tests and diagnostics). */
   list: () => Array<{ siteId: string | null; visibility: string; version: number | null }>;
   /**
-   * The schema of a client's version of a workspace (plan schema-lenses; `view` is `RequestLens.view`,
+   * The schema of a client's version of a workspace (`view` is `RequestLens.view`,
    * `visibility` from `lensVisibility`), built on first use and kept by exact match on what shapes it for this
    * visibility (`lensSchemaKey`): versions that look the same to the caller share one schema. Cached per
    * workspace, then per the caller's visibility today (`todayVisibilityKey`), each a segmented LRU: walking

@@ -57,7 +57,7 @@ describe('stored definitions', () => {
   });
 });
 
-describe('home workspaces (plan shared-content)', () => {
+describe('home workspaces', () => {
   const home = uuid(500);
   const child = (n: number, apiKey: string, parent: number) =>
     normalizeDefinition({

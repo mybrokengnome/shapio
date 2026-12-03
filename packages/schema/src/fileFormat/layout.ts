@@ -1,7 +1,7 @@
 import type { SchemaDefinition } from '../types/definitions.js';
 
 /**
- * Where schema files live in a repository (plan site-schema): shared definitions in `models/`,
+ * Where schema files live in a repository: shared definitions in `models/`,
  * `components/` and `interfaces/`, a site's own under `sites/<siteKey>/` in the same three folders. Paths are
  * relative to the schema directory and always use `/` (git paths); callers join them for their file system.
  */

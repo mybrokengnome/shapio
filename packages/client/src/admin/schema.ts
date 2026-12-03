@@ -37,7 +37,7 @@ const DEFINITION_PATHS = {
 } as const satisfies Record<DefinitionCategory, string>;
 
 /** Models (collections and singletons), components and interfaces share one set of endpoints, each under its own base. */
-export const createDefinitionApi = (request: RequestFn, category: DefinitionCategory) => {
+const createDefinitionApi = (request: RequestFn, category: DefinitionCategory) => {
   const base = DEFINITION_PATHS[category];
   return {
     /** The workspace's view (shared definitions and its own); `{ scope: 'network' }` lists the shared ones. */

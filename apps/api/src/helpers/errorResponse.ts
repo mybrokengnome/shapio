@@ -31,7 +31,7 @@ const STATUS_CODES: Readonly<Record<number, string>> = {
 /** Errors raised by @fastify/csrf-protection (plugins/csrf.ts). */
 const CSRF_ERROR_CODES: ReadonlySet<string> = new Set(['FST_CSRF_INVALID_TOKEN', 'FST_CSRF_MISSING_SECRET']);
 
-export type ErrorResult = { statusCode: number; body: ErrorResponse };
+type ErrorResult = { statusCode: number; body: ErrorResponse };
 
 /** A write that lost a deadlock or lock wait to another one (`isLockConflict`): nothing was saved, retry. */
 export const LOCK_CONFLICT_CODE = 'LOCK_CONFLICT';

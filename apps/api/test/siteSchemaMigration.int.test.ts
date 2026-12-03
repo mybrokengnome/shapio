@@ -9,7 +9,7 @@ const MODEL_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_ID = '22222222-2222-4222-8222-222222222222';
 
 /**
- * The per-site schema migration (plan site-schema) on every dialect: existing definitions become shared, API
+ * The per-site schema migration on every dialect: existing definitions become shared, API
  * IDs are unique per scope (two sites may each have a `post`), and `down` refuses while a definition belongs
  * to a site, then rolls back losslessly.
  */

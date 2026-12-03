@@ -11,7 +11,7 @@ import { openKeyboardSuite } from './support/keyboardSuite';
 import { signInAsOwner } from './support/session';
 
 /**
- * Editor assists (agentic plan §A2) on their own server, with assist on and a loopback fake model (the
+ * Editor assists on their own server, with assist on and a loopback fake model (the
  * responses are fixed, see support/assistResponder.ts): every assist lands as something the person reviews
  * (a proposal in a popover, a filled field, a locale draft with a banner, schema drafts in a change set, an
  * accept/reject list), and nothing publishes. With assist off every control is gone, and Settings → Assist

@@ -38,12 +38,12 @@ const withConnection = (trx: Executor) =>
     .select(RUN_COLUMNS)
     .select(['c.name as connection_name', 'c.provider']);
 
-export type RunWithConnectionRow = Awaited<ReturnType<typeof findViewById>> & {};
+type RunWithConnectionRow = Awaited<ReturnType<typeof findViewById>> & {};
 
 export const findViewById = (id: string, trx: Executor = db) =>
   withConnection(trx).where('deployment_runs.id', '=', id).executeTakeFirst();
 
-/** A run of one site's connection (sites plan §H): another site's run reads as not found. */
+/** A run of one site's connection: another site's run reads as not found. */
 export const findViewOnSite = (siteId: string, id: string, trx: Executor = db) =>
   withConnection(trx).where('deployment_runs.id', '=', id).where('c.site_id', '=', siteId).executeTakeFirst();
 
@@ -165,7 +165,7 @@ export const setSnapshot = (
     .where('status', '=', 'queued')
     .execute();
 
-export type RunTransition = {
+type RunTransition = {
   status: string;
   rank: number;
   event: unknown;

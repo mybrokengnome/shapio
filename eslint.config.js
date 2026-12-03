@@ -80,7 +80,7 @@ export default tseslint.config(
     },
   },
   {
-    // PUBLIC_URL + BASE_PATH are the single source of absolute URLs (build plan §3.7).
+    // PUBLIC_URL + BASE_PATH are the single source of absolute URLs.
     files: ['apps/api/src/**/*.ts'],
     ignores: ['apps/api/src/helpers/publicUrl.ts', 'apps/api/src/config/**'],
     rules: {

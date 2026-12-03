@@ -27,7 +27,7 @@ const semanticLinter = (lint: (text: string) => readonly ValidationIssue[]) =>
     { delay: 300 },
   );
 
-export type EditorOptions = {
+type EditorOptions = {
   label: string;
   /** Id of the element listing the file's problems (`aria-describedby`). */
   describedBy: string | undefined;

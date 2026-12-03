@@ -57,7 +57,7 @@ const OLD_HIDDEN = `query Hidden($id: ID!) { article(id: $id) { secret hero { no
 const NARROW_ONE = 'query ($id: ID!) { article(id: $id) { title restricted } }';
 
 /**
- * Schema lenses over GraphQL (plan schema-lenses, WP4): a request naming a schema version is validated and
+ * Schema lenses over GraphQL: a request naming a schema version is validated and
  * executed against the workspace's GraphQL schema at that version, reads only, with today's visibility
  * (rule 7), from a separate bounded cache that never disturbs the current schema.
  */

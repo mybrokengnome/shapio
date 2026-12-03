@@ -1,9 +1,10 @@
 import type { SyncConflictReason, SyncSkipReason } from '@shapio/schema';
+import type { FieldDiff } from './changeSetTypes.js';
 import type { PublicationAction } from './publishingTypes.js';
 import type { LensEffect, OlderClients } from './usageTypes.js';
 
 /**
- * Pulling a change set from another instance (plan promotion, ADR 0016), mirroring the TypeBox route schemas in
+ * Pulling a change set from another instance, mirroring the TypeBox route schemas in
  * apps/api/src/routes/admin/{environments,promotions,promotionExport}/schemas.ts and
  * apps/api/src/content/promotion/format.ts. An environment is an upstream instance this workspace pulls shipped
  * change sets from; a promotion is one pull. Dates are ISO-8601 strings.
@@ -282,13 +283,12 @@ export type PromotionPlanDefinition = {
   overwrite: boolean;
 };
 
-export type PromotionPlanField = {
-  fieldId: string;
-  apiKey: string;
-  label: string;
-  before: unknown;
-  after: unknown;
-};
+/**
+ * One changed field of a planned entry, the same shape as the change set review's: its type, both stored values,
+ * and a readable summary of each (rich text as its text, media as file names, relations as titles; null when
+ * that side is empty).
+ */
+export type PromotionPlanField = FieldDiff;
 
 /**
  * `restricted`: the caller may not read every field of the entry's content type here (row condition included),

@@ -5,7 +5,7 @@ import { enqueueJob } from '../jobs/queue.js';
 import { PermanentJobError } from '../jobs/types.js';
 import { STORAGE_DRIVERS, type MediaStorage, type StorageDriver } from './types.js';
 
-export type StoredObject = { driver: StorageDriver; key: string };
+type StoredObject = { driver: StorageDriver; key: string };
 
 /** Deletes objects once the transaction that stopped using them commits (retried while storage is down). */
 export const enqueuePurge = async (trx: Transaction<DB>, objects: readonly StoredObject[]) => {

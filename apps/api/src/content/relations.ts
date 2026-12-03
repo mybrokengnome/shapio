@@ -1,17 +1,15 @@
 import type { ComponentDefinition, FieldDefinition } from '@shapio/schema';
 import type { ContentData } from '../db/contentData.js';
+import { isRecord } from '../helpers/isRecord.js';
 import type { ContentModel } from './model.js';
 import { COMPONENT_KEY } from './validator/index.js';
 
 /**
- * Relations live in the head JSON (field → ordered target entry IDs, ADR 0001). These helpers walk a
+ * Relations live in the head JSON (field → ordered target entry IDs). These helpers walk a
  * document, including components and dynamic zones, to derive `relation_edges` rows and to find the
  * targets a response mentions.
  */
-export type RelationVisit = { field: FieldDefinition & { type: 'relation' }; entryIds: string[] };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type RelationVisit = { field: FieldDefinition & { type: 'relation' }; entryIds: string[] };
 
 const referenceIds = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value]).filter((item): item is string => typeof item === 'string');
@@ -52,7 +50,7 @@ const walkFields = (
 };
 
 /** Calls `visit` for every relation value in a document, in document order. */
-export const walkRelations = (
+const walkRelations = (
   model: ContentModel,
   data: Readonly<ContentData>,
   visit: (relation: RelationVisit) => void,
@@ -77,7 +75,7 @@ export const edgesOf = (model: ContentModel, data: Readonly<ContentData>): Relat
 
 /**
  * Every target a set of documents mentions, grouped by the relation's stored target: a model ID, an interface
- * ID or `*` (plan interfaces). `relationTargetFor` says what each accepts.
+ * ID or `*`. `relationTargetFor` says what each accepts.
  */
 export const targetsByModel = (
   model: ContentModel,

@@ -9,7 +9,7 @@ import { ErrorResponseSchema } from '../../schemas/error.js';
 import { Nullable } from '../../schemas/publishing.js';
 
 /** The request's site's SEO defaults and the site version an update must name. */
-export const SiteSeoSchema = Type.Object({
+const SiteSeoSchema = Type.Object({
   version: Type.Integer(),
   seo: SeoDefaultsSchema,
 });
@@ -34,8 +34,8 @@ export const updateSiteSeoSchema = {
   },
 };
 
-/** The request's site's change set settings (plan approval-workflows) and the site version an update must name. */
-export const SiteChangeSetsSchema = Type.Object({
+/** The request's site's change set settings and the site version an update must name. */
+const SiteChangeSetsSchema = Type.Object({
   version: Type.Integer(),
   /** `inherit` the instance default, `off`, or `custom` (the site's own workflow). */
   mode: ApprovalModeSchema,

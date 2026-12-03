@@ -45,7 +45,7 @@ const appErrorOf = async (work: () => unknown): Promise<AppError> => {
 };
 
 /**
- * Activation history and lens views (plan schema-lenses, WP2): every activation writes a history row in its
+ * Activation history and lens views: every activation writes a history row in its
  * transaction (create, change, scope change, delete); `findAt` answers per version; the backfill rebuilds
  * the history from the audit log; `loadRequestLens` builds a workspace's view at an older version.
  */

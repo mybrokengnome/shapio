@@ -20,7 +20,7 @@ const codeOf = (response: LightMyRequestResponse) => response.json<{ error: { co
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 /**
- * Delivery per site (plan agentic-ecosystem §H, package G6): two sites with the same content type and their
+ * Delivery per site: two sites with the same content type and their
  * own content. REST, GraphQL and the snapshot routes read the request's site: the token's, else
  * `Shapio-Site` / `?site=`, else the primary site.
  */

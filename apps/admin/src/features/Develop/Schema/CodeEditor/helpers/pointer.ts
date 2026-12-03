@@ -8,7 +8,7 @@ import type { SyntaxNode } from '@lezer/common';
  * A pointer that resolves fully marks the property's value when it is a scalar, else the property name;
  * one that stops early (a missing property) marks the deepest property found, or the object's brace.
  */
-export type TextRange = { from: number; to: number };
+type TextRange = { from: number; to: number };
 
 const VALUE_NODES: ReadonlySet<string> = new Set([
   'Object',

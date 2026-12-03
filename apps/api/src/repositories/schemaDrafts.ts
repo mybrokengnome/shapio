@@ -5,12 +5,12 @@ import type { DB, SchemaDrafts } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Mutable schema drafts of a change set (developer-face plan §5). The immutable `schema_revisions` row is
+ * Mutable schema drafts of a change set. The immutable `schema_revisions` row is
  * only written when the set ships.
  */
 export type SchemaDraftRow = Selectable<SchemaDrafts>;
 
-export type SchemaDraftWrite = {
+type SchemaDraftWrite = {
   changeSetId: string;
   definitionId: string;
   kind: string;
@@ -33,9 +33,6 @@ export const findForSet = (changeSetId: string, definitionId: string, executor: 
     .where('change_set_id', '=', changeSetId)
     .where('definition_id', '=', definitionId)
     .executeTakeFirst();
-
-export const findById = (id: string, executor: Executor = db) =>
-  executor.selectFrom('schema_drafts').selectAll().where('id', '=', id).executeTakeFirst();
 
 export const listForSet = (changeSetId: string, executor: Executor = db) =>
   executor.selectFrom('schema_drafts').selectAll().where('change_set_id', '=', changeSetId).execute();

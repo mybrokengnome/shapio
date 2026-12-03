@@ -25,7 +25,7 @@ const answer = (response: { statusCode: number; json: <T>() => T }) => {
   ];
 };
 
-/** The seventh review's findings (plan item-ids), each at the HTTP level. */
+/** The seventh review's findings, each at the HTTP level. */
 describe('item writes: seventh review', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

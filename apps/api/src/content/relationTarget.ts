@@ -3,9 +3,9 @@ import type { SchemaById } from '../schema/snapshot.js';
 import { familyIdsOf } from './family.js';
 
 /**
- * What a relation field accepts (plan interfaces, D4): the one way to read a relation's `settings.target`.
+ * What a relation field accepts: the one way to read a relation's `settings.target`.
  *
- * - `model`: a collection and its kinds (plan polymorphic-types), the collection first.
+ * - `model`: a collection and its kinds, the collection first.
  * - `interface`: every member of the interface in the schema view (directly or through an ancestor, kinds
  *   and singletons included).
  * - `any`: an entry of any collection or singleton on the site. It carries no model list on purpose: the

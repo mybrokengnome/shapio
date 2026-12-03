@@ -11,9 +11,9 @@ export const SIGNATURE_HEADER = 'x-shapio-signature';
 export const TIMESTAMP_HEADER = 'x-shapio-timestamp';
 export const EVENT_HEADER = 'x-shapio-event';
 export const DELIVERY_HEADER = 'x-shapio-delivery';
-export const SIGNATURE_VERSION = 'v1';
+const SIGNATURE_VERSION = 'v1';
 /** Inbound callbacks older or newer than this are rejected. */
-export const SIGNATURE_TOLERANCE_SECONDS = 300;
+const SIGNATURE_TOLERANCE_SECONDS = 300;
 
 export const computeSignature = (secret: string, timestamp: number, body: string): string =>
   `${SIGNATURE_VERSION}=${createHmac('sha256', secret).update(`${timestamp}.${body}`, 'utf8').digest('hex')}`;
@@ -26,7 +26,7 @@ export const signedHeaders = (secret: string, body: string, now: Date): Record<s
   };
 };
 
-export type SignatureCheck = { ok: true } | { ok: false; reason: string };
+type SignatureCheck = { ok: true } | { ok: false; reason: string };
 
 /** Verifies a signature header (several comma-separated `v1=` values are accepted, for secret rotation). */
 export const verifySignature = (

@@ -25,7 +25,7 @@ const idsOf = (value: unknown): string[] =>
   );
 
 /**
- * The seventeenth review (plan item-ids): sending back what was read changes nothing, whether a target the caller
+ * The seventeenth review: sending back what was read changes nothing, whether a target the caller
  * cannot see was deleted or is only hidden, also when the same target sits in a field the body does not send; and an
  * entry already invalid as stored answers as before 0.9.0 for both.
  */

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * The token form's schema version (plan schema-lenses): empty means no pin (always the current schema); a
+ * The token form's schema version: empty means no pin (always the current schema); a
  * whole number pins the token. The server checks the upper bound (the current schema version).
  */
 export const pinnedSchemaVersionField = () =>

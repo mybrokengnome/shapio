@@ -32,7 +32,7 @@ import type {
 } from './publishingTypes.js';
 import { toQueryString } from './query.js';
 
-/** Jobs, scheduled publications, webhooks, deployment connections and runs, preview (package H). */
+/** Jobs, scheduled publications, webhooks, deployment connections and runs, preview. */
 export const createPublishingApi = (request: RequestFn) => ({
   jobs: {
     list: (query: JobQuery = {}) => request<Page<Job>>(`${ADMIN_PATHS.jobs}${toQueryString(query)}`),

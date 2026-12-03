@@ -34,7 +34,7 @@ const collection = (apiKey: string, extra: Record<string, unknown> = {}) => ({
 });
 
 /**
- * Setting a home workspace (plan shared-content, D1): `PUT /api/admin/models/:id/home` as a schema activation,
+ * Setting a home workspace: `PUT /api/admin/models/:id/home` as a schema activation,
  * its refusals (with and without the every-workspace detail), the family following its root, entries refused
  * outside the home, the audit and activation history rows, the fan-out it queues, and a workspace that is a
  * home refusing to be deleted.
@@ -336,7 +336,7 @@ describe('setting a home workspace', () => {
           },
         ],
       });
-      // B links its post to the home's entry through the API and publishes it (plan shared-content, D8): across
+      // B links its post to the home's entry through the API and publishes it: across
       // workspaces only published links hold a home back, and B may only add a link to a published entry.
       expectStatus(await onA.post(`/api/admin/content/author/${ada.id}/publish`, {}), 200);
       const onBPost = expectStatus(

@@ -23,7 +23,7 @@ import type { DB, MediaAssets } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type MediaAssetRow = Selectable<MediaAssets>;
-export type NewMediaAsset = Insertable<MediaAssets>;
+type NewMediaAsset = Insertable<MediaAssets>;
 export type MediaAssetPatch = Updateable<MediaAssets>;
 
 export type MediaAssetFilter = {
@@ -67,7 +67,7 @@ export const insert = (asset: NewMediaAsset, trx: Executor = db) =>
 export const findById = (id: string, trx: Executor = db) =>
   trx.selectFrom('media_assets').selectAll().where('id', '=', id).executeTakeFirst();
 
-/** A live asset of one site; another site's asset reads as missing (sites plan §H). */
+/** A live asset of one site; another site's asset reads as missing. */
 export const findLiveOnSite = (siteId: string, id: string, trx: Executor = db) =>
   live(trx).selectAll().where('site_id', '=', siteId).where('id', '=', id).executeTakeFirst();
 

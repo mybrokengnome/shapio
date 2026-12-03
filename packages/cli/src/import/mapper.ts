@@ -17,7 +17,7 @@ import { buildData, resolveLiveSchema, type BuildContext, type LiveSchema } from
  * published at the source into change sets for review. Every step is recorded in `import-map.json`, so a
  * re-run skips what is done and retries what failed. Nothing is published.
  */
-export type MapOptions = {
+type MapOptions = {
   dir: string;
   baseUrl: string;
   token: string;
@@ -39,7 +39,7 @@ type Run = {
   save: () => Promise<void>;
 };
 
-export class ImportRefusedError extends Error {
+class ImportRefusedError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'ImportRefusedError';
@@ -264,7 +264,7 @@ const openChangeSets = async (run: Run) => {
   return addToChangeSets(run.client, run.map, pending, { label: run.options.label, total, save: run.save });
 };
 
-/** Says so when the workspace requires approval before the import's change sets can ship (plan approval). */
+/** Says so when the workspace requires approval before the import's change sets can ship. */
 const printApprovalNotice = async (run: Run) => {
   if (run.map.state.changeSets.length === 0) {
     return;

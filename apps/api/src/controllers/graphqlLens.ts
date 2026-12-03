@@ -21,7 +21,7 @@ import { schemaVersionMetaOf } from '../services/contentDeliveryLens.js';
 import { contentContextFor } from './contentContext.js';
 
 /**
- * Schema lenses on `/api/graphql` (plan schema-lenses): a request naming a schema version
+ * Schema lenses on `/api/graphql`: a request naming a schema version
  * (`Shapio-Schema-Version`, or `?schemaVersion=` on GET; read by plugins/schemaLens.ts) is validated and
  * executed against the GraphQL schema of the workspace at that version; an API token pinned to a version names
  * it when the request names none. One naming the current version, or a version since which nothing in the

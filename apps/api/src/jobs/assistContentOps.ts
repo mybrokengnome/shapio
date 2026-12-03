@@ -3,7 +3,7 @@ import { runContentOpsJob, type ContentOpsJobDependencies } from '../services/as
 import type { JobHandler } from './types.js';
 
 /**
- * `assist.contentOps` (plan agentic-ecosystem §I). Registered whether assist is on or not: a run queued
+ * `assist.contentOps`. Registered whether assist is on or not: a run queued
  * before AI_PROVIDER was removed fails with ASSIST_DISABLED instead of being marked dead as unknown.
  */
 export const createAssistJobHandlers = (deps: ContentOpsJobDependencies): Array<[string, JobHandler]> => [

@@ -39,7 +39,7 @@ const toSnapshot = (head: HeadRecord): HeadSnapshot => ({
   autosavedAt: head.autosaved_at,
 });
 
-/** The live assets the drafts use (any kind), from the entry's own site's library (media is per site; sites plan §H). */
+/** The live assets the drafts use (any kind), from the entry's own site's library (media is per site). */
 const loadAssets = async (
   executor: Executor,
   model: ContentModel,
@@ -163,7 +163,7 @@ export const evaluateEntry = async (env: HealthEnvironment, entryId: string): Pr
   return findings;
 };
 
-export type SweepPage = { after: string | null; limit: number; modelIds?: readonly string[] };
+type SweepPage = { after: string | null; limit: number; modelIds?: readonly string[] };
 
 /** Evaluates one page of live entries in ID order; returns the last ID for the next page (null when done). */
 export const sweepPage = async (

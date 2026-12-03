@@ -1,4 +1,3 @@
-import { PUBLISHING_JOBS } from '../constants/publishing.js';
 import { PermanentJobError, type JobHandler } from '../jobs/types.js';
 import * as scheduledPublicationsRepository from '../repositories/scheduledPublications.js';
 import { actorColumns } from '../schema/planner/actor.js';
@@ -97,5 +96,3 @@ export const createScheduledPublicationHandler =
       throw error;
     }
   };
-
-export const SCHEDULING_JOB_TYPES = [PUBLISHING_JOBS.scheduledPublication] as const;

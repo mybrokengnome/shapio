@@ -16,13 +16,13 @@ const nullableStamp = <C extends string>(column: string, alias: C) =>
   timestampCursorText(column).$castTo<string | null>().as(alias);
 
 /**
- * Reads behind `GET /api/admin/transfer/export` (content export, package L). The export runs them all in one
+ * Reads behind `GET /api/admin/transfer/export` (content export). The export runs them all in one
  * REPEATABLE READ transaction, so the bundle is one consistent moment. Lists are keyset-paged by ID.
  */
 
 /**
  * One site's live entries after `afterId` (keyset), oldest model order irrelevant: IDs are the stable order.
- * A bundle is one site's content (sites plan §H: `--site`).
+ * A bundle is one site's content (`--site`).
  */
 export const listLiveEntries = (
   siteId: string,
@@ -40,8 +40,6 @@ export const listLiveEntries = (
     .orderBy('id')
     .limit(limit)
     .execute();
-
-export type ExportEntryRow = Awaited<ReturnType<typeof listLiveEntries>>[number];
 
 /** Every head of these entries, with the open publication period of published heads (its `published_at`). */
 export const listHeadsForEntries = (entryIds: readonly string[], executor: Executor = db) =>
@@ -162,8 +160,6 @@ export const listLiveAssets = (
     .limit(limit)
     .execute();
 
-export type ExportAssetRow = Awaited<ReturnType<typeof listLiveAssets>>[number];
-
 /** One site's live app users after `afterId` (keyset), with their password hash and custom role keys. */
 export const listAppUsers = (
   siteId: string,
@@ -202,8 +198,6 @@ export const listAppUsers = (
     .orderBy('id')
     .limit(limit)
     .execute();
-
-export type ExportAppUserRow = Awaited<ReturnType<typeof listAppUsers>>[number];
 
 export const listOAuthAccountsForUsers = (userIds: readonly string[], executor: Executor = db) =>
   userIds.length === 0

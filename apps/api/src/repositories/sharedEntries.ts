@@ -5,13 +5,13 @@ import type { DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Shared entries (plan shared-content, D3): which number of a home workspace each snapshot number of a reading
+ * Shared entries: which number of a home workspace each snapshot number of a reading
  * workspace maps to (`shared_content_links`), and the fan-out's progress per home (`shared_fanout_state`).
  * Numbers are bigints; they are read back as JavaScript numbers, as `publications.ts` does.
  */
 
 /** A reading workspace's snapshot number and the home's number it reads shared entries at. */
-export type SharedContentLink = { siteId: string; seq: number; homeSiteId: string; homeSeq: number };
+type SharedContentLink = { siteId: string; seq: number; homeSiteId: string; homeSeq: number };
 
 /**
  * Records a link, in the transaction that took the reader's number `seq`. A number links each home at most once;
@@ -82,7 +82,7 @@ export const findHomeSeqsAt = async (
 };
 
 /**
- * What a pinned read of a reading workspace at `seq` needs (plan shared-content, D3), in one statement: the
+ * What a pinned read of a reading workspace at `seq` needs, in one statement: the
  * schema version live with that number (its ledger row; null for a number without one) and, per home, the
  * home number it reads at (the link of the greatest number at or below `seq`). `undefined`: no ledger row.
  */
@@ -157,7 +157,7 @@ export const findLinksOfSnapshots = async (
 };
 
 /** The fan-out's progress for one home. */
-export type FanOutState = {
+type FanOutState = {
   homeSiteId: string;
   /** The home's latest number taken since it became a home. */
   requestedSeq: number;
@@ -199,7 +199,7 @@ export const ensureFanOutState = (homeSiteId: string, trx: Executor = db) =>
     .execute();
 
 /** A home, and the schema version of the activation that last made it a type's home (null: not recorded). */
-export type FanOutHome = { homeSiteId: string; homedVersion: number | null };
+type FanOutHome = { homeSiteId: string; homedVersion: number | null };
 
 /**
  * Every workspace that is a home (has fan-out state). A plain read, no lock: `publications.nextSeq` asks it on

@@ -1,7 +1,7 @@
 import type { TypeCast } from 'mysql2';
 
 /**
- * The MySQL value codec (ADR 0001, "MySQL"). Shapio's PostgreSQL types map to MySQL like this, and rows
+ * The MySQL value codec. Shapio's PostgreSQL types map to MySQL like this, and rows
  * read back with the JavaScript shape `pg` gives them:
  *
  * | PostgreSQL      | MySQL                                   | read as                     |
@@ -21,7 +21,7 @@ import type { TypeCast } from 'mysql2';
  */
 
 /** A parameter that cannot be bound; never silently written as NULL. */
-export class MysqlBindError extends TypeError {
+class MysqlBindError extends TypeError {
   constructor(index: number, value: unknown) {
     const kind = value === undefined ? 'undefined' : (value?.constructor?.name ?? typeof value);
     super(`Cannot bind ${kind} to MySQL parameter ${index + 1}`);
@@ -32,7 +32,7 @@ export class MysqlBindError extends TypeError {
 const pad = (value: number, width = 2) => String(value).padStart(width, '0');
 
 /** A Date as MySQL `DATETIME(6)` text in UTC (millisecond precision, the precision of a Date). */
-export const formatDatetime = (date: Date): string =>
+const formatDatetime = (date: Date): string =>
   `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ` +
   `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${pad(date.getUTCMilliseconds(), 3)}`;
 

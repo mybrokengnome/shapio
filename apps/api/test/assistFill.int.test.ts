@@ -88,7 +88,7 @@ const suggestions = (call: FakeLlmCall) => {
   return { text: answers.find(([label]) => call.system.includes(label))?.[1] ?? 'value' };
 };
 
-/** Fill runs (plan write-and-fill): proposals for empty fields, accepted into drafts and one change set. */
+/** Fill runs: proposals for empty fields, accepted into drafts and one change set. */
 describe('assist fill', () => {
   const database = useTestDatabase();
   let fake: FakeLlm;

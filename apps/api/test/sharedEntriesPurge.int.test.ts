@@ -87,7 +87,7 @@ describe('purging entries that another workspace links to', () => {
       await on('reader').post(`/api/admin/content/${name}Note`, { data: { target: entry.id } }),
       201,
     );
-    // A draft link neither holds back clearing the home nor the entry's delete (plan shared-content, D6).
+    // A draft link neither holds back clearing the home nor the entry's delete.
     await setHome(homed, null);
     expectStatus(await on(homeKey).delete(`/api/admin/content/${name}/${entry.id}`), 204);
     expect(await edgesTo(entry.id)).toHaveLength(1);

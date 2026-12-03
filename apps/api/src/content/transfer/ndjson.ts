@@ -41,14 +41,14 @@ export const writeRecord = (output: Writable, record: BundleRecord): Promise<voi
   writeText(output, toLine(record));
 
 /** Limits of one NDJSON read; each defaults to none. Exceeding one throws `tooLarge`'s error. */
-export type NdjsonLimits = {
+type NdjsonLimits = {
   /** Bytes of the whole input. */
   maxBytes?: number;
   /** Bytes of one line (without its line break). */
   maxLineBytes?: number;
 };
 
-export type NdjsonLimitError = (what: 'bytes' | 'line', line: number, limit: number) => Error;
+type NdjsonLimitError = (what: 'bytes' | 'line', line: number, limit: number) => Error;
 
 /**
  * Splits a byte stream into lines (`\n`, an optional `\r` before it dropped), counting bytes as they arrive so a

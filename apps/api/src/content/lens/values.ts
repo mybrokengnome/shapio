@@ -1,9 +1,8 @@
 import { RICHTEXT_FORMAT, type FieldDefinition } from '@shapio/schema';
+import { isRecord } from '../../helpers/isRecord.js';
 import { plainNumber } from '../../helpers/plainNumber.js';
 import { convertType } from '../migration/convert.js';
 import { checkScalar } from '../validator/scalars.js';
-
-export { plainNumber };
 
 /**
  * One stored value presented as a client field's type (schema lenses). Every value is converted (by the
@@ -13,9 +12,6 @@ export { plainNumber };
  * and pattern rules are validation, not shape. Components, dynamic zones and relations are the caller's
  * (`read.ts`), which recurses with the nested lenses.
  */
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Settings that decide a value's shape; the rest (lengths, ranges, patterns, precision) are dropped. */
 const SHAPE_SETTINGS = new Set(['values', 'multiple', 'formatVersion', 'language']);
@@ -99,7 +95,7 @@ const textCandidates = (text: string, integer: boolean): string[] => {
 };
 
 /** Numeric text longer than this (after trimming) is not read as a number: no number needs more digits. */
-export const MAX_NUMBER_TEXT_LENGTH = 64;
+const MAX_NUMBER_TEXT_LENGTH = 64;
 /** An exponent beyond this is not read (every finite double and any practical decimal is within it). */
 export const MAX_NUMBER_EXPONENT = 400;
 /** The longest exact number text `exactNumberText` can return: digits, zeros the exponent adds, sign, point. */

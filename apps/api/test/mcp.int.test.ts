@@ -23,7 +23,7 @@ const bodyOf = <T = Record<string, unknown>>(result: ToolResult): T =>
   JSON.parse((result.content as Array<{ text: string }>)[0]?.text ?? 'null') as T;
 
 /**
- * @shapio/mcp over stdio against a listening Shapio (agentic plan §I, A1): an agent token whose role can
+ * @shapio/mcp over stdio against a listening Shapio: an agent token whose role can
  * draft but not ship models a blog, writes entries and opens a change set; shipping is refused without
  * --allow-ship (the tool is not offered) and for a role without changes.ship (the server refuses).
  */

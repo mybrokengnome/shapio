@@ -63,7 +63,7 @@ const runAdminStatement = async (statement: string) => {
 };
 
 /**
- * Brief §10 "Database/media backup restoration produces a working instance", following the documented steps
+ * Database and media backup restoration produces a working instance, following the documented steps
  * (documentation/backup-restore.md): `pg_dump --format=custom`, then a tar of MEDIA_PATH; restore with
  * `pg_restore --no-owner` into an empty database and untar the media; start Shapio on them.
  */

@@ -4,7 +4,7 @@ import { createContentHooks, type ContentHooks } from '../content/hooks.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    /** Content lifecycle hook points (ADR 0009), with the project's hooks registered (extensions/hooks.ts). */
+    /** Content lifecycle hook points, with the project's hooks registered (extensions/hooks.ts). */
     contentHooks: ContentHooks;
   }
 }

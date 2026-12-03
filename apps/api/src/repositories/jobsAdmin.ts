@@ -6,8 +6,8 @@ import { beforeCursor, cursorAt, type KeysetCursor } from '../publishing/paginat
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-/** The admin jobs view (package H): listing, counts and manual retry of dead jobs. */
-export type JobListFilter = { status?: string; type?: string };
+/** The admin jobs view: listing, counts and manual retry of dead jobs. */
+type JobListFilter = { status?: string; type?: string };
 
 export const list = (
   filter: JobListFilter,

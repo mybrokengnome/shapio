@@ -18,6 +18,7 @@ import {
 import { liveFields } from '../../../content/model.js';
 import { COMPONENT_KEY } from '../../../content/validator/index.js';
 import { AppError } from '../../../helpers/appError.js';
+import { isRecord } from '../../../helpers/isRecord.js';
 import { memoType, type SchemaBuild } from './build.js';
 import { describeField } from './descriptions.js';
 import { declaringOwner } from './entryKinds.js';
@@ -27,8 +28,8 @@ import { writableFields } from './visibility.js';
 
 /**
  * Write inputs: `XInput` (models), `CInput` (components) and `XFieldZoneInput` (dynamic-zone items, one
- * optional key per allowed component; exactly one must be set). Every field is optional: writes are patches
- * (ADR 0001), `null` clears a field, and the content validator enforces required fields and every rule. They
+ * optional key per allowed component; exactly one must be set). Every field is optional: writes are patches,
+ * `null` clears a field, and the content validator enforces required fields and every rule. They
  * hold only the fields the caller may write (visibility.ts: a model's create and update write masks; a
  * component's public fields for delivery callers), so a delivery caller's schema names no hidden field.
  */
@@ -112,7 +113,7 @@ const inputObject = (
  * A component item's input: its optional `id` (the one read, to keep the item; left out for a new item), then
  * the fields the caller may write. Null when it may write none of them (the `id` alone writes nothing).
  */
-export const componentInput = (build: SchemaBuild, component: ComponentDefinition) =>
+const componentInput = (build: SchemaBuild, component: ComponentDefinition) =>
   inputObject(build, `component:${component.id}`, componentTypeName(component, 'Input'), () => {
     const fields = inputFields(build, component);
     return Object.keys(fields).length === 0
@@ -143,9 +144,6 @@ const zoneInput = (build: SchemaBuild, owner: SchemaDefinition, field: FieldDefi
 
 export const modelInput = (build: SchemaBuild, model: SchemaDefinition) =>
   inputObject(build, `model:${model.id}`, modelTypeName(model, 'Input'), () => inputFields(build, model));
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const invalidZoneItem = (field: FieldDefinition) =>
   new AppError(400, 'INVALID_INPUT', `Each "${field.apiKey}" item needs exactly one component key`, {

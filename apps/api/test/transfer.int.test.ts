@@ -630,7 +630,7 @@ describe('an import that fails before its job is queued', () => {
   });
 });
 
-describe('export and import of one site’s schema (plan site-schema)', () => {
+describe('export and import of one site’s schema', () => {
   let source: Instance | undefined;
   let target: Instance | undefined;
   let worker: Worker | undefined;
@@ -1023,7 +1023,7 @@ describe('an entry published before one of its fields was made required', () => 
     await rm(workdir, { recursive: true, force: true });
   });
 
-  it('imports with its published version still lacking the value (ADR 0002 amendment 2026-10-29)', async () => {
+  it('imports with its published version still lacking the value', async () => {
     source = await startInstance(await createTestDatabase());
     const admin = schemaClient(source.testApp.app, source.adminToken);
     const faq = await createDefinition(admin, {

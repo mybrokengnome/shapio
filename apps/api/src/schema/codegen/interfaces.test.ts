@@ -4,7 +4,7 @@ import { buildSnapshot, type ActiveDefinition } from '../snapshot.js';
 import { generateOpenApi } from './openapi.js';
 import { generateTypeScript } from './typescript.js';
 
-/** OpenAPI and TypeScript for interfaces and relations to them or to any entry (plan interfaces, D10). */
+/** OpenAPI and TypeScript for interfaces and relations to them or to any entry. */
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const define = (input: Record<string, unknown>): SchemaDefinition =>

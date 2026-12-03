@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Kysely } from 'kysely';
 
 /**
- * Item IDs (plan item-ids): `system_versions.item_id_key`, a random secret written once. An item of a component
+ * Item IDs: `system_versions.item_id_key`, a random secret written once. An item of a component
  * list or zone stored before item IDs existed has none; reads derive one from it with this key (a keyed hash over
  * the item's content), so the ID never lets a caller test guesses of values it cannot read. Portable Kysely
  * only, so every dialect runs this same module. Running `up` again finishes it: MySQL commits the column on its

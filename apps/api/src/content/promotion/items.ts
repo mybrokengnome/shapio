@@ -1,5 +1,6 @@
 import type { FieldDefinition } from '@shapio/schema';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { componentLookupOf, ITEM_ID_KEY, type ComponentLookup } from '../itemIds.js';
 import type { ContentModel } from '../model.js';
 import { assertBundleItemIds } from '../transfer/bundleItemIds.js';
@@ -8,7 +9,7 @@ import { COMPONENT_KEY } from '../validator/index.js';
 import { readPromotionItem } from './format.js';
 
 /**
- * Pulled change set items (plan promotion §5) as the rest of the change set code reads them. A pulled item
+ * Pulled change set items as the rest of the change set code reads them. A pulled item
  * whose entry does not exist on this instance yet has no `entry_id` until the set ships: the ship creates the
  * entry (with this instance's creation time) and fills it in. Until then the entry's ID is the item's
  * `promotion.newEntryId`.
@@ -42,9 +43,6 @@ export const assertPulledItemIds = (
   assertBundleItemIds(model, record as unknown as EntryRecord, componentLookupOf(model.components));
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** One object of `fields` with only their keys (and the item keys `meta` allows), its components walked too. */
 const keepFields = (
   fields: readonly FieldDefinition[],
@@ -68,8 +66,8 @@ const keepFields = (
 
 const keepItems = (value: unknown, each: (item: Record<string, unknown>) => Record<string, unknown>) =>
   Array.isArray(value)
-    ? (value as unknown[]).map((item) => (isObject(item) ? each(item) : item))
-    : isObject(value)
+    ? (value as unknown[]).map((item) => (isRecord(item) ? each(item) : item))
+    : isRecord(value)
       ? each(value)
       : value;
 

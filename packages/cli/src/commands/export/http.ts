@@ -19,7 +19,7 @@ export const DEFAULT_URL = 'http://localhost:4300';
 
 export type Connection = { baseUrl: string; token: string; site?: string };
 
-export type TransferArgs = { connection: Connection; flags: Record<string, boolean>; file: string };
+type TransferArgs = { connection: Connection; flags: Record<string, boolean>; file: string };
 
 /** `[--url] [--token] [--workspace] [--<flag>...] <file>` for both commands. */
 export const parseTransferArgs = (
@@ -59,7 +59,7 @@ export const parseTransferArgs = (
   };
 };
 
-export type RequestInput = {
+type RequestInput = {
   method?: string;
   query?: Record<string, string | number | boolean>;
   /** A body factory (called again on a retry), streamed as-is. */

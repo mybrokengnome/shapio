@@ -9,7 +9,7 @@ const SCHEMES = ['light', 'dark'] as const;
 const BLOCKING_IMPACTS = new Set(['serious', 'critical']);
 
 /** Every screenshot taken in this run, for the report. */
-export const capturedScreenshots: string[] = [];
+const capturedScreenshots: string[] = [];
 
 /** Named viewports for `captureScreen`'s `viewports` option (the redesign's acceptance sizes). */
 export const VIEWPORTS = {

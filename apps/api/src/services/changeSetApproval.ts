@@ -20,7 +20,7 @@ import { auditChangeSet, getChangeSet, type ChangeSetServiceContext } from './ch
 import { changeSetNotFound, type ChangeSetView } from './changeSetViews.js';
 
 /**
- * Approval workflows on change sets (plan approval-workflows, ADR 0014). Asking for approval freezes the
+ * Approval workflows on change sets. Asking for approval freezes the
  * site's effective workflow on the set and starts a new round at its first stage. Each eligible approver's
  * sign-off is a row; a stage completes when it has its required number of distinct approvers, and after the
  * last stage the set is approved, pinned to the fingerprint every sign-off of the round was given for. A
@@ -32,7 +32,7 @@ import { changeSetNotFound, type ChangeSetView } from './changeSetViews.js';
  */
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export const approvalStateError = (status: string, action: string) =>
+const approvalStateError = (status: string, action: string) =>
   new AppError(409, 'CHANGE_SET_STATE', `A ${status} change set cannot be ${action}`, { status });
 
 export const changeSetNotApproved = () =>

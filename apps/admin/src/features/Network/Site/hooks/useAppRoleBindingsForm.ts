@@ -6,7 +6,7 @@ import { useSetSiteAppRoles } from '@/api/sites';
 import { i18next } from '@/app/i18n';
 import { settle } from '@/helpers/settle';
 
-export type AppRoleBindingsValues = { public: string[]; authenticated: string[] };
+type AppRoleBindingsValues = { public: string[]; authenticated: string[] };
 
 /** Which app roles apply on this site to anonymous callers and to every signed-in app user. */
 export const useAppRoleBindingsForm = (bindings: SiteAppRoles) => {

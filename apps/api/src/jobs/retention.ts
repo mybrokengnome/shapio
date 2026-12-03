@@ -132,7 +132,7 @@ export const createRetentionJobHandlers = (
         transferBundles: storage
           ? await removeDeadImportBundles(db, storage, before, { signal: job.signal, log: job.log })
           : 0,
-        // Media files of pulls that failed or were canceled before their assets were created (plan promotion).
+        // Media files of pulls that failed or were canceled before their assets were created.
         pullMedia: storage
           ? await sweepEndedPullMedia(db, storage, new Date(at.getTime() - PROMOTION_MEDIA_SWEEP_AGE_MS), {
               signal: job.signal,
@@ -140,7 +140,7 @@ export const createRetentionJobHandlers = (
             })
           : 0,
       };
-      // A schema history rebuild that died gets a new round of attempts, at most once a day (plan schema-lenses).
+      // A schema history rebuild that died gets a new round of attempts, at most once a day.
       const lensHistoryRequeued = await requeueDeadLensHistoryBackfill(db, at);
       await requeueDeadContentFilterIndexJobs(db, at, job.log);
       const next = new Date(at.getTime() + DAY_MS);

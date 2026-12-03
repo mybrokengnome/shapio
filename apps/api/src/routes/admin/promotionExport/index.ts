@@ -6,7 +6,7 @@ import { createPromotionExportRateLimits } from '../rateLimits.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/promotion-export (plan promotion §4.1): what an instance pulling change sets reads from this one.
+ * /api/admin/promotion-export: what an instance pulling change sets reads from this one.
  * GET only, `changes.export` (nothing else), rate limited per token: capabilities, shipped sets, a set's
  * bundle, and the media files that bundle references.
  */

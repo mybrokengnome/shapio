@@ -13,7 +13,7 @@ import {
 } from '@shapio/schema';
 
 /** A counter shows once the text is this close to its soft maximum (and stays while it is over). */
-export const SEO_COUNTER_WINDOW = 10;
+const SEO_COUNTER_WINDOW = 10;
 
 const SOFT_MAX_BY_FIELD_ID: Readonly<Record<string, number>> = {
   [SEO_FIELD_IDS.title]: SEO_TITLE_SOFT_MAX,

@@ -7,7 +7,7 @@ import { ADMIN_API, signInAsOwner } from './support/session';
 import { siteApi } from './support/sites';
 
 /**
- * Sites in the admin (sites plan §H) against the real API: the site switcher, the network view (sites, a
+ * Sites in the admin against the real API: the site switcher, the network view (sites, a
  * site's app role bindings, admin users with role assignments per site), content, snapshots and change sets
  * kept per site, and an editor with a role on one site only. Everything it creates is removed at the end,
  * so the specs after it see one site again.

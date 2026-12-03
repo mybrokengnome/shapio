@@ -7,13 +7,13 @@ import {
 import type { TFunction } from 'i18next';
 
 /**
- * What a field points at, in the builder's words (plan interfaces D11): the relation Target select's labels
+ * What a field points at, in the builder's words: the relation Target select's labels
  * and the field list's "→ Page and 3 kinds". The content side has its own (`fields/helpers`), which only
  * knows the models the viewer can read.
  */
 
 /** The lookups the labels need: the definitions with the draft in place. */
-export type TargetIndex = Pick<DefinitionIndex, 'get' | 'descendants'>;
+type TargetIndex = Pick<DefinitionIndex, 'get' | 'descendants'>;
 
 /** A type as a relation target: "Page", or "Page and 3 kinds" when other types extend it. */
 export const targetTypeLabel = (definition: SchemaDefinition, index: TargetIndex, t: TFunction): string => {

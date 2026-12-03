@@ -12,11 +12,11 @@ import { hasUnrestrictedGrant } from '../permissions/unrestrictedGrant.js';
 
 /**
  * What a reader of a change set (its items, review, timeline) or of a pull's dry run may see of one entry
- * (security review H3, correctness review 9): the fields its read grant allows on that entry, row condition
+ *: the fields its read grant allows on that entry, row condition
  * and row-conditioned masks included. An entry that does not exist here yet passes no row condition (nobody
  * owns it). Titles follow the same rule (`readableTitleOf` in changeSetViews.ts).
  */
-export type ReadAccessContext = { permissions: PermissionEvaluator; actor: Principal };
+type ReadAccessContext = { permissions: PermissionEvaluator; actor: Principal };
 
 /** The fields of `model` the reader may read on `entry` (null: not on this instance yet). */
 export type ReadableFieldsOf = (
@@ -66,7 +66,7 @@ export const createReadableFieldsOf = (
 /**
  * Whether the reader may read every field of every entry of a model: a read grant that names no fields, with
  * no row condition and no per-row masks. Decided from the model's policy alone, so the answer never depends on
- * whether a given entry exists (security review N2). A lookup that evaluates each model's policy once.
+ * whether a given entry exists. A lookup that evaluates each model's policy once.
  */
 export type FullReadOf = (modelId: string) => Promise<boolean>;
 

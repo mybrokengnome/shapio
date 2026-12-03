@@ -200,7 +200,7 @@ export const buildApp = async (config: AppConfig, deps: AppDependencies): Promis
   app.decorate('schemaLookup', schemaLookup);
   // The item ID key exists before any request uses it (never first created inside a write that may roll back).
   await ensureItemIdKey(deps.db);
-  // Which GIN index containment is emitted for (ADR 0001, "Filter data"): the first catalog read finishes
+  // Which GIN index containment is emitted for: the first catalog read finishes
   // before any route exists; while the old form is live, the job that switches it is kept queued.
   const contentIndexWatch = watchContentIndexForm(deps.db, app.log, {
     onLook: (form) => keepContentIndexJobsQueued(deps.db, app.log, form),

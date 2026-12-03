@@ -7,7 +7,7 @@ import type { DB, Promotions } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Pulls (plan promotion): one row per pull of an upstream change set, the `changeSet.pull` job's checkpoint.
+ * Pulls: one row per pull of an upstream change set, the `changeSet.pull` job's checkpoint.
  * JSON columns (`overwrite`, `plan`, `error`, `media_written`) are read back through the checks in
  * `content/promotion/format.ts`, never trusted as typed.
  */
@@ -25,10 +25,10 @@ type PromotionJson = {
 
 type JsonColumn = keyof PromotionJson;
 
-export type NewPromotion = Omit<Insertable<Promotions>, JsonColumn | 'status'> &
+type NewPromotion = Omit<Insertable<Promotions>, JsonColumn | 'status'> &
   PromotionJson & { status?: PromotionStatus };
 
-export type PromotionChanges = Omit<
+type PromotionChanges = Omit<
   Updateable<Promotions>,
   JsonColumn | 'status' | 'id' | 'site_id' | 'upstream_change_set_id' | 'created_at' | 'updated_at'
 > &
@@ -70,7 +70,7 @@ export const findOnSite = (siteId: string, id: string, executor: Executor = db) 
 export const lockById = (id: string, trx: Transaction<DB>) =>
   trx.selectFrom('promotions').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
 
-export type PromotionListFilter = {
+type PromotionListFilter = {
   changeSetId?: string;
   environmentId?: string;
   limit: number;

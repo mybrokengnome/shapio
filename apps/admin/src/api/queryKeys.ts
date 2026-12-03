@@ -23,7 +23,7 @@ export const queryKeys = {
   roles: ['roles'] as const,
   /** One admin or delivery role (under `roles`, so invalidating the list refreshes it too). */
   role: (id: string) => ['roles', id] as const,
-  /** App users (end users of the user's sites) and their roles (package I). */
+  /** App users (end users of the user's sites) and their roles. */
   appUsers: {
     all: ['appUsers'] as const,
     list: (query: AppUserQuery) => ['appUsers', 'list', query] as const,
@@ -100,7 +100,7 @@ export const queryKeys = {
       locale: string | null,
     ) => ['content', modelKey, 'kindChange', id, targetModelKey, version, locale] as const,
   },
-  /** Change sets, the snapshot ledger and delivery usage (developer pages, plan developer-face). */
+  /** Change sets, the snapshot ledger and delivery usage (developer pages). */
   develop: {
     changeSets: {
       all: ['develop', 'changeSets'] as const,
@@ -135,7 +135,7 @@ export const queryKeys = {
     usage: {
       all: ['develop', 'usage'] as const,
       model: (modelId: string, days: number) => ['develop', 'usage', 'model', modelId, days] as const,
-      /** The schema version each reader of the workspace names now (plan schema-lenses). */
+      /** The schema version each reader of the workspace names now. */
       schemaVersions: ['develop', 'usage', 'schemaVersions'] as const,
     },
   },
@@ -161,7 +161,7 @@ export const queryKeys = {
    */
   presence: (modelKey: string, entryId?: string) =>
     entryId === undefined ? (['presence', modelKey] as const) : (['presence', modelKey, entryId] as const),
-  /** The entry document's pre-flight (E1); never cached across opens. */
+  /** The entry document's pre-flight; never cached across opens. */
   entryDocument: {
     preflight: (modelKey: string, id: string, locale: string | undefined) =>
       ['entryDocument', 'preflight', modelKey, id, locale ?? null] as const,
@@ -169,7 +169,7 @@ export const queryKeys = {
   /** Custom field editors installed in the project (read once per session). */
   editorManifest: ['extensions', 'editors'] as const,
   extensionThemes: ['extensions', 'themes'] as const,
-  /** Upstream instances this workspace pulls change sets from (plan promotion), their incoming sets and dry runs. */
+  /** Upstream instances this workspace pulls change sets from, their incoming sets and dry runs. */
   environments: {
     all: ['environments'] as const,
     list: ['environments', 'list'] as const,
@@ -185,7 +185,7 @@ export const queryKeys = {
     list: (query: PromotionQuery) => ['promotions', 'list', query] as const,
     promotion: (id: string) => ['promotions', 'promotion', id] as const,
   },
-  /** Jobs, schedules, webhooks and deployments (package H). */
+  /** Jobs, schedules, webhooks and deployments. */
   publishing: {
     jobs: {
       all: ['publishing', 'jobs'] as const,

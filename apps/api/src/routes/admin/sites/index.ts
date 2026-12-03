@@ -20,7 +20,7 @@ import {
 } from './schemas.js';
 
 /**
- * /api/admin/sites (sites plan §H): network routes. Any admin lists the sites they work on (the site
+ * /api/admin/sites: network routes. Any admin lists the sites they work on (the site
  * switcher); creating, renaming, deleting sites and making one primary needs `sites.manage`, a network action.
  */
 export const adminSitesRoutes: FastifyPluginAsyncTypebox = async (app) => {

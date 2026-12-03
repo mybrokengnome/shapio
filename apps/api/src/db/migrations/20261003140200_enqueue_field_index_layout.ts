@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Field index layout v2 (sites plan §H): per-field expression indexes on `entry_heads` lead with `site_id`,
+ * Field index layout v2: per-field expression indexes on `entry_heads` lead with `site_id`,
  * because every content query names its site. Building them is `CREATE INDEX CONCURRENTLY`, which cannot run
  * in a migration's transaction and may take a while, so this migration only enqueues the
  * `schema.fieldIndexLayout` job (schema/planner/indexLayout.ts), which rebuilds the indexes and drops the

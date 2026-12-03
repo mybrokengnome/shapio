@@ -18,7 +18,7 @@ import { loadProposedSnapshot } from './proposed.js';
 import { acquireWatermark, changedAfter, scanEntries, type EntryCursor } from './scan.js';
 
 /**
- * The dry run of a schema change's content steps (ADR 0002 pipeline), resumable through its checkpoint.
+ * The dry run of a schema change's content steps, resumable through its checkpoint.
  * Every entry whose heads are all at or below the watermark is converted and backfilled in memory and
  * checked against the proposed schema. Nothing is written to content; the only writes are the staged
  * unique-registry claims, which the change discards when it fails. Entries written after the watermark

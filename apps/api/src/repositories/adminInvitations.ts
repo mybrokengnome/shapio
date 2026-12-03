@@ -5,7 +5,7 @@ import type { AdminInvitations, DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type AdminInvitationRow = Selectable<AdminInvitations>;
-export type NewAdminInvitation = Insertable<AdminInvitations>;
+type NewAdminInvitation = Insertable<AdminInvitations>;
 
 const PUBLIC_COLUMNS = ['id', 'email', 'role_assignments', 'invited_by', 'expires_at', 'created_at'] as const;
 

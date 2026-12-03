@@ -66,7 +66,7 @@ const shapeRules = (input: SuggestPromptInput): string[] => {
 };
 
 /**
- * A value for one field of an entry, made from the rest of the entry (plan write-and-fill §2). Field settings go
+ * A value for one field of an entry, made from the rest of the entry. Field settings go
  * in the system prompt; the entry's text is content (data). The opening words are matched by the admin's e2e
  * fake model; fill runs use the same prompt.
  */

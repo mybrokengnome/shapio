@@ -24,15 +24,15 @@ import { classifyEntry, importedFamilyOf, revisionIdsOf, SHARED_ENTRY_HOME_DETAI
 import type { EntryRecord, HeadRecordInBundle } from './format.js';
 
 /**
- * Imports one bundle entry in one transaction under the transitional write policy (ADR 0002): revisions
+ * Imports one bundle entry in one transaction under the transitional write policy: revisions
  * with their IDs, then every head exactly as exported, with relation edges, media references, the unique
  * registry and the publication log maintained by the same primitives as any save or publish. Heads are
  * validated against the target's active model first (the bundle is untrusted input); a conflicting or
  * invalid entry throws an AppError and nothing of it is written.
  */
-export type EntryOutcome = 'added' | 'updated' | 'unchanged';
+type EntryOutcome = 'added' | 'updated' | 'unchanged';
 
-export const entryConflict = (entryId: string, reason: string, detail?: string) =>
+const entryConflict = (entryId: string, reason: string, detail?: string) =>
   new AppError(409, 'TRANSFER_ENTRY_CONFLICT', detail ?? reason, { entryId, reason });
 
 const unknownModel = (entry: EntryRecord) =>
@@ -45,7 +45,7 @@ const headKey = (head: { locale: string; state: string }) => `${head.locale}:${h
 /**
  * Validates every head and collects their targets. Required values are not checked: a draft may lack one
  * (like an autosave), and so may a published version since a field was made required while entries had no
- * value (ADR 0002 amendment 2026-10-29); the target lists those in its Inbox like the source did.
+ * value; the target lists those in its Inbox like the source did.
  */
 const validateHeads = (snapshot: SchemaSnapshot, model: ContentModel, entry: EntryRecord) => {
   const validator = buildValidator(snapshot, model);
@@ -168,7 +168,7 @@ const removeHead = async (
   }
 };
 
-export type EntryImportContext = { db: Database; actor: Principal; siteId: string };
+type EntryImportContext = { db: Database; actor: Principal; siteId: string };
 
 export const importEntry = async (
   context: EntryImportContext,
@@ -179,7 +179,7 @@ export const importEntry = async (
   if (!model) {
     throw unknownModel(entry);
   }
-  // Shared entries are imported into their home only (plan shared-content D9): refused before any row is
+  // Shared entries are imported into their home only: refused before any row is
   // written, so no entry row of a homed type ever lands in another workspace.
   if (homedElsewhere(snapshot, context.siteId, entry.modelId)) {
     throw entryConflict(entry.id, 'sharedEntryHome', SHARED_ENTRY_HOME_DETAIL);
@@ -229,7 +229,7 @@ export const importEntry = async (
       {
         relations: validated.flatMap(({ outcome }) => outcome.relations),
         media: validated.flatMap(({ outcome }) => outcome.media),
-        // A link to a shared entry is valid when the entry is in its home here (plan shared-content D8, D9).
+        // A link to a shared entry is valid when the entry is in its home here.
         homeOf: snapshot.homeOf,
       },
       {

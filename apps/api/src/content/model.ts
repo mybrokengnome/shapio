@@ -15,7 +15,7 @@ import {
 import { AppError } from '../helpers/appError.js';
 import type { ActiveDefinition, SchemaById, SchemaSnapshot } from '../schema/snapshot.js';
 
-/** Head states (ADR 0001): every entry has a draft per locale and, once published, a published head. */
+/** Head states: every entry has a draft per locale and, once published, a published head. */
 export const HEAD_STATES = ['draft', 'published'] as const;
 export type HeadState = (typeof HEAD_STATES)[number];
 
@@ -37,13 +37,13 @@ export type ContentModel = {
   /** Components reachable from the model's effective fields (directly or through other components). */
   components: ReadonlyMap<string, { definition: ComponentDefinition; version: number }>;
   /**
-   * Where the model is served (plan polymorphic-types): its route key (`products/digital`) and its ancestors'
+   * Where the model is served: its route key (`products/digital`) and its ancestors'
    * API IDs, root first. Set by the resolvers here; absent on models built by hand.
    */
   route?: ModelRoute;
   /**
    * The family roots with a home workspace that the model's relation fields (its own and its components') may
-   * point at, with that home (plan shared-content, D8). A write from another workspace holds their shared
+   * point at, with that home. A write from another workspace holds their shared
    * locks and re-checks their homes, so a home cannot be cleared while a link to it is being written. Absent
    * when there are none.
    */
@@ -51,8 +51,8 @@ export type ContentModel = {
 };
 
 /**
- * `interfaces`: the route keys (plurals) of the interfaces the model implements, its ancestors' included
- * (plan interfaces), so an entry event can revalidate every interface list the entry appears in.
+ * `interfaces`: the route keys (plurals) of the interfaces the model implements, its ancestors' included,
+ * so an entry event can revalidate every interface list the entry appears in.
  */
 export type ModelRoute = { key: string; ancestors: readonly string[]; interfaces?: readonly string[] };
 
@@ -184,7 +184,7 @@ export const resolveRouteModel = (snapshot: SchemaSnapshot, routeKey: string): C
 
 /**
  * The API ID behind a route key: REST entry points translate with it, then call the services. A model's
- * route key or an interface's (its plural, plan interfaces); 404 for anything else.
+ * route key or an interface's (its plural); 404 for anything else.
  */
 export const apiKeyOfRoute = (snapshot: SchemaSnapshot, routeKey: string): string => {
   const contract = snapshot.interfacesByRouteKey.get(routeKey);
@@ -195,11 +195,11 @@ export const apiKeyOfRoute = (snapshot: SchemaSnapshot, routeKey: string): strin
 };
 
 /**
- * What a content route reads (plan interfaces): one model (with its family, as always), or an interface
+ * What a content route reads: one model (with its family, as always), or an interface
  * with the IDs of its members in the view, directly or through an ancestor (kinds included, singletons
  * too). An interface has no entries and no policy of its own: its reads are governed by each member's.
  */
-export type ContentRoute =
+type ContentRoute =
   | { kind: 'model'; model: ContentModel }
   | { kind: 'interface'; definition: InterfaceDefinition; memberIds: readonly string[] };
 

@@ -4,7 +4,7 @@ import { ANCHOR_ID_PATTERN, MAX_RICHTEXT_DEPTH, SAFE_LINK_PATTERN } from './spec
 import { validateRichText, type RichTextDocument, type RichTextNode } from './validate.js';
 
 /**
- * HTML → Shapio rich text (ADR 0003), for importers: WordPress post bodies, Markdown rendered to HTML. Runs in
+ * HTML → Shapio rich text, for importers: WordPress post bodies, Markdown rendered to HTML. Runs in
  * Node without a browser DOM (parse5). Everything maps to the baseline node and mark set in `spec.ts`;
  * anything else is unwrapped (its text is kept) or, for embeds and scripts, dropped with a warning. The result
  * always passes `validateRichText`.

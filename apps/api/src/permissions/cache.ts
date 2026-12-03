@@ -17,7 +17,7 @@ import {
 /**
  * Where the evaluator gets grants from. The database-backed cache in production, a fixed list in unit tests.
  * `getSiteAppRoleIds`: the app roles a site binds to every caller, anonymous or signed in (`public`), or to
- * every signed-in app user (`authenticated`); a site that binds nothing grants them nothing (sites plan §H).
+ * every signed-in app user (`authenticated`); a site that binds nothing grants them nothing.
  */
 export type GrantSource = {
   getGrants: (

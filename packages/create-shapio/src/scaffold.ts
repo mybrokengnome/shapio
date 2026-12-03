@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { renderTemplates } from './templates.js';
 
-export type ScaffoldOptions = {
+type ScaffoldOptions = {
   directory: string;
   shapioSpec: string;
   databaseUrl?: string;

@@ -4,5 +4,3 @@ import { z } from 'zod';
 export const schemaSearchSchema = z.object({
   file: z.string().trim().min(1).max(300).optional().catch(undefined),
 });
-
-export type SchemaSearch = z.infer<typeof schemaSearchSchema>;

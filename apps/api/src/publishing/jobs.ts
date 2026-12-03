@@ -10,9 +10,9 @@ import { createChangeSetPullHandler, type PullJobDependencies } from './promotio
 import { createScheduledPublicationHandler } from './scheduling.js';
 
 /**
- * Package H's job handlers: scheduled publications, change sets, webhook deliveries, deploy triggers and polls,
- * and pulls of change sets from environments (plan promotion), which need media storage: without `pull` they are
- * not registered (a process that cannot store media never claims one).
+ * Publishing job handlers: scheduled publications, change sets, webhook deliveries, deploy triggers and polls,
+ * and pulls of change sets from environments, which need media storage: without `pull` they are not registered
+ * (a process that cannot store media never claims one).
  */
 export const createPublishingJobHandlers = (
   environment: PublishingJobEnvironment,
@@ -28,7 +28,7 @@ export const createPublishingJobHandlers = (
   [PUBLISHING_JOBS.deploymentPoll, createDeploymentPollHandler(environment)],
 ];
 
-/** Outbox subscribers: webhook deliveries and deployment triggers follow domain events (ADR 0007). */
+/** Outbox subscribers: webhook deliveries and deployment triggers follow domain events. */
 export const PUBLISHING_OUTBOX_SUBSCRIBERS: readonly OutboxSubscriber[] = [
   webhookOutboxSubscriber,
   deploymentOutboxSubscriber,

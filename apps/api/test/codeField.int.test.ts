@@ -22,7 +22,7 @@ type PlanBody = { plan: { summary: { breaking: boolean; supported: boolean } } }
 const SNIPPET =
   '  <script async src="https://embed.test/w.js" data-id=\'42\'></script>\r\n\t<p>Hi &amp; bye</p>\n';
 
-/** The `code` data type (plan code-field): a string with a language, never indexed, converts to and from text. */
+/** The `code` data type: a string with a language, never indexed, converts to and from text. */
 describe('code fields', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

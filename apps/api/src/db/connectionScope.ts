@@ -12,7 +12,7 @@ type ConnectionScope = { acquired: boolean; parent: ConnectionScope | undefined 
 
 const scopes = new AsyncLocalStorage<ConnectionScope>();
 
-export class NestedPoolAcquireError extends Error {
+class NestedPoolAcquireError extends Error {
   constructor() {
     super(
       'A query inside an open transaction asked the pool for a second connection; under load every ' +

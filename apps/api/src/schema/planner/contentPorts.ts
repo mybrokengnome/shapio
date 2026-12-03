@@ -6,7 +6,7 @@ import type { ContentStep, FollowUpStep } from './steps.js';
 
 /**
  * What the activation transaction offers the content rewrite: one publication sequence number per affected
- * site (sites plan §H, ADR 0010 amendment: one snapshot per affected site), each taken late, on first use,
+ * site, each taken late, on first use,
  * under the schema lock, and a way to defer work until a site's number is known (rolling the publication log
  * of converted published heads after every rewrite, so the number's row lock is held as briefly as possible).
  * A site whose content does not change takes no number.
@@ -24,14 +24,15 @@ export type ActivationContext = {
 };
 
 /**
- * The planner's view of content. Content storage belongs to package E, so the planner talks to it through
- * these ports. Until E lands, the defaults report "no content", which is exactly true: no entries exist.
+ * The planner's view of content. Content storage is its own module, so the planner talks to it through
+ * these ports. Without content storage, the defaults report "no content", which is exactly true: no entries
+ * exist.
  */
 
 /**
  * Entry versions that hold no value for a field a change makes required (a `validateRequired` step). Since
  * 2026-10-29 such a change goes live anyway: these entries are listed in the Inbox and can't be published
- * again until the value is filled in (ADR 0002 amendment).
+ * again until the value is filled in.
  */
 export type RequiredGap = {
   /** Key (`stepKey`) of the `validateRequired` step. */
@@ -67,8 +68,8 @@ export type ContentStepContext = {
 };
 
 /**
- * A change's content steps (every prerequisite but index builds, in plan order) go through three stages
- * (ADR 0002 pipeline): a dry run, the activation-time apply, and, if the change fails, a discard.
+ * A change's content steps (every prerequisite but index builds, in plan order) go through three stages:
+ * a dry run, the activation-time apply, and, if the change fails, a discard.
  */
 export type ContentMigrationPort = {
   /**

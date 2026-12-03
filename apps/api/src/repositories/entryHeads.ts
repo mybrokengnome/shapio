@@ -48,7 +48,7 @@ export type HeadRecord = Awaited<ReturnType<typeof lockForEntry>>[number];
 export const findForEntry = (entryId: string, executor: Executor = db) =>
   executor.selectFrom('entry_heads').select(COLUMNS).where('entry_id', '=', entryId).execute();
 
-export type HeadWrite = {
+type HeadWrite = {
   entryId: string;
   modelId: string;
   locale: string;
@@ -259,7 +259,7 @@ export const maxChangeSeq = async (modelIds: readonly string[], executor: Execut
   return row?.max ?? '0';
 };
 
-export type EntryBatchFilter = {
+type EntryBatchFilter = {
   modelIds: readonly string[];
   /** Keyset cursor: continue after this entry. */
   afterEntryId: string | null;
@@ -374,7 +374,7 @@ export const findDraftsWithAuthors = (entryId: string, executor: Executor = db) 
     .execute();
 
 /**
- * Moves a head to another model of its family (change kind, plan polymorphic-types): the new model, its data
+ * Moves a head to another model of its family (change kind): the new model, its data
  * and revision, version + 1 and a fresh change sequence number, so open editors see it as moved.
  */
 export const changeModel = (

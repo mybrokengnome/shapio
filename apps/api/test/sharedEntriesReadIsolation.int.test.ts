@@ -26,7 +26,7 @@ const namesOf = (response: LightMyRequestResponse) =>
     .sort();
 
 /**
- * What a reading workspace never sees of a home (plan shared-content, D2, D5, §5): the home's drafts (through
+ * What a reading workspace never sees of a home: the home's drafts (through
  * delivery, drafts mode, GraphQL, admin, preview, populate and filters), the home's links to its own types,
  * and anything of a type that is not homed. A third workspace reads the shared entries and nothing else.
  */
@@ -38,7 +38,7 @@ describe('shared entries: read isolation', () => {
 
   beforeAll(async () => {
     world = await createSharedWorld(database.current);
-    // A reader may add a link only to a published entry (D8): the links are stored while the author is
+    // A reader may add a link only to a published entry: the links are stored while the author is
     // published, and the home unpublishes it after.
     await world.publish('author', world.entries.draftOnly);
     postWithDraftAuthor = await world.createEntry(
@@ -236,7 +236,7 @@ describe('shared entries: read isolation', () => {
     });
   });
 
-  describe('"own entries" grants on rows read from another workspace (D5)', () => {
+  describe('"own entries" grants on rows read from another workspace', () => {
     /** An admin whose only role is these grants (admin users are instance-wide). */
     const adminWith = async (...roles: Array<Parameters<typeof createRole>[2]>) => {
       const roleIds = await Promise.all(

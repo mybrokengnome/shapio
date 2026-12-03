@@ -6,12 +6,12 @@ import { actorNamesFor } from './changeSetViews.js';
 import type { ContentServiceContext } from './contentAccess.js';
 
 /**
- * `awaitingMe=true` (plan approval-workflows): the sets in review the caller can sign off now. Eligibility
+ * `awaitingMe=true`: the sets in review the caller can sign off now. Eligibility
  * depends on the frozen workflow, the caller's roles and who signed already, so the list scans requested
  * sets page by page and keeps the eligible ones. A call scans at most AWAITING_ME_SCAN_LIMIT sets; the
  * cursor is the last set scanned (never rescanned), so a page can be short and still have a next cursor.
  */
-export type AwaitingPage = {
+type AwaitingPage = {
   rows: ChangeSetListRow[];
   approvals: Map<string, ChangeSetApprovalSummaryView>;
   names: Map<string, string>;

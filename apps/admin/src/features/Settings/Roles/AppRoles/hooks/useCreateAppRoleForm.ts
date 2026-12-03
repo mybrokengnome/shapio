@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { AppRole } from '@shapio/client';
+import { KEY_PATTERN } from '@shapio/schema';
 import { useCallback, useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -10,15 +11,14 @@ import { deriveKey } from '@/helpers/deriveKey';
 import { settle } from '@/helpers/settle';
 import { requiredText } from '@/helpers/validation';
 import { useValueFromSource } from '@/hooks/useValueFromSource';
-import { ROLE_KEY_PATTERN } from '../../constants';
 
 const createAppRoleSchema = z.object({
-  key: z.string().trim().regex(ROLE_KEY_PATTERN, 'validation.roleKey'),
+  key: z.string().trim().regex(KEY_PATTERN, 'validation.roleKey'),
   name: requiredText(),
   description: z.string().trim(),
 });
 
-export type CreateAppRoleValues = z.infer<typeof createAppRoleSchema>;
+type CreateAppRoleValues = z.infer<typeof createAppRoleSchema>;
 
 const EMPTY: CreateAppRoleValues = { key: '', name: '', description: '' };
 

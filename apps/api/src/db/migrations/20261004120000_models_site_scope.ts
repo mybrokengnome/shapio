@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Per-site schema (plan site-schema): a definition belongs to one site (`models.site_id`) or is shared by every
+ * Per-site schema: a definition belongs to one site (`models.site_id`) or is shared by every
  * site (null, what every existing definition becomes). API IDs are unique per scope; whether a shared API ID
  * collides with a site's is the planner's rule (every view a change touches must stay valid), checked under
  * the schema lock. `schema_drafts.shared` says whether a change set's draft creates a shared definition; a

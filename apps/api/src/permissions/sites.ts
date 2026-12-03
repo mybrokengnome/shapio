@@ -2,7 +2,7 @@ import { AppError } from '../helpers/appError.js';
 import type { AdminIdentity, AdminPrincipal, Principal, RoleAssignment, TokenPrincipal } from './types.js';
 
 /**
- * Narrowing principals to one site (sites plan §H). Roles are instance-wide; assignments say where a role
+ * Narrowing principals to one site. Roles are instance-wide; assignments say where a role
  * applies. On a site, an admin holds the roles assigned on that site plus the roles assigned on every site.
  * Network actions only ever see the roles assigned on every site.
  */
@@ -10,13 +10,13 @@ import type { AdminIdentity, AdminPrincipal, Principal, RoleAssignment, TokenPri
 const unique = (ids: readonly string[]) => [...new Set(ids)].sort();
 
 /** Roles assigned on every site. */
-export const networkRolesOf = (assignments: readonly RoleAssignment[]): string[] =>
+const networkRolesOf = (assignments: readonly RoleAssignment[]): string[] =>
   unique(
     assignments.filter((assignment) => assignment.siteId === null).map((assignment) => assignment.roleId),
   );
 
 /** Roles that apply on `siteId`: those assigned there and those assigned on every site. */
-export const siteRolesOf = (assignments: readonly RoleAssignment[], siteId: string | null): string[] =>
+const siteRolesOf = (assignments: readonly RoleAssignment[], siteId: string | null): string[] =>
   unique(
     assignments
       .filter((assignment) => assignment.siteId === null || assignment.siteId === siteId)
@@ -39,7 +39,7 @@ export const narrowToSite = (identity: AdminIdentity, siteId: string | null): Ad
 });
 
 /** The identity behind an admin principal (to narrow it again to another site). */
-export const identityOf = (principal: AdminPrincipal): AdminIdentity => ({
+const identityOf = (principal: AdminPrincipal): AdminIdentity => ({
   adminUserId: principal.adminUserId,
   sessionId: principal.sessionId,
   assignments: principal.assignments,

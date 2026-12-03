@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Interfaces (plan interfaces, ADR 0013): a definition of kind `interface` lives in `models` like a model or
+ * Interfaces: a definition of kind `interface` lives in `models` like a model or
  * a component, and a change set may hold a draft of one. Both `kind` check constraints gain the value. MySQL
  * has its own twin; SQLite rebuilds the two tables (`./sqlite/20261021120000_interface_kind.ts`). `down`
  * refuses while an interface exists: its rows would break the narrower check.

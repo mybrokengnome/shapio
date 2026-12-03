@@ -21,10 +21,10 @@ import { relationTargetFor } from './relationTarget.js';
  * were not there, so nobody can probe whether an entry links to a hidden ID. Delivery reads refuse filters on a
  * relation into a model the caller may not read (403, like a hidden field). Admin reads see every relation
  * ID, so only media are rewritten for them, except on a shared entry read from another workspace, which shows
- * relation IDs as delivery does (plan shared-content, D2). `$null`/`$notNull` get the rule for what is shown,
+ * relation IDs as delivery does. `$null`/`$notNull` get the rule for what is shown,
  * which the compiler checks per entry, so an entry whose references are all hidden counts as null. Relation
  * targets and media are looked up where they are read from: a homed target type in its home, a shared entry's
- * media in the home of the rows filtered (D7).
+ * media in the home of the rows filtered.
  */
 
 type Condition = Extract<FilterNode, { kind: 'condition' }>;
@@ -90,7 +90,7 @@ const relationVisibility = async (
   return {
     ids: new Set(heads.rows.map((row) => row.entry_id)),
     // Every readable model the target accepts, each under its own row filter and in its own locale scope,
-    // so `$null` agrees with what projection shows (plan interfaces, decision 7).
+    // so `$null` agrees with what projection shows.
     shown: {
       kind: 'relation',
       siteId: env.siteId,

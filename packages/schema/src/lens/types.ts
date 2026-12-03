@@ -2,7 +2,7 @@ import type { DefinitionIndex } from '../inheritance/resolve.js';
 import type { FieldDefinition } from '../types/definitions.js';
 
 /**
- * Schema lenses (plan schema-lenses): a client names the schema version it was built against and reads
+ * Schema lenses: a client names the schema version it was built against and reads
  * today's content in that version's shape. A lens is computed from two definitions matched by stable IDs:
  * the one the content is stored under (`stored`, today's) and the one the client knows (`client`, at its
  * version). It never replays recorded steps: every real conversion has already been applied to the stored

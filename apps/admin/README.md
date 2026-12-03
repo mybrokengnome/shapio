@@ -48,7 +48,7 @@ an unrelated npm package called `cn`, both removed. Local edits to generated fil
 
 ## Runtime editors and the import map
 
-Custom field editors are ES modules loaded at runtime (ADR 0009); installing one must never require rebuilding
+Custom field editors are ES modules loaded at runtime; installing one must never require rebuilding
 this bundle. They import React and the SDK as bare specifiers, and the page resolves those through an import
 map to the admin's own instances, so hooks and context work across the boundary (one React per page):
 
@@ -173,7 +173,7 @@ back to its built-in editor, as does a field whose custom editor throws while re
 read from the console email transport in the server log), the SPA fallback for nested URLs, the import map,
 and a phone-width shell. `e2e/content.spec.ts` runs against its own server: a `create-shapio` project with the
 example custom editor built and installed (`e2e/content/projectServer.ts`), on its own database, and covers the
-brief's page in two locales, autosave and Save, per-locale publishing, conflicts, history, the list and the
+a landing page in two locales, autosave and Save, per-locale publishing, conflicts, history, the list and the
 custom editor's server validation. Every screen is screenshotted in light and dark and checked with axe (no serious or
 critical violations).
 

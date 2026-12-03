@@ -1,5 +1,5 @@
 /**
- * The database dialect this process talks to (ADR 0001, "Dialect boundary"). Chosen from DATABASE_URL:
+ * The database dialect this process talks to. Chosen from DATABASE_URL:
  * `postgres://…`/`postgresql://…`, `mysql://…` or `sqlite:<path>` (`sqlite::memory:` for a throwaway
  * in-memory database).
  * The `db/sql` primitives and the content compiler read `currentDialect()` while building SQL, so it is set

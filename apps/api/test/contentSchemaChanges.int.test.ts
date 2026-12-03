@@ -27,7 +27,7 @@ type ChangeBody = {
 };
 
 /**
- * Content under live schema changes (brief §5, §10): the transitional write policy, required-field
+ * Content under live schema changes: the transitional write policy, required-field
  * validation and backfill, uniqueness backfill, value conversion, and concurrent uniqueness.
  */
 describe('content and schema changes', () => {
@@ -109,7 +109,7 @@ describe('content and schema changes', () => {
     const note = await model('note', [{ apiKey: 'title', label: 'Title', type: 'string' }]);
     const entry = expectStatus(await create('note', { title: 'n1' }), 201).json<EntryBody>();
 
-    // ADR 0002 amendment 2026-10-29: the entry without a value is counted, not a reason to refuse.
+    // The entry without a value is counted, not a reason to refuse.
     const counted = await change(note, [
       ...note.definition.fields,
       { apiKey: 'summary', label: 'Summary', type: 'text', required: true },
@@ -427,7 +427,7 @@ describe('content and schema changes', () => {
     expect(staged).toEqual([]);
   });
 
-  describe('a failed migration leaves the old schema and existing content usable (brief §10)', () => {
+  describe('a failed migration leaves the old schema and existing content usable', () => {
     type Delivered = { data: Record<string, unknown> };
 
     /** A published entry under `apiKey`, as delivery (REST and GraphQL) and the admin see it before the change. */
@@ -553,7 +553,7 @@ describe('content and schema changes', () => {
       await failOnDuplicates('product');
     });
 
-    // Conversions are dry-run in memory and written only by the activation (ADR 0002 pipeline): when a later
+    // Conversions are dry-run in memory and written only by the activation: when a later
     // check fails, no converted value reaches storage, delivery or the admin.
     it('when it also converts a field type before the failing check (no converted value leaks)', async () => {
       await failOnDuplicates('pricedProduct', { convertPrice: true, addRequired: false });
@@ -810,7 +810,7 @@ describe('content and schema changes', () => {
   });
 });
 
-/** Conversions across an entry's locales are written by the activation too (ADR 0002 pipeline). */
+/** Conversions across an entry's locales are written by the activation too. */
 describe('entry-level conversions and schema changes', () => {
   const database = useTestDatabase();
   let testApp: TestApp;
@@ -919,7 +919,7 @@ describe('entry-level conversions and schema changes', () => {
 /**
  * A unique field whose values move between per-locale and shared storage (the field's or the model's
  * `localized` flips): values unique per locale may collide once shared, and the registry rows move between
- * locale keys and `*` (ADR 0001, ADR 0004).
+ * locale keys and `*`.
  */
 describe('unique fields and localization changes', () => {
   const database = useTestDatabase();

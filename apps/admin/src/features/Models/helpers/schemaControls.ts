@@ -32,7 +32,7 @@ export type DescribedProperty = { key: string; control: PropertyControl; require
 const enumOptions = (schema: JsonSchema | undefined): string[] | undefined =>
   schema?.enum?.every((value) => typeof value === 'string') ? (schema.enum as string[]) : undefined;
 
-export const describeControl = (schema: JsonSchema): PropertyControl => {
+const describeControl = (schema: JsonSchema): PropertyControl => {
   const options = enumOptions(schema);
   if (options) {
     return { kind: 'choice', options };

@@ -221,7 +221,7 @@ const DECISION_LABELS: Readonly<Record<string, string>> = {
   changedOnTargetBeforeDelete: 'deleted locally but changed on the target since your last pull',
 };
 
-export const describeDecision = (item: SchemaSyncResult): string => {
+const describeDecision = (item: SchemaSyncResult): string => {
   const { decision } = item;
   if (decision.action === 'skip' || decision.action === 'conflict') {
     return `${decision.action}: ${DECISION_LABELS[decision.reason] ?? decision.reason}`;

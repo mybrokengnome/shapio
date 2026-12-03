@@ -51,7 +51,7 @@ const set = (status: ChangeSet['status'], value: ChangeSetApproval = approval())
 const everyone = { canManageChanges: true, canApproveChanges: true };
 const preparer = { canManageChanges: true, canApproveChanges: false };
 
-describe('approvalStateOf (plan approval-workflows)', () => {
+describe('approvalStateOf', () => {
   it('offers asking for approval only when the site has a workflow', () => {
     expect(approvalStateOf(set('open'), preparer, true)).toMatchObject({
       current: false,

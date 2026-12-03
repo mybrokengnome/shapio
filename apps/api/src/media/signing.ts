@@ -15,7 +15,7 @@ const safeEqual = (a: string, b: string): boolean => {
   return left.length === right.length && timingSafeEqual(left, right);
 };
 
-export type SignatureCheck = 'valid' | 'invalid' | 'expired';
+type SignatureCheck = 'valid' | 'invalid' | 'expired';
 
 const verify = (
   secret: string,

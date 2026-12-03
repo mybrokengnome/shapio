@@ -4,7 +4,7 @@ import { getPendingMigrations } from './migrator.js';
 import type { DB } from './types.js';
 
 /** A startup precondition that failed; the message tells the operator what to change. */
-export class StartupCheckError extends Error {
+class StartupCheckError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'StartupCheckError';

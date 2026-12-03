@@ -16,7 +16,7 @@ export type TlsRuntime = {
   close: () => Promise<void>;
 };
 
-export class TlsSetupError extends Error {
+class TlsSetupError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'TlsSetupError';

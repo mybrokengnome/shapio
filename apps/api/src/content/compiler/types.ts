@@ -51,8 +51,8 @@ export type FilterNode =
 /**
  * Which stored references a read shows: relation targets with a head in the read's source and locale chain
  * that their model's row filter lets through, live media assets, or none at all (a target model that is
- * gone). A relation to a model with kinds lists every readable member of its family (plan
- * polymorphic-types), each with its own row filter.
+ * gone). A relation to a model with kinds lists every readable member of its family,
+ * each with its own row filter.
  */
 export type ShownTargets =
   | {
@@ -60,19 +60,19 @@ export type ShownTargets =
       siteId: string;
       /**
        * The readable models whose heads count, each with its row filter; `locales` per member for a target
-       * whose members differ in localization (an interface or any entry, plan interfaces), else `locales`.
+       * whose members differ in localization (an interface or any entry), else `locales`.
        */
       members: ReadonlyArray<{ modelId: string; rowFilter: RowFilter | null; locales?: LocaleScope }>;
       source: HeadSource;
       /**
-       * Members read from another workspace or source (homed types read from another workspace, plan
-       * shared-content D2), as `HeadQueryPlan.homes`. Absent: every member from `siteId` and `source`.
+       * Members read from another workspace or source (homed types read from another workspace),
+       * as `HeadQueryPlan.homes`. Absent: every member from `siteId` and `source`.
        */
       homes?: MemberReads;
       locales: LocaleScope;
       actor: Principal;
     }
-  /** Live assets of `siteId`: the workspace of the rows the filter reads (a home's, for shared entries, D7). */
+  /** Live assets of `siteId`: the workspace of the rows the filter reads (a home's, for shared entries). */
   | { kind: 'media'; siteId: string }
   | { kind: 'none' };
 
@@ -97,7 +97,7 @@ export type ContentQuery = {
   populate: PopulateTree;
   /**
    * `populate=*` was asked for. On a model read it is already expanded into `populate`; an interface read
-   * (plan interfaces, Q-c) expands it per member, to each row's own relation fields.
+   * expands it per member, to each row's own relation fields.
    */
   populateAll?: boolean;
   locale: string | undefined;
@@ -106,21 +106,21 @@ export type ContentQuery = {
   richText?: RichTextMode;
   /** Delivery and preview only: SEO fields as stored (`raw`, the default) or with the site's defaults (`?seo=`). */
   seo?: SeoMode;
-  /** Delivery only: `?publicationState=draft` reads draft heads (if the caller may; plan drafts-mode). */
+  /** Delivery only: `?publicationState=draft` reads draft heads (if the caller may). */
   publicationState?: PublicationState;
   /** Admin list only: entries whose draft in the served locale has this status. */
   status?: EntryListStatus;
   /** Admin list only: entries created by this admin user. */
   author?: string;
   /**
-   * `filters[__model]`: the kinds (model IDs) of the route's family to read (plan polymorphic-types). Narrows
+   * `filters[__model]`: the kinds (model IDs) of the route's family to read. Narrows
    * the read's members; absent: every kind.
    */
   kinds?: readonly string[];
 };
 
 /**
- * Delivery shapes of a rich-text value (ADR 0003): `json` the stored document `{ format, version, doc }`,
+ * Delivery shapes of a rich-text value: `json` the stored document `{ format, version, doc }`,
  * `html` `{ format, version, html }` (sanitized HTML rendered from the document), `both` the document plus
  * `html`.
  */
@@ -130,7 +130,7 @@ export type RichTextMode = (typeof RICH_TEXT_MODES)[number];
 /** What a delivery read returns for rich text when the request does not say (`?richText=`). */
 export const DEFAULT_RICH_TEXT_MODE: RichTextMode = 'json';
 
-/** `?seo=`: SEO fields as stored, or merged with the site's SEO defaults (plan seo-fields). */
+/** `?seo=`: SEO fields as stored, or merged with the site's SEO defaults. */
 /** Which heads a delivery read serves (`?publicationState=`, GraphQL's `publicationState`). */
 export const PUBLICATION_STATES = ['published', 'draft'] as const;
 export type PublicationState = (typeof PUBLICATION_STATES)[number];

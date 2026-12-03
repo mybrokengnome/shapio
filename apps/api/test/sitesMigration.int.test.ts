@@ -8,7 +8,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const sqliteSkip = dialectSkipReason(import.meta.url);
 
 /**
- * The sites migration (plan §H) on a database that already holds data: every row moves to the primary site,
+ * The sites migration on a database that already holds data: every row moves to the primary site,
  * keys and constraints are re-keyed per site, and `down` restores the previous shape losslessly while one
  * site exists (and refuses while several do).
  */

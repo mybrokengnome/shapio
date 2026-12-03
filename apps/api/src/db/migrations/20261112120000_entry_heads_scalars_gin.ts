@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Filter data (ADR 0001, "Filter data"). Equality on a field without its own index is containment,
+ * Filter data. Equality on a field without its own index is containment,
  * `{fieldId: scalar}` or `{fieldId: [scalar]}`, which a GIN `jsonb_path_ops` index serves. Indexing the whole
  * `data` also indexed every leaf of every component item, item IDs included, which no query can use, and
  * rechecking a match meant reading the whole document back. `entry_heads.filter_data` holds

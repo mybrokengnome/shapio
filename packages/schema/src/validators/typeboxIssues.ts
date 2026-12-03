@@ -1,7 +1,7 @@
 import type { TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 
-export type SchemaError = { path: string; message: string };
+type SchemaError = { path: string; message: string };
 
 /**
  * TypeBox errors as (JSON pointer, message) pairs. The `schema is false` echo that accompanies every

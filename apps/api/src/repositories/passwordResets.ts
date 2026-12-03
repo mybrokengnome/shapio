@@ -4,7 +4,7 @@ import type { DB, PasswordResets } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type NewPasswordReset = Insertable<PasswordResets>;
+type NewPasswordReset = Insertable<PasswordResets>;
 
 export const insert = (reset: NewPasswordReset, trx: Executor = db) =>
   trx.insertInto('password_resets').values(reset).returning('id').executeTakeFirstOrThrow();

@@ -12,7 +12,7 @@ type OpenApi = {
 const title = { apiKey: 'title', label: 'Title', type: 'string', required: true, sortable: true };
 
 /**
- * The generated contracts of a schema with an interface (plan interfaces, D10), served live from the active
+ * The generated contracts of a schema with an interface, served live from the active
  * schema: TypeScript (`shapio types generate`) and OpenAPI. Snapshots of the whole TypeScript output and of
  * the interface's part of the OpenAPI document.
  */
@@ -100,7 +100,7 @@ describe('interfaces: TypeScript and OpenAPI', () => {
     expect(source).toContain('export type FeaturableAny = About | Guide | Post;');
     expect(source).toContain('  featured: Array<Related<FeaturableAny>> | null;');
     expect(source).toContain('  spotlight: Related<AnyEntry> | null;');
-    // The schema ID is random per instance (plan schema-lenses).
+    // The schema ID is random per instance.
     expect(source.replace(/SCHEMA_VERSION = '[^:']+:/, "SCHEMA_VERSION = '<schemaId>:")).toMatchSnapshot();
   });
 

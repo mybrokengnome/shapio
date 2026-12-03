@@ -4,7 +4,7 @@ import { ANY_TARGET, categoryOfKind, isStableId, type DefinitionInput } from '@s
 import { readSchema } from './definitions.js';
 
 /** A definition as an agent writes it: the authored format, IDs optional, references by API ID allowed. */
-export type DraftDefinition = Record<string, unknown> & { apiKey?: unknown; kind?: unknown; id?: unknown };
+type DraftDefinition = Record<string, unknown> & { apiKey?: unknown; kind?: unknown; id?: unknown };
 
 type FieldLike = { type?: unknown; settings?: Record<string, unknown> };
 

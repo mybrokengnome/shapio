@@ -7,7 +7,7 @@ const READ_ONLY = { exempt: 'read-only check; records health findings only' } as
 const PRESENCE = { exempt: 'presence is advisory and expires within a minute' } as const;
 
 /**
- * The entry document's endpoints (plan editor-experience §2, §9), under `/api/admin`. Admin principals only;
+ * The entry document's endpoints, under `/api/admin`. Admin principals only;
  * every service checks the model's permissions, row filters and read masks through the evaluator.
  */
 export const adminEditingRoutes: FastifyPluginAsyncTypebox = async (app) => {

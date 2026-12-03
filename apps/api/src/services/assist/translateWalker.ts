@@ -3,9 +3,10 @@ import type { ContentModel } from '../../content/model.js';
 import { COMPONENT_KEY } from '../../content/validator/index.js';
 import { pointer } from '../../content/validator/issues.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 
 /**
- * The translate walker (plan §I): finds every translatable text leaf of a stored document and rebuilds the
+ * The translate walker: finds every translatable text leaf of a stored document and rebuilds the
  * document with the translations. Leaves are `string` and `text` values, rich-text text blocks (paragraphs
  * and headings, with marked spans encoded as `<mN>…</mN>` and hard breaks as `<bN/>` so formatting survives
  * the round trip) and image `alt`/`title` attributes, inside components and dynamic-zone items too.
@@ -24,7 +25,7 @@ export type TextLeaf = {
   maxLength?: number;
 };
 
-export type WalkIssue = { path: string; code: 'FORMATTING_LOST'; message: string };
+type WalkIssue = { path: string; code: 'FORMATTING_LOST'; message: string };
 
 type Visit = (leaf: TextLeaf) => string;
 
@@ -34,9 +35,6 @@ const TRANSLATABLE_SCALARS: ReadonlySet<string> = new Set(['string', 'text']);
 const TEXT_BLOCKS: ReadonlySet<string> = new Set(['paragraph', 'heading']);
 const TAG_PATTERN = /<m(\d+)>|<\/m(\d+)>|<b(\d+)\/>/g;
 const MAX_IMAGE_TEXT = 1000;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const hasText = (value: string) => value.trim() !== '';
 

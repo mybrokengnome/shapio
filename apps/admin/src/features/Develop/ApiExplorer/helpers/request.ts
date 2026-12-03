@@ -17,7 +17,7 @@ export type RequestDraft = {
   pageSize: string;
   q: string;
   /**
-   * The schema version to read as (plan schema-lenses), a number; empty reads today's shape. Sent as
+   * The schema version to read as, a number; empty reads today's shape. Sent as
    * `schemaVersion=<schemaId>:<version>`.
    */
   schemaVersion: string;
@@ -53,7 +53,7 @@ export const filterParamName = (key: string): string => {
 const VERSION_PATTERN = /^\d+$/;
 
 /** `<schemaId>:<version>` for a draft's schema version; null when it names none (or no ID is known yet). */
-export const schemaVersionParam = (draft: RequestDraft, schemaId: string | undefined): string | null => {
+const schemaVersionParam = (draft: RequestDraft, schemaId: string | undefined): string | null => {
   const version = draft.schemaVersion.trim();
   return schemaId && VERSION_PATTERN.test(version) ? `${schemaId}:${Number(version)}` : null;
 };

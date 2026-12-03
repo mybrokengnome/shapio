@@ -11,9 +11,6 @@ export const list = (executor: Executor = db) =>
 
 export type LocaleRow = Awaited<ReturnType<typeof list>>[number];
 
-export const findByCode = (code: string, executor: Executor = db) =>
-  executor.selectFrom('locales').select(COLUMNS).where('code', '=', code).executeTakeFirst();
-
 export const insert = (locale: { code: string; label: string; fallbacks: string[] }, trx: Executor = db) =>
   trx
     .insertInto('locales')

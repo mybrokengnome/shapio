@@ -23,7 +23,7 @@ import { createRoleToken, schemaClient } from './helpers/schemaAdmin.js';
 import { createTestDatabase, type TestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Transfer import is scoped to its target workspace (plan promotion §8, WP4): a bundle entry whose ID
+ * Transfer import is scoped to its target workspace: a bundle entry whose ID
  * belongs to another workspace's entry (possible with a shared model) is an `otherWorkspace` conflict, and a
  * revision ID held by another entry is a `revisionCollision`. A media asset or app user ID another workspace
  * holds is an `otherWorkspace` conflict too. None of them is ever written.
@@ -248,7 +248,7 @@ describe('transfer import into one workspace never touches another workspace’s
     expect(refused.code, refused.stdout).toBe(1);
     expect(await stateOf([exported.id])).toEqual(before);
 
-    // The job's own re-check, for a bundle that got past the plan (ADR 0011: never write another workspace).
+    // The job's own re-check, for a bundle that got past the plan (never write another workspace).
     const snapshot = (await loadSnapshot((database as TestDatabase).db)).forSite(blogId);
     const context = {
       db: (database as TestDatabase).db,

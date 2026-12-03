@@ -30,7 +30,7 @@ const legacy = (value: unknown): unknown =>
       : value;
 
 /**
- * The item ID cache (plan item-ids-perf, content/itemIdCache.ts): a repeated read of content stored without item
+ * The item ID cache (content/itemIdCache.ts): a repeated read of content stored without item
  * IDs derives nothing; every API answers byte for byte what it answers with the cache off, after every kind of
  * change to a head; and a write sending back the IDs a cached read showed continues those same items.
  */

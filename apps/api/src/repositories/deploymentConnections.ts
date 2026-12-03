@@ -7,7 +7,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 export type DeploymentConnectionRow = Selectable<DeploymentConnections>;
 
-/** One site's connections (sites plan §H: deployments are per site). */
+/** One site's connections (deployments are per site). */
 export const list = (siteId: string, trx: Executor = db) =>
   trx
     .selectFrom('deployment_connections')

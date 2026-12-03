@@ -6,7 +6,7 @@ import { entryDocument } from './support/entryDocument';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * The entry document (editor experience E1, acceptance §8): a non-developer writes an article (title,
+ * The entry document: a non-developer writes an article (title,
  * body, an image dropped straight into the text, a component block), publishes it through the pre-flight
  * (which catches the image's missing alt text and takes them to it), and the delivery API serves it. An
  * Author, which has no canvas fields, opens as a document with a properties grid. Captured at 1440 and

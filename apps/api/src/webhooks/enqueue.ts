@@ -8,7 +8,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
  * The JSON body every delivery sends. Stored on the delivery so every attempt signs the same bytes. `site`
- * is the site the event is about (null for a network event such as a schema change; sites plan §H). Bodies
+ * is the site the event is about (null for a network event such as a schema change). Bodies
  * stored before sites existed have no `site`.
  */
 export type WebhookBody = {

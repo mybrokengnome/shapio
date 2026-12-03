@@ -46,7 +46,7 @@ export const createLru = <K, V>(capacity: number): Lru<K, V> => {
 export type LruSegment = 'probation' | 'protected';
 
 /**
- * A segmented LRU (plan schema-lenses, review hardening): a new entry enters probation; read again (its
+ * A segmented LRU (review hardening): a new entry enters probation; read again (its
  * second use, the store being the first) it moves to protected. Eviction takes probation's least recently
  * used entry first; protected entries leave only when another promoted entry needs the room, and then drop
  * back to probation rather than out. So versions real clients keep reading stay cached while one-off
@@ -64,7 +64,7 @@ export type SegmentedLru<K, V> = Lru<K, V> & {
  * by entries): every entry weighs `weigh(key, value)`; past `maxWeight`, probation's least recently used entries
  * leave first, then protected's. An entry heavier than the whole budget is not stored.
  */
-export type LruWeight<K, V> = { weigh: (key: K, value: V) => number; maxWeight: number };
+type LruWeight<K, V> = { weigh: (key: K, value: V) => number; maxWeight: number };
 
 export const createSegmentedLru = <K, V>(
   capacity: {

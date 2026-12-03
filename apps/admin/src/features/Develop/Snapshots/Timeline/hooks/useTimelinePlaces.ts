@@ -6,7 +6,7 @@ import { placeOf } from '../helpers/places';
 /**
  * The places the timeline reads, with the locales to read each in: every locale for localized models
  * (delivery reports the locale it actually served, so fallbacks merge), the default one otherwise. Models are
- * resolved, so a kind's title and cover may be inherited (plan polymorphic-types).
+ * resolved, so a kind's title and cover may be inherited.
  */
 export const useTimelinePlaces = () => {
   const { resolved, error } = useResolvedDefinitions();

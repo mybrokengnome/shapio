@@ -115,7 +115,7 @@ const toAssetView = async (
 
 /**
  * API views of assets with their variants (one query for all variants) and URLs: stable for public
- * assets, signed and expiring for private ones. Package E can use this to resolve media fields.
+ * assets, signed and expiring for private ones. Content reads use this to resolve media fields.
  * `executor`: the caller's open transaction, when there is one.
  */
 export const toAssetViews = async (

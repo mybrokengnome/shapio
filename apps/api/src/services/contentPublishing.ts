@@ -53,9 +53,9 @@ import {
 import { statusOf, viewAfterWrite, type AdminEntryView } from './contentReads.js';
 
 /**
- * Publishing (ADR 0004: strictly per locale). Publishing a locale validates its draft against the current
+ * Publishing (strictly per locale). Publishing a locale validates its draft against the current
  * schema, points the published head at an immutable revision, records the publication sequence for
- * `?snapshot=`, and writes the outbox event, all in one transaction (brief §7).
+ * `?snapshot=`, and writes the outbox event, all in one transaction.
  */
 export type PublishTransaction = {
   write: WriteContext;
@@ -67,7 +67,7 @@ export type PublishTransaction = {
   seq: SeqAllocator;
 };
 
-export type PublishedLocale = { locale: string; revisionId: string; snapshot: number };
+type PublishedLocale = { locale: string; revisionId: string; snapshot: number };
 
 /**
  * Publishes the given locales of a locked entry. One publication sequence number covers them all. A locale
@@ -194,10 +194,10 @@ export const publishRevisionInTransaction = async (
 };
 
 /** A pulled item's publish: `draftKept` when the locale's draft held other content and stayed as it was. */
-export type PublishedPromotion = PublishedLocale & { draftKept: boolean };
+type PublishedPromotion = PublishedLocale & { draftKept: boolean };
 
 /**
- * Publishes a pulled change set's item (plan promotion §5.2, §5.3) on a locked entry, after its guard passed:
+ * Publishes a pulled change set's item on a locked entry, after its guard passed:
  * the data as stored upstream, re-validated under the ship's schema like a restore (values of an earlier type
  * left out, repeated item IDs renewed), with its targets checked and the publish hooks run, as a new `publish`
  * revision authored by whoever pulled the set. The draft follows when it held the content published before;
@@ -236,7 +236,7 @@ export const publishPromotionInTransaction = async (
   };
   const ofLocale = heads.filter((head) => head.locale === locale);
   // Pulled data never passed a draft save: a link it adds to another workspace's shared entry needs that entry
-  // published, as a draft write's would; links the entry already holds here stay valid (plan shared-content D8).
+  // published, as a draft write's would; links the entry already holds here stay valid.
   const issues = await findTargetIssues(trx, outcome, {
     siteId: site.id,
     lock: true,

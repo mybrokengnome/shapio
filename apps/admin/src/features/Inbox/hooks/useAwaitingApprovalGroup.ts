@@ -4,7 +4,7 @@ import { useAwaitingApproval } from '@/api/changeSetApprovals';
 import { FINDINGS_PAGE_SIZE, GROUP_PREVIEW } from '../constants';
 
 /**
- * "Awaiting your approval" (plan approval-workflows): change sets in review that this admin can sign off now.
+ * "Awaiting your approval": change sets in review that this admin can sign off now.
  * Read live from the change set list (nothing is stored); the first GROUP_PREVIEW, then every loaded one after
  * "Show all", with further pages a "Load more" away. The server filters by eligibility after paging, so a page
  * can come back short with more after it: the preview reads on until it is full or the list ends.

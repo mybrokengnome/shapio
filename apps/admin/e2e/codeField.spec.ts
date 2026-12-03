@@ -5,7 +5,7 @@ import { entryDocument } from './support/entryDocument';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * The `code` data type (docs/plans/code-field.md): added in the builder as JSON with "Require valid JSON",
+ * The `code` data type: added in the builder as JSON with "Require valid JSON",
  * edited in an entry with CodeMirror, saved and reloaded unchanged; text that does not parse shows the
  * error inline, and Tab leaves the editor as it does everywhere in the admin. Light and dark, axe clean.
  */

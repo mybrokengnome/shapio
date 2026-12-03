@@ -41,7 +41,7 @@ const createAfterResponseQueue = () => {
 type UsagePluginOptions = { config: UsageConfig; db: Database };
 
 /**
- * Field usage from delivery traffic (plan developer-face §5): one in-memory aggregator per instance,
+ * Field usage from delivery traffic: one in-memory aggregator per instance,
  * flushed on a timer, when it fills up, and when the app closes (so a clean shutdown loses nothing).
  */
 export const usagePlugin = fp<UsagePluginOptions>(

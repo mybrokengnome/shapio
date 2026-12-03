@@ -277,7 +277,7 @@ describe('write masks per row (issue #80)', () => {
   });
 });
 
-describe('grants flow down to models that extend the granted one (plan polymorphic-types D8)', () => {
+describe('grants flow down to models that extend the granted one', () => {
   const PARENT = 'model-product';
   const CHILD = 'model-digital';
   const CHILD_FIELDS: readonly ModelField[] = [

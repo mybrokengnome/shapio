@@ -1,10 +1,8 @@
 import type { FieldDefinition } from '@shapio/schema';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { canonicalJson, componentOfItem, type ComponentLookup } from '../itemIds.js';
 import { valueWithoutItemIds } from '../withoutItemIds.js';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isComponentField = (field: FieldDefinition) =>
   field.type === 'component' || field.type === 'dynamiczone';

@@ -6,7 +6,6 @@ import { beforeCursor, cursorAt, type KeysetCursor } from '../publishing/paginat
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type WebhookRow = Selectable<Webhooks>;
 export type WebhookDeliveryRow = Selectable<WebhookDeliveries>;
 
 const WEBHOOK_COLUMNS = [
@@ -57,7 +56,7 @@ const withLastDelivery = (trx: Executor) =>
 export type WebhookSummaryRow = Awaited<ReturnType<typeof list>>[number];
 
 /**
- * Webhooks a site sees (sites plan §H): its own and the network ones (null site: every site's events).
+ * Webhooks a site sees: its own and the network ones (null site: every site's events).
  */
 export const list = (siteId: string, trx: Executor = db) =>
   withLastDelivery(trx)

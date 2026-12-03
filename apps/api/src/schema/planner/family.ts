@@ -11,7 +11,7 @@ import {
 } from '@shapio/schema';
 
 /**
- * Planning a change to a model that others extend (plan polymorphic-types, decision 5). Stored definitions
+ * Planning a change to a model that others extend. Stored definitions
  * hold their own fields, so a parent edit changes one definition while every descendant's effective shape
  * changes with it. The planner diffs each family member's resolved definition before and after the change
  * and derives content steps, indexes and cleanups per member; the stored diff of the changed definition
@@ -56,7 +56,7 @@ export type MemberChange = {
 
 /**
  * An inherited field a member loses while some definition still declares it (the member moved to another
- * parent): its values are stripped (decision 6), so no stale value can come back if it ever regains it. A
+ * parent): its values are stripped, so no stale value can come back if it ever regains it. A
  * field its declaring model removes stays a plain removal, values kept, as for any model.
  */
 const stripLostInherited = (

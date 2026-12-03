@@ -1,5 +1,5 @@
 /**
- * Shared entries (plan shared-content, ADR 0017): a shared content type with a home workspace, whose entries
+ * Shared entries: a shared content type with a home workspace, whose entries
  * every workspace reads and links to. The migration keeps its own copies of the job and event names
  * (`20261204120000_shared_entries`); `sharedEntries.test.ts` keeps them equal.
  */
@@ -13,9 +13,6 @@ export const sharedEntriesFanOutJobKey = (homeSiteId: string, seq: number): stri
 
 /** The webhook event a reading workspace gets when a home's shared entries changed. */
 export const SHARED_ENTRIES_CHANGED_EVENT = 'shared_entries.changed';
-
-/** `publication_snapshots.source` of a number the fan-out took on a reading workspace. */
-export const SHARED_SNAPSHOT_SOURCE = 'shared';
 
 /** Error codes of the feature. */
 export const SHARED_ENTRY_ERRORS = {

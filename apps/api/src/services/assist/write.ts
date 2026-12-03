@@ -7,7 +7,7 @@ import { assertLocale } from './entrySource.js';
 import { runAssist } from './runs.js';
 import { unwrapFence } from './text.js';
 
-export type WriteInput = {
+type WriteInput = {
   kind: WriteKind;
   /** Required for `section` (the schema checks it); an optional steer for `continue`. */
   instruction?: string | undefined;
@@ -17,10 +17,10 @@ export type WriteInput = {
   fieldLabel?: string | undefined;
   locale?: string | undefined;
 };
-export type WriteResult = { markdown: string; model: string };
+type WriteResult = { markdown: string; model: string };
 
 /**
- * Text drafted into a document at the editor's cursor (plan write-and-fill §2). The context comes from the
+ * Text drafted into a document at the editor's cursor. The context comes from the
  * caller, like rewrite: no entry is read and no model permission applies. Returns Markdown for review.
  */
 export const writeText = (context: AssistServiceContext, input: WriteInput): Promise<WriteResult> => {

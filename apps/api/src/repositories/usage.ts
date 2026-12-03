@@ -33,7 +33,7 @@ export type TokenReadRow = {
   requests: number;
   lastSnapshot: number | null;
   /**
-   * The schema version the principal's latest request in the batch named (plan schema-lenses); null when it
+   * The schema version the principal's latest request in the batch named; null when it
    * named none.
    */
   lastSchemaVersion: number | null;
@@ -151,7 +151,7 @@ const toFieldUsage = (row: {
 
 /**
  * Reads of one model's fields on one site since `sinceDay` (inclusive), per field path, principal and
- * selection. `inherited`: the model's kinds (plan polymorphic-types), whose reads of the fields they inherit
+ * selection. `inherited`: the model's kinds, whose reads of the fields they inherit
  * from it (`fieldIds`, the first path segment) count towards it too.
  */
 export const fieldUsageForModel = async (
@@ -234,7 +234,7 @@ export const fieldUsageForFields = async (
   ).map(toFieldUsage);
 };
 
-export type PrincipalSummaryRow = {
+type PrincipalSummaryRow = {
   principalKey: string;
   tokenName: string | null;
   requests: number;
@@ -285,8 +285,8 @@ export type SchemaVersionReaderRow = {
 };
 
 /**
- * Per principal (and site), the schema version its most recent day bucket recorded, when that names one
- * (plan schema-lenses): the version the principal is on now. Days the retention job has not pruned count.
+ * Per principal (and site), the schema version its most recent day bucket recorded, when that names one:
+ * the version the principal is on now. Days the retention job has not pruned count.
  * `siteIds`: only those sites (every site when omitted).
  */
 export const latestSchemaVersions = async (

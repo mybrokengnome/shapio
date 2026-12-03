@@ -29,7 +29,7 @@ type AssignmentsFieldProps<TValues extends AssignmentsValues> = {
 };
 
 /**
- * Where an admin works (sites plan §H): one row per site, each a role on that site or on all sites. With a
+ * Where an admin works: one row per site, each a role on that site or on all sites. With a
  * single site there is nothing to choose but the role, so it is the role alone.
  */
 export const AssignmentsField = <TValues extends AssignmentsValues>({

@@ -5,12 +5,12 @@ import * as schemaVersionsRepository from '../repositories/schemaVersions.js';
 import { historyIsIncomplete } from '../schema/lens/views.js';
 
 /**
- * Pinning an API token to a schema version (plan schema-lenses): a request made with the token that names no
+ * Pinning an API token to a schema version: a request made with the token that names no
  * schema version is served as if it had named the pinned one. These helpers validate a pin and tell, cheaply,
  * whether the activation history reaches it.
  */
 
-export const invalidPinnedSchemaVersion = (value: unknown, current: number) =>
+const invalidPinnedSchemaVersion = (value: unknown, current: number) =>
   new AppError(
     400,
     'INVALID_PINNED_SCHEMA_VERSION',
@@ -37,7 +37,7 @@ export const parsePinnedSchemaVersion = async (
   return value;
 };
 
-export type PinnedToken = { siteId: string | null; pinnedSchemaVersion: number | null };
+type PinnedToken = { siteId: string | null; pinnedSchemaVersion: number | null };
 
 /**
  * Whether reads at each token's pinned version are served for every definition of its workspace (shared ones

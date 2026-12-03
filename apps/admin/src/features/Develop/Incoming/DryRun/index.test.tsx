@@ -67,7 +67,15 @@ describe('dry run', () => {
     expect(within(article).getByRole('list', { name: /Article/ }).textContent).toContain('Hero image');
     expect(screen.getByRole('region', { name: 'homepage' })).toBeTruthy();
     expect(screen.getByText('Already here')).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'We are launching' })).toBeTruthy();
+    const launch = screen.getByRole('region', { name: 'We are launching' });
+    // A new entry's rich text and media read as the review shows them: text and file name, never raw JSON or IDs.
+    expect(within(launch).getByText('Two seasons.')).toBeTruthy();
+    expect(within(launch).getByText('hero.jpg')).toBeTruthy();
+    expect(
+      within(launch)
+        .queryByText(/shapio-richtext/)
+        ?.closest('details'),
+    ).toBeTruthy();
     // The plan names no title for this one: the card names the entry by its ID.
     const home = screen.getByRole('region', { name: HOME_ID });
     expect(within(home).getByRole('columnheader', { name: 'On this workspace' })).toBeTruthy();
@@ -125,7 +133,12 @@ describe('dry run', () => {
       ...SPRING_PLAN,
       entries: [
         { ...SPRING_PLAN.entries[1]!, reason: 'localeMissing', detail: 'the locale fr does not exist here' },
-        { ...SPRING_PLAN.entries[0]!, status: 'conflict', reason: 'somethingNew' },
+        {
+          ...SPRING_PLAN.entries[0]!,
+          status: 'conflict',
+          reason: 'somethingNew',
+          detail: 'a newer server reason',
+        },
       ],
       media: {
         ...SPRING_PLAN.media,
@@ -145,13 +158,44 @@ describe('dry run', () => {
     });
     expect(screen.getByText("Your role can't pull this set")).toBeTruthy();
     expect(screen.getByText('Change the shared schema')).toBeTruthy();
-    expect(screen.getByText('the locale fr does not exist here')).toBeTruthy();
-    // A reason this admin doesn't know yet still reads as a conflict.
+    // A known reason shows its own sentence only, never the server's text under it.
+    expect(screen.queryByText('the locale fr does not exist here')).toBeNull();
+    // A reason this admin doesn't know yet still reads as a conflict, with the server's text to explain it.
     expect(screen.getByText("It can't be applied to this workspace as it is.")).toBeTruthy();
+    expect(screen.getByText('a newer server reason')).toBeTruthy();
     expect(screen.getByText('2 entry conflicts')).toBeTruthy();
     expect(screen.getByText('hero.jpg: a file with the same ID has different content here.')).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Overwrite on this workspace' })).toBeNull();
     expect(pullButton().disabled).toBe(true);
+  });
+
+  it.each([
+    ['invalidOnTarget', "It doesn't pass this workspace's validation.", 'title: is required'],
+    ['uniqueTaken', 'A unique value is already used by another entry here.', 'field f-slug'],
+    ['missingTarget', "It refers to something this workspace doesn't have.", 'author: entry 1f2e is missing'],
+    [
+      'otherModel',
+      'This entry has another content type here. Change its kind on this workspace first.',
+      'the model is not in this workspace',
+    ],
+  ])('shows what failed under the %s sentence', (reason, sentence, detail) => {
+    renderDryRun({
+      ...SPRING_PLAN,
+      entries: [{ ...SPRING_PLAN.entries[0]!, status: 'conflict', reason, detail }],
+    });
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(screen.getByText(detail)).toBeTruthy();
+  });
+
+  it('shows one line for an entry changed here', () => {
+    renderDryRun({
+      ...SPRING_PLAN,
+      entries: [
+        { ...SPRING_PLAN.entries[1]!, detail: 'the published content here is not what the upstream had' },
+      ],
+    });
+    expect(screen.getByText(/Published on this workspace since/)).toBeTruthy();
+    expect(screen.queryByText(/the published content here/)).toBeNull();
   });
 
   it('says the set is already pulled, links it, and keeps Pull off', () => {

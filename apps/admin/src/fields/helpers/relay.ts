@@ -15,5 +15,3 @@ export const createRelay = <Args extends unknown[], Result>(fallback: (...args: 
     call: (...args: Args): Result => handler(...args),
   };
 };
-
-export type Relay<Args extends unknown[], Result> = ReturnType<typeof createRelay<Args, Result>>;

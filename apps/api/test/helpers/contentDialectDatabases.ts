@@ -195,7 +195,7 @@ const contentDatabase = (
 };
 
 /** PostgreSQL: a database cloned from the migrated template (only on a PostgreSQL run). */
-export const openPostgresContentDatabase = async (): Promise<ContentTestDatabase> => {
+const openPostgresContentDatabase = async (): Promise<ContentTestDatabase> => {
   const database = await createTestDatabase();
   return contentDatabase(database.db, postgresContentDialect, database.drop);
 };

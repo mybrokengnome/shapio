@@ -26,7 +26,7 @@ import type { ImportSource, PlannedDefinition, PlannedField } from './types.js';
 export const PLAN_SCHEMA_DIR = 'schema';
 export const PLAN_LOCK_FILE = 'schema-lock.json';
 
-export type SourceInfo = ImportMap['source'];
+type SourceInfo = ImportMap['source'];
 
 type Ids = Record<string, PlannedDefinitionIds>;
 

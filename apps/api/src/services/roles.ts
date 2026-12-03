@@ -23,7 +23,7 @@ import type { ActorContext } from './actorContext.js';
 import { workflowsNamingRole } from './approvalWorkflows.js';
 import { recordAudit } from './audit.js';
 
-export type RoleKind = 'admin' | 'delivery';
+type RoleKind = 'admin' | 'delivery';
 
 export type PermissionInput = {
   action: ModelAction | GlobalAction;
@@ -34,7 +34,7 @@ export type PermissionInput = {
   fieldIds: string[] | null;
 };
 
-export type RoleView = {
+type RoleView = {
   id: string;
   key: string;
   name: string;
@@ -76,7 +76,7 @@ const invalidPermissions = (message: string, details?: unknown) =>
   new AppError(400, 'INVALID_PERMISSIONS', message, details);
 
 /**
- * `readDrafts` (plan drafts-mode §1): delivery roles only, and always on every model with no condition or
+ * `readDrafts`: delivery roles only, and always on every model with no condition or
  * field list, so one check per request covers every model a draft read reaches (relation targets too).
  */
 const validateReadDrafts = (kind: RoleKind, permission: PermissionInput, at: object): void => {
@@ -125,7 +125,7 @@ export const validatePermissions = (kind: RoleKind, permissions: readonly Permis
 };
 
 /**
- * Every model a grant names must exist (the registry decides; package D implements the lookup), and every
+ * Every model a grant names must exist (the schema registry decides), and every
  * field a grant on one model names must be a field of that model (deprecated fields included). A field list
  * on an every-model grant is not checked: it may name fields of any model. `executor`: the caller's open
  * transaction, when there is one.
@@ -315,7 +315,7 @@ export const deleteRole = async (context: ActorContext, id: string): Promise<voi
         holders,
       );
     }
-    // A role an approval workflow names cannot go (plan approval-workflows): the stage would lose its
+    // A role an approval workflow names cannot go: the stage would lose its
     // signers. The lock serializes this check with a workflow write naming the role.
     await adminRolesRepository.lockByIds([id], trx);
     const workflows = await workflowsNamingRole(id, trx);

@@ -13,7 +13,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 type DeliveredList = { data: Array<{ id: string }>; meta: { pagination: { total: number } } };
 
 /**
- * The invariant the delivery COUNT relies on (plan delivery-perf-2): a head exists only for a live entry.
+ * The invariant the delivery COUNT relies on: a head exists only for a live entry.
  * Deleting an entry removes its heads in the same transaction, and entries soft-deleted for having no head
  * (their only locale was deleted) have none, so counting heads without joining `entries` counts live entries.
  */

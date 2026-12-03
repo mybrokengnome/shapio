@@ -7,19 +7,19 @@ import type { SnapshotRow } from '../repositories/publicationSnapshots.js';
 import type { ContentServiceContext } from './contentAccess.js';
 
 /**
- * The publication snapshot ledger of the request's site for the Snapshots page (numbers are per site, sites
- * plan §H): every snapshot number with why it was taken, who took it, the schema version live with it, how
+ * The publication snapshot ledger of the request's site for the Snapshots page (numbers are per site):
+ * every snapshot number with why it was taken, who took it, the schema version live with it, how
  * many (entry, locale) publications changed and the deployment runs pinned to it. A snapshot taken because a
  * change set on another site converted this site's content names that set and its site. A number that
  * links home workspaces of shared entries names each and the home number it reads at.
  */
-export type SnapshotChangeSetView = { id: string; title: string; site: { id: string; key: string } };
+type SnapshotChangeSetView = { id: string; title: string; site: { id: string; key: string } };
 
 /**
- * The home workspace a `shared` number links to (plan shared-content, D3): the home's number it reads shared
+ * The home workspace a `shared` number links to: the home's number it reads shared
  * entries at. `key` and `name` are null once the home was deleted.
  */
-export type SnapshotHomeView = { id: string; key: string | null; name: string | null; snapshot: number };
+type SnapshotHomeView = { id: string; key: string | null; name: string | null; snapshot: number };
 
 export type SnapshotView = {
   seq: number;

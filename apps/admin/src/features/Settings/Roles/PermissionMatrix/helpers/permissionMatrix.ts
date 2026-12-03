@@ -212,7 +212,7 @@ export const columnState = <A extends ContentAction>(
 };
 
 /** One checkbox of a field list: a live field, or a ticked one the model no longer shows. */
-export type FieldChoice = {
+type FieldChoice = {
   id: string;
   /** Undefined for an ID that is not a field of the model. */
   label: string | undefined;
@@ -245,7 +245,7 @@ export const fieldChoices = (
   return { choices, defaultSelection: visible.map((field) => field.id) };
 };
 
-/** A grant a model gets from an ancestor (plan polymorphic-types D8: a parent's grant flows down to its kinds). */
+/** A grant a model gets from an ancestor (a parent's grant flows down to its kinds). */
 export type InheritedGrant = { modelId: string; grant: ActionGrant };
 
 export type InheritedGrants<A extends ContentAction> = Partial<Record<A, InheritedGrant[]>>;

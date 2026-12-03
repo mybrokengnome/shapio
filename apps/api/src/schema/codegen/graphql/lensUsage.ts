@@ -7,7 +7,7 @@ import type { OperationUsage } from './usageSelection.js';
 import type { SchemaVisibility } from './visibility.js';
 
 /**
- * Field usage of an operation run through a schema lens (plan schema-lenses): the lens schema maps its fields
+ * Field usage of an operation run through a schema lens: the lens schema maps its fields
  * to stable IDs, which are today's too, so reads count under today's fields. A field the lens reads as null
  * (gone since the client's version, or its values dropped) is never counted, nor a model gone since, nor a
  * field today's visibility hides (the lens schema still names it; it reads null); a read one level into a

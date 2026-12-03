@@ -10,9 +10,9 @@ import type { DB } from './types.js';
  * column without its index is what an interrupted build leaves ('invalid').
  */
 
-export type IndexState = 'missing' | 'valid' | 'invalid';
+type IndexState = 'missing' | 'valid' | 'invalid';
 
-/** Whether a relation exists in the current schema (e.g. content tables before package E's migration). */
+/** Whether a relation exists in the current schema (e.g. content tables before their migration ran). */
 export const tableExists = async (db: Kysely<DB>, table: string): Promise<boolean> => {
   if (isMysql()) {
     const { rows } = await sql<{ name: string }>`

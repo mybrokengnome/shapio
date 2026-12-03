@@ -46,10 +46,10 @@ import {
 /**
  * Publishes and unpublishes several (entry, locale) items in ONE transaction with ONE publication sequence
  * number: scheduled publications (one item) and change sets (many). Either every item commits, with its
- * revisions, publication-log rows, outbox events and audit rows, or nothing does (brief §7, §10 "partial
- * failure leaves no half-published release"), and the batch is exactly one snapshot.
+ * revisions, publication-log rows, outbox events and audit rows, or nothing does (a partial
+ * failure leaves no half-published release), and the batch is exactly one snapshot.
  *
- * It applies the entry write policy of `runEntryWrite` (ADR 0002) to every model in the batch, through the
+ * It applies the entry write policy of `runEntryWrite` to every model in the batch, through the
  * same guard (`guardModelVersions`, `lockWriteLocales` in content/write/transaction.ts). Entries are locked
  * in ID order. Per-entry publishing reuses the content service's own transaction step.
  */
@@ -66,7 +66,7 @@ export type PublicationItem = {
   /** Strict ships: the draft head version the reviewer saw; a moved draft stops the batch (409). */
   expectedDraftVersion?: number;
   /**
-   * A pulled change set's item (plan promotion §5): publishes (or unpublishes) after the guard, with the data
+   * A pulled change set's item: publishes (or unpublishes) after the guard, with the data
    * it carries instead of a draft or revision. `changeSetId`: the set, whose timeline notes a kept draft.
    */
   promotion?: { item: PromotionItem; changeSetId: string };
@@ -111,7 +111,7 @@ export class PublicationItemError extends AppError {
   }
 }
 
-export type BatchHooks<T> = {
+type BatchHooks<T> = {
   /** Runs first in the transaction (lock and check the schedule or release row). */
   before?: (trx: Transaction<DB>) => Promise<void>;
   /** Runs last in the transaction, with the results (mark rows done, write release events). */
@@ -460,7 +460,7 @@ const processEntry = async (
   return results;
 };
 
-export type BatchOptions = {
+type BatchOptions = {
   /**
    * The schema active before this transaction, when the caller activated schema in it (a change set ships
    * after its schema flip): the pulled items' guard hashes the content live before the ship with the models
@@ -476,7 +476,7 @@ type PromotionPublicationItem = PublicationItem & { promotion: NonNullable<Publi
 const isPromotion = (item: PublicationItem): item is PromotionPublicationItem => item.promotion !== undefined;
 
 /**
- * The pulled items' guard (plan promotion §5.1), before anything of the batch is written: each item's expected
+ * The pulled items' guard, before anything of the batch is written: each item's expected
  * state must be this instance's state before the ship, or the whole batch stops (409 PROMOTION_TARGET_MOVED,
  * listing every failing item). Locks every entry of the batch first, in ID order (the order `processEntry`
  * locks them in again), so nothing moves between the check and the publish.

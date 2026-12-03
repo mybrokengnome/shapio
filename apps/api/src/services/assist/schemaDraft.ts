@@ -20,8 +20,8 @@ import { runAssist } from './runs.js';
 type DraftDefinition = Static<typeof DraftDefinitionSchema>;
 type DraftField = Static<typeof DraftFieldSchema>;
 
-export type SchemaDraftInput = { description: string };
-export type SchemaDraftResult = {
+type SchemaDraftInput = { description: string };
+type SchemaDraftResult = {
   /** Normalized definitions with new stable IDs, in an order where each one's references come first. */
   definitions: SchemaDefinition[];
   model: string;
@@ -70,7 +70,7 @@ const settingsOf = (
       };
     case 'relation':
       return {
-        // A collection or an interface by API ID, or any entry (plan interfaces).
+        // A collection or an interface by API ID, or any entry.
         target:
           field.target === ANY_TARGET ? ANY_TARGET : (resolve(field.target ?? '', `${where}/target`) ?? ''),
         cardinality: field.cardinality ?? 'one',
@@ -173,7 +173,7 @@ const dependencyOrder = (definitions: readonly SchemaDefinition[]): Built => {
 };
 
 /** The model's answer as validated definitions, or the problems to send back for one repair. */
-export const buildDefinitions = (
+const buildDefinitions = (
   existing: readonly SchemaDefinition[],
   drafts: readonly DraftDefinition[],
 ): Built => {

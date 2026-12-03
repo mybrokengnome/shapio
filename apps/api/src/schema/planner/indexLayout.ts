@@ -7,7 +7,7 @@ import { buildFieldIndex, dropFieldIndex } from './indexes.js';
 import { indexSpecOf, indexStepsOf } from './plan.js';
 
 /**
- * `schema.fieldIndexLayout` (sites plan §H, index layout v2): rebuilds every active field index in the
+ * `schema.fieldIndexLayout` (index layout v2): rebuilds every active field index in the
  * current layout (`site_id` leading), then drops the index of the layout before sites. Enqueued once by the
  * migration that introduced the layout, and only when such indexes exist. Each build is `CONCURRENTLY` and
  * idempotent, so a retried job resumes where it stopped; the old index serves queries until its replacement

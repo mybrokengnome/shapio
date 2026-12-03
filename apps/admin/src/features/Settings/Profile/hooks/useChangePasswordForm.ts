@@ -12,7 +12,7 @@ const changePasswordSchema = withPasswordConfirmation({
   password: newPasswordField(),
 });
 
-export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
 const EMPTY: ChangePasswordValues = { currentPassword: '', password: '', confirmPassword: '' };
 

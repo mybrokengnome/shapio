@@ -48,6 +48,7 @@ import {
 import type { FieldPairings } from '../content/write/listPairing.js';
 import type { ContentData } from '../db/contentData.js';
 import { AppError } from '../helpers/appError.js';
+import { isRecord } from '../helpers/isRecord.js';
 import type { ContentAction, FieldMask } from '../permissions/types.js';
 import { hasUnrestrictedGrant } from '../permissions/unrestrictedGrant.js';
 import * as entriesRepository from '../repositories/entries.js';
@@ -75,7 +76,7 @@ import { statusOf, type AdminEntryView } from './contentReads.js';
 import { assertMayReadDrafts } from './draftAccess.js';
 
 /**
- * Writes through the delivery API (`POST/PUT/DELETE /api/content/:modelKey…`, build plan §4.I4): app users,
+ * Writes through the delivery API (`POST/PUT/DELETE /api/content/:modelKey…`): app users,
  * and anonymous callers where `public` grants it, create and change entries under their roles. The content
  * service does the work (validation, write masks, row filters, OCC, revisions); it records the app user as
  * the owner server-side, and `ownedByPrincipal` limits updates and deletes to their own entries.
@@ -84,7 +85,7 @@ import { assertMayReadDrafts } from './draftAccess.js';
  * (unless the model has no draft stage), and delivery never serves drafts, not even to their author.
  * Published values are read back through `GET /api/content/:modelKey/:id`.
  *
- * Through a schema lens (plan schema-lenses, limited writes) the body is in the client's version's API IDs:
+ * Through a schema lens (limited writes) the body is in the client's version's API IDs:
  * only fields stored as the client reads them are written; any other is refused (422
  * `LENS_WRITE_UNSUPPORTED`) unless the client sent back what it read, which leaves the stored value untouched.
  * Validation errors name the client's fields. Hooks and webhooks see today's shape, as for any write.
@@ -99,7 +100,7 @@ export type DeliveryWriteResult = {
     updatedAt: string;
     publishedAt: string | null;
     /**
-     * The IDs of the component instances the body sent (plan item-ids), in the caller's API IDs, so a caller
+     * The IDs of the component instances the body sent, in the caller's API IDs, so a caller
      * that cannot read the entry can send them back (`itemIdTreeOf`). Empty when the body sent none.
      */
     itemIds?: ItemIdTree;
@@ -154,9 +155,6 @@ const clientItemIds = (lens: DefinitionLens, body: unknown, written: Written): I
 export type DeliveryCreateInput = { locale?: string; data?: unknown; publish?: boolean };
 
 export type DeliveryUpdateInput = { locale?: string; expectedVersion: number | null; data?: unknown };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Today's definitions by ID, as the lens's write base needs them (effective fields). */
 const definitionsOf =
@@ -298,7 +296,7 @@ const translateBody = (
 
 /**
  * Whether a delivery caller may write a field inside a component: what its audience can read (public fields,
- * never deprecated ones; plan item-ids, finding H2).
+ * never deprecated ones).
  */
 const componentFieldWritableBy =
   (writeMask: FieldMask) =>

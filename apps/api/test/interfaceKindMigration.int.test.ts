@@ -10,7 +10,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 type Step = (db: Kysely<unknown>) => Promise<void>;
 
 /**
- * Interfaces (plan interfaces, decision 1): `models.kind` accepts `interface`, rolling back refuses while one
+ * Interfaces: `models.kind` accepts `interface`, rolling back refuses while one
  * exists, and the tables that reference `models` keep their references (SQLite rebuilds the table).
  */
 describe('migration: interface kind', () => {

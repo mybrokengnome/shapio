@@ -13,7 +13,7 @@ export type RelationValueQuery = {
 
 /**
  * Live entries holding a relation value, in any locale or state, on one of these fields that points at a live
- * entry of one of these models (plan interfaces, Q1: a model leaving a relation's targets). A value pointing at
+ * entry of one of these models (a model leaving a relation's targets). A value pointing at
  * a deleted entry is already unresolvable and is not counted.
  */
 export const countReferringEntries = async (

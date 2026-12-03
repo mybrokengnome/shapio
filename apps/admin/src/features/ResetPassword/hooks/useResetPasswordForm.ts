@@ -8,7 +8,7 @@ import { useFragmentToken } from '@/hooks/useFragmentToken';
 
 const resetPasswordSchema = withPasswordConfirmation({ password: newPasswordField() });
 
-export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
+type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
 /** Consumes the single-use token from the emailed link (`?token=`). */
 export const useResetPasswordForm = () => {

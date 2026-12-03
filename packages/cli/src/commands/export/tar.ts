@@ -18,7 +18,7 @@ const writeString = (buffer: Buffer, offset: number, length: number, value: stri
 
 const octal = (value: number, length: number) => `${value.toString(8).padStart(length - 1, '0')}\0`;
 
-export const tarHeader = (name: string, size: number, mtime = Math.floor(Date.now() / 1000)): Buffer => {
+const tarHeader = (name: string, size: number, mtime = Math.floor(Date.now() / 1000)): Buffer => {
   if (Buffer.byteLength(name) >= 100) {
     throw new Error(`Archive entry name too long: ${name}`);
   }

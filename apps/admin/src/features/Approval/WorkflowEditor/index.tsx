@@ -14,7 +14,7 @@ type WorkflowEditorProps = {
 };
 
 /**
- * An approval workflow (plan approval-workflows): its stages in order (each moved, removed, and edited in
+ * An approval workflow: its stages in order (each moved, removed, and edited in
  * place; at least one, at most ten) and whether people may approve their own change sets. Used by Network →
  * Approval and Settings → Change sets.
  */

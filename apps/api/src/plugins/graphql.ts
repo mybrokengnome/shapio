@@ -31,7 +31,7 @@ declare module 'fastify' {
 type GraphqlPluginOptions = { config: GraphqlConfig; urls: UrlBuilder };
 
 /**
- * `/api/graphql` (ADR 0006): graphql-js over one schema per site view, generated in memory from the active
+ * `/api/graphql`: graphql-js over one schema per site view, generated in memory from the active
  * registry. Each request pins its schema snapshot, takes its site's view and gets that view's schema from
  * the cache (built on first use, rebuilt when the version moves); no restart is ever needed. Credentials,
  * CSRF (cookie sessions, every method), rate limits and the evaluator are the same as REST's.

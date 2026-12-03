@@ -7,14 +7,14 @@ import type { SchemaBuild } from './build.js';
 import type { GraphqlContext } from './context.js';
 
 /**
- * Root fields of a lens schema (plan schema-lenses). Their route and arguments are in the client's version;
+ * Root fields of a lens schema. Their route and arguments are in the client's version;
  * they go to the delivery services with the client's route (`clientRouteOf`: names only, never a lens error),
  * which authorize the caller exactly as a request without a version first, and only then do the lens work:
  * `LENS_UNCOVERED`, `SCHEMA_VERSION_UNAVAILABLE`, the arguments' rewrite (`LENS_QUERY_UNSUPPORTED`) and, for
  * writes, the body's translation. A caller that may not read or write a model learns nothing a request without
  * a version would not tell it. The projection shapes rows back into the client's version.
  */
-export type DeliveryCall = {
+type DeliveryCall = {
   /** The content service context. */
   service: ContentServiceContext;
   /** The API ID the services resolve: today's, or through a lens the one the client's route has today. */

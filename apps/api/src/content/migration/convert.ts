@@ -11,11 +11,11 @@ import {
 import { plainNumber } from '../../helpers/plainNumber.js';
 
 /**
- * Value conversions for `convert` prerequisites (brief §5: "type or rich-text format conversion"). Every
+ * Value conversions for `convert` prerequisites (a field type or rich-text format change). Every
  * conversion is idempotent (a value already in the target form is left alone), because the planner's
  * delta re-check may convert a head that the scan already converted.
  */
-export type Conversion =
+type Conversion =
   { kind: 'keep' } | { kind: 'set'; value: unknown } | { kind: 'clear' } | { kind: 'fail'; reason: string };
 
 /** Who writes converted heads and revisions (audit, history). */

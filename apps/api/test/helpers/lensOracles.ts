@@ -11,6 +11,7 @@ import {
   type FieldDefinition,
   type SchemaDefinition,
 } from '@shapio/schema';
+import { isRecord } from '../../src/helpers/isRecord.js';
 
 /**
  * Independent oracles for schema-lens properties: whether a value delivered for a client field has that
@@ -19,10 +20,7 @@ import {
  * code under test. Used by the unit properties and the integration fuzz.
  */
 
-export type ComponentLookup = (componentId: string) => SchemaDefinition | undefined;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type ComponentLookup = (componentId: string) => SchemaDefinition | undefined;
 
 /** Empty as the API emits it: null, or [] for a list. */
 export const isEmptyApiValue = (value: unknown): boolean =>
@@ -33,7 +31,7 @@ type ShapeOptions = {
   delivery?: boolean;
   /**
    * The object is a component instance (single, list item or zone item): it must carry its item `id`, a
-   * non-empty string, a system field in every version (plan item-ids). Set by the component and zone checks.
+   * non-empty string, a system field in every version. Set by the component and zone checks.
    */
   instance?: boolean;
 };
@@ -80,7 +78,7 @@ const scalarIssue = (field: FieldDefinition, value: unknown): string | null => {
  * Problems with `value` as the API value of the client's `field` (empty is always fine). Paths are JSON
  * pointers in the client's API IDs.
  */
-export const apiShapeIssues = (
+const apiShapeIssues = (
   field: FieldDefinition,
   value: unknown,
   components: ComponentLookup,
@@ -295,7 +293,7 @@ export const walkDelivered = (
 };
 
 /**
- * The no-ID rule (plan item-ids, review 5) for a list whose items can hold values the caller cannot see, as an
+ * The no-ID rule for a list whose items can hold values the caller cannot see, as an
  * independent set rule over what the caller sees of each item (`callerView`): the sent list equal to the stored
  * one item for item continues it; nothing stored makes every item new; otherwise every item must be distinct on
  * both sides and the write must not both delete and add: equal items continue wherever they moved, a stored item

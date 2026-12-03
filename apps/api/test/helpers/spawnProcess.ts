@@ -7,9 +7,9 @@ import { describeDuration } from './waitFor.js';
 export type LogLine = { msg?: string; level?: number } & Record<string, unknown>;
 
 /** Long enough for a cold `tsx` start plus migrations on a busy CI runner. */
-export const LOG_WAIT_TIMEOUT_MS = 30_000;
+const LOG_WAIT_TIMEOUT_MS = 30_000;
 /** A clean shutdown drains requests and jobs; anything slower than this is a hang. */
-export const EXIT_TIMEOUT_MS = 15_000;
+const EXIT_TIMEOUT_MS = 15_000;
 
 export type WaitForLogOptions = {
   timeoutMs?: number;

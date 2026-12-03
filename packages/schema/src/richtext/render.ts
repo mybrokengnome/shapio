@@ -3,7 +3,7 @@ import { SAFE_LINK_PATTERN } from './spec.js';
 import type { RichTextDocument, RichTextNode } from './validate.js';
 
 /**
- * HTML rendering of stored rich text for delivery (ADR 0003). Rendered from JSON only, never from stored
+ * HTML rendering of stored rich text for delivery. Rendered from JSON only, never from stored
  * HTML: every tag comes from this allow-list and every text and attribute value is escaped, so the output
  * is safe whatever the document held. Deterministic, so a site built at a pinned snapshot gets the same HTML.
  */

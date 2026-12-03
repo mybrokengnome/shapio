@@ -36,7 +36,7 @@ export const findLiveByHash = (hash: string, now: Date, trx: Executor = db) =>
     .where('expires_at', '>', now)
     .executeTakeFirst();
 
-/** One site's tokens (sites plan §H), newest first. */
+/** One site's tokens, newest first. */
 export const list = (filter: { siteId: string; entryId?: string }, trx: Executor = db) =>
   trx
     .selectFrom('preview_tokens')

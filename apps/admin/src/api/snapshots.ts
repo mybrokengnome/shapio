@@ -6,9 +6,9 @@ import { queryKeys } from './queryKeys';
 
 const silent = { silent: true } as const;
 
-export const SNAPSHOT_PAGE_SIZE = 25;
+const SNAPSHOT_PAGE_SIZE = 25;
 /** Entries shown per diff (the first page); the summary says when there are more. */
-export const SNAPSHOT_DIFF_LIMIT = 200;
+const SNAPSHOT_DIFF_LIMIT = 200;
 
 /**
  * The live snapshot and schema version, as a delivery client sees them (`GET /api/snapshots/current`), with
@@ -110,7 +110,7 @@ export type TimelinePlace = {
 type DeliveryItem = Record<string, unknown> & { id: string; locale: string };
 
 /** Entries a place card grid shows per snapshot (delivery's page size). */
-export const TIMELINE_PAGE_SIZE = 50;
+const TIMELINE_PAGE_SIZE = 50;
 
 /**
  * One place as delivery served it at snapshot `seq` in `locale` (the admin session reads every model).

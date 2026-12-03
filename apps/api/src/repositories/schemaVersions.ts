@@ -33,7 +33,7 @@ export const getSchemaId = async (executor: Executor = db): Promise<string> => {
 };
 
 /**
- * Gives the instance its item ID key (plan item-ids) if it has none, in its own statement: the migration writes
+ * Gives the instance its item ID key if it has none, in its own statement: the migration writes
  * one, and startup runs this for a database left without (a migration stopped between its two statements). The
  * update is conditional, so processes starting together agree on the first key written.
  */

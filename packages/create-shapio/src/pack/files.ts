@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { TemplateError } from './rewrite.js';
 
 /** Build output, dependencies, local settings and generated files: never part of a template. */
-export const IGNORED_NAMES: ReadonlySet<string> = new Set([
+const IGNORED_NAMES: ReadonlySet<string> = new Set([
   'node_modules',
   'dist',
   'build',
@@ -20,10 +20,10 @@ export const IGNORED_NAMES: ReadonlySet<string> = new Set([
  * Files `npm run types` writes against a local instance (relative to the starter): its types are that
  * instance's schema, never the template's.
  */
-export const IGNORED_PATHS: ReadonlySet<string> = new Set(['src/lib/shapio.generated.ts']);
+const IGNORED_PATHS: ReadonlySet<string> = new Set(['src/lib/shapio.generated.ts']);
 
 /** The starters' schema version module: shipped naming no version (today's schema). */
-export const SCHEMA_VERSION_MODULE_PATH = 'src/lib/schemaVersion.ts';
+const SCHEMA_VERSION_MODULE_PATH = 'src/lib/schemaVersion.ts';
 
 const UNPINNED_SCHEMA_VERSION = /^export const SCHEMA_VERSION(?::[^=]+)?=\s*undefined;\s*$/m;
 

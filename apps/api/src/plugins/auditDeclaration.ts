@@ -2,7 +2,7 @@ import type { FastifyInstance, HTTPMethods, RouteOptions } from 'fastify';
 import fp from 'fastify-plugin';
 
 /**
- * Every mutating route must say how it is audited (ADR 0005, build plan §3.11):
+ * Every mutating route must say how it is audited:
  * `config: { audit: { action: 'schema.activate' } }`, or `config: { audit: { exempt: '<why>' } }` for
  * routes whose changes are recorded elsewhere (content saves are recorded as revisions).
  */

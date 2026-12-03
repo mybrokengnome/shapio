@@ -151,7 +151,7 @@ export const Editor = ({ category, id, detail }: EditorProps) => {
   const resolvedBase = base && isModel ? (models.resolve(base.id) ?? base) : base;
 
   const { home } = detail;
-  // Shared entries (plan shared-content, D10): only a shared collection or single type holds entries to home.
+  // Shared entries: only a shared collection or single type holds entries to home.
   const homeable = isModel && detail.scope === 'network' && isModelDefinition(draft);
   const scopeSection = multiSite ? (
     <>

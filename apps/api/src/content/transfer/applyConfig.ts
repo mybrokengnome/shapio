@@ -27,7 +27,7 @@ import { EMPTY_LOCK, type ImportPlan } from './plan.js';
  * deployment connections (disabled, without secrets) and media folders. Each step goes through the
  * owning service, so validation, audit rows, version bumps and cache invalidation are the usual ones.
  */
-export type ConfigDependencies = {
+type ConfigDependencies = {
   /** A schema context on the current snapshot (re-read after each step that moves the schema). */
   schemaContext: () => Promise<SchemaServiceContext>;
   /** The request's context; its site receives the bundle's folders and deployment connections. */
@@ -36,7 +36,7 @@ export type ConfigDependencies = {
   fieldVisibility: FieldVisibilityLookup;
 };
 
-export type AppliedConfig = {
+type AppliedConfig = {
   /** Planned schema changes (prerequisite jobs) the import job waits for. */
   pendingChangeIds: string[];
   /** Webhooks that got a new signing secret (shown once, like on creation). */
@@ -217,7 +217,7 @@ const insertConnection = async (deps: ConfigDependencies, connection: Connection
 };
 
 /** Parents before children, whatever order the bundle listed them in. */
-export const orderFolders = (folders: readonly MediaFolderRecord[]): MediaFolderRecord[] => {
+const orderFolders = (folders: readonly MediaFolderRecord[]): MediaFolderRecord[] => {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
   const ordered: MediaFolderRecord[] = [];
   const placed = new Set<string>();

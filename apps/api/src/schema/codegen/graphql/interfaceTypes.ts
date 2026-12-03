@@ -22,14 +22,14 @@ import {
 import { readableFields } from './visibility.js';
 
 /**
- * GraphQL interfaces beyond model families (plan interfaces D8):
+ * GraphQL interfaces beyond model families:
  *
  * - `Entry`: the system fields only. Every entry object type and every generated interface implements it, and
  *   a relation to any entry returns it. Always in the schema.
  * - An interface definition (`Featurable`): the system fields, `localizations`, and its contract fields that
  *   every member the caller may read exposes (the intersection), so every implementing type has every field
  *   with the same type and the schema stays valid under any read mask. Enum contract fields are left out
- *   (enum types are named per declaring model, decision 4). In the schema when at least one member is
+ *   (enum types are named per declaring model). In the schema when at least one member is
  *   readable. Rows resolve to their member's type through `__model`.
  */
 export const ENTRY_TYPE_NAME = 'Entry';

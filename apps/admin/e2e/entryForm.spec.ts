@@ -10,7 +10,7 @@ import { renderScheme } from './support/schemes';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * Document or form (plan form-layout): in the builder a Product type is set to Form, with price and sku at
+ * Document or form: in the builder a Product type is set to Form, with price and sku at
  * half width in a "Pricing" group. Its entries open as a form: the title is a read-only heading and a field
  * of the form, price and sku share a row, rich text and a gallery render inline, the drawer has status and
  * history but no properties, save and publish work, and the pre-flight's Fix goes to the field on the page.

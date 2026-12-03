@@ -33,7 +33,7 @@ type GraphqlTabProps = {
 export const GraphqlTab = ({ selected, restOperations, draftOf }: GraphqlTabProps) => {
   const { t } = useTranslation();
   const { definitions } = useAllDefinitions();
-  // Kinds: inherited fields, nested REST paths and fragments per kind (plan polymorphic-types D9).
+  // Kinds: inherited fields, nested REST paths and fragments per kind.
   const index = useMemo(
     () => createDefinitionIndex((definitions ?? []).map(({ definition }) => definition)),
     [definitions],

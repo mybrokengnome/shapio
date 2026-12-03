@@ -10,7 +10,7 @@ import { startReceiver, type Receiver } from './helpers/publishing.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * Acceptance of shared entries (plan shared-content §8) on real spawned instances, through routes and the
+ * Acceptance of shared entries on real spawned instances, through routes and the
  * instance's own worker only. One instance holds the home and two reading workspaces (B and C); a fourth (D)
  * is created after the home was set. A second instance receives B's export after the home was restored.
  * Pulling change sets that hold or link to shared entries between two instances is covered by

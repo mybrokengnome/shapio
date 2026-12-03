@@ -36,7 +36,7 @@ const SITE_QUERY = `{
   }
 }`;
 
-/** GraphQL's `_site` root field (plan seo-fields): the site and its SEO defaults, like `GET /api/site`. */
+/** GraphQL's `_site` root field: the site and its SEO defaults, like `GET /api/site`. */
 describe('GraphQL _site field', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

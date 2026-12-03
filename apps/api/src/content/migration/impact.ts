@@ -7,7 +7,7 @@ import { fieldMissingExpression, fieldPresentExpression } from '../compiler/expr
 import { stepModelIds } from './checks.js';
 
 /**
- * What a content step would touch, for the plan preview (brief §5 step 5), counted without a dry run. A type
+ * What a content step would touch, for the plan preview, counted without a dry run. A type
  * change Shapio cannot convert also says how many entries lose their value, and a field made required how
  * many complete heads (and entries) will have no value for it: they don't block the change, they're listed
  * in the Inbox afterwards. Both are exact only for a model's own fields; a field inside a component is

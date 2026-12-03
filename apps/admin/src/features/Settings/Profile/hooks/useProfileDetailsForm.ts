@@ -10,7 +10,7 @@ import { requiredText } from '@/helpers/validation';
 
 const profileSchema = z.object({ name: requiredText() });
 
-export type ProfileValues = z.infer<typeof profileSchema>;
+type ProfileValues = z.infer<typeof profileSchema>;
 
 /** The signed-in admin's display name. Email changes go through an owner (Users), not self-service. */
 export const useProfileDetailsForm = () => {

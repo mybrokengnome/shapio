@@ -28,7 +28,7 @@ import {
 import { isMysqlRun, withSkipReason } from './helpers/dialect.js';
 
 /**
- * The content compiler gives the same answers on every database (ADR 0001, "D2: as built"): one dataset,
+ * The content compiler gives the same answers on every database: one dataset,
  * one table of querystrings and one expected result per query, run on PostgreSQL or MySQL and on SQLite. Values
  * cover each operator's edge cases: missing values (absent, null, "" and []), numbers stored as strings
  * ("12.5" and "12.50"), case and Unicode in text matches, LIKE wildcards in the text, locale fallback,
@@ -273,6 +273,21 @@ const CASES: ReadonlyArray<readonly [string, FixtureQueryOptions, readonly strin
   ['filters[title][$endsWith]=ta', EN, [e.e2]],
   ['filters[title][$endsWith]=_off', EN, [e.e3]],
   ['filters[title][$notContains]=a', EN, [e.e3, e.e4, e.e6]],
+  // Wildcards and escape characters are text; case, accents and trailing spaces count (every dialect alike).
+  [`filters[title][$startsWith]=${encodeURIComponent('_eta')}`, EN, []],
+  [`filters[title][$startsWith]=${encodeURIComponent('b_')}`, EN, []],
+  [`filters[title][$startsWith]=${encodeURIComponent('%')}`, EN, []],
+  [`filters[title][$startsWith]=${encodeURIComponent('Été')}`, EN, [e.e3]],
+  [`filters[title][$startsWith]=${encodeURIComponent('été')}`, EN, []],
+  [`filters[title][$endsWith]=${encodeURIComponent('%_off')}`, EN, [e.e3]],
+  [`filters[title][$endsWith]=${encodeURIComponent('_')}`, EN, []],
+  ['filters[title][$endsWith]=TA', EN, []],
+  [`filters[title][$endsWith]=${encodeURIComponent('ta ')}`, EN, []],
+  [`filters[title][$contains]=${encodeURIComponent('!')}`, EN, []],
+  [`filters[title][$contains]=${encodeURIComponent('\\')}`, EN, []],
+  [`filters[title][$contains]=${encodeURIComponent('0%_o')}`, EN, [e.e3]],
+  [`filters[title][$notContains]=${encodeURIComponent('%')}`, EN, [e.e1, e.e2, e.e4, e.e5, e.e6]],
+  [`filters[title][$containsi]=${encodeURIComponent('été 50%_')}`, EN, [e.e3]],
   ['q=GAMM', EN, [e.e5]],
   // System attributes.
   ['filters[id][$in][0]=' + id(1) + '&filters[id][$in][1]=' + id(3), EN, [e.e1, e.e3]],

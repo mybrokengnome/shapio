@@ -28,8 +28,7 @@ import { seesEverySite } from './networkScope.js';
 import { schemaVersionReadersWithPins, type VersionReaderRow } from './usage.js';
 
 /**
- * What clients that name an older schema version see after a proposed change (plan schema-lenses §6,
- * agreed 13): for each schema version API readers of the affected workspaces actually send
+ * What clients that name an older schema version see after a proposed change: for each schema version API readers of the affected workspaces actually send
  * (`token_reads.last_schema_version`, the version each is on now), the lens from that version's definition to
  * the PROPOSED one, composite over every change between them, per field. Tokens pinned to a version are on it
  * whether or not they read yet. Shared by the change set review and the model builder's plan preview.
@@ -46,7 +45,7 @@ export const OLDER_CLIENT_VERSIONS_CAP = 16;
  */
 export const OLDER_CLIENT_HISTORY_STEPS_CAP = 16;
 
-export type OlderClientReader = {
+type OlderClientReader = {
   /** The workspace the reads were made on. */
   site: SiteRef;
   /** `token:<id>`, `app_users` or `anonymous`. */
@@ -61,7 +60,7 @@ export type OlderClientReader = {
   lastReadAt: Date | null;
 };
 
-export type OlderClientField = {
+type OlderClientField = {
   fieldId: string;
   /** The field's API ID in the client's version. */
   apiKey: string;
@@ -78,7 +77,7 @@ export type OlderClientField = {
   pastSince: number | null;
 };
 
-export type OlderClientDefinition = {
+type OlderClientDefinition = {
   definitionId: string;
   /** The definition's API ID in the client's version. */
   apiKey: string;
@@ -116,7 +115,7 @@ export type OlderClientsReview = {
   truncated: boolean;
 };
 
-export type OlderClientsInput = {
+type OlderClientsInput = {
   db: Database;
   permissions: PermissionEvaluator;
   actor: Principal;
@@ -131,7 +130,7 @@ export type OlderClientsInput = {
 };
 
 /** One definition replaced (or removed: `definition` null) in a proposed view. */
-export type ProposedDefinition = {
+type ProposedDefinition = {
   id: string;
   definition: SchemaDefinition | null;
   /** The per-model version the proposal becomes. */

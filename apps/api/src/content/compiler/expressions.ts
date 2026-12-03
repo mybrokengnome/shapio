@@ -13,11 +13,11 @@ import type {
 import { CONTENT_HEADS_COLUMNS, CONTENT_HEADS_TABLE } from './heads.js';
 
 /**
- * The single source of SQL expressions over content values (ADR 0001). The query compiler (package E)
+ * The single source of SQL expressions over content values. The query compiler
  * and the index builder (schema planner) both call these functions, so an expression index matches the
- * filter or sort that should use it byte for byte. Package E extends this module; never duplicate it.
+ * filter or sort that should use it byte for byte. Extend this module; never duplicate it.
  *
- * Rules (build plan §3.1):
+ * Rules:
  * - date, datetime and time are canonical UTC ISO-8601 text: compared and sorted as text, because
  *   timestamp casts are not IMMUTABLE and cannot be indexed;
  * - decimal and biginteger are JSON strings cast to numeric; number and integer are JSON numbers cast
@@ -32,19 +32,18 @@ import { CONTENT_HEADS_COLUMNS, CONTENT_HEADS_TABLE } from './heads.js';
  * to be UUIDs here; nothing from a request ever reaches these functions unvalidated.
  */
 
-export { CONTENT_HEADS_COLUMNS, CONTENT_HEADS_TABLE } from './heads.js';
-export type { ValueCast } from './dialect/types.js';
+export { CONTENT_HEADS_TABLE } from './heads.js';
 
 /** Bump when any expression below changes: index names change with it, so old indexes are rebuilt. */
-export const EXPRESSION_VERSION = 1;
+const EXPRESSION_VERSION = 1;
 
 /**
- * Column layout of field indexes. 1: (locale, state, value). 2 (sites plan §H): `site_id` leads, because
+ * Column layout of field indexes. 1: (locale, state, value). 2: `site_id` leads, because
  * every content query names its site. The layout is part of the index name, so a new layout means new
  * indexes; the `fieldIndexLayout` job builds the current layout and drops the old one.
  */
-export type FieldIndexLayout = 1 | 2;
-export const FIELD_INDEX_LAYOUT: FieldIndexLayout = 2;
+type FieldIndexLayout = 1 | 2;
+const FIELD_INDEX_LAYOUT: FieldIndexLayout = 2;
 
 const NUMERIC_TYPES: ReadonlySet<DataType> = new Set(['number', 'integer', 'decimal', 'biginteger']);
 /** Numbers stored as JSON strings (exact decimals, big integers). */
@@ -93,24 +92,6 @@ export const fieldValueExpression = (
     throw new Error(`${type} fields have no scalar expression`);
   }
   return dialect.fieldValue(fieldId, valueCastFor(type), NUMERIC_STRING_TYPES.has(type));
-};
-
-/** `data -> 'fieldId'`: the raw JSON value of a top-level field (any type). */
-export const fieldJsonExpression = (
-  fieldId: string,
-  dialect: ContentSqlDialect = contentDialect(),
-): RawBuilder<unknown> => {
-  assertStableId(fieldId, 'a field ID');
-  return dialect.fieldJson(fieldId);
-};
-
-/** `data ->> 'fieldId'`: a top-level field as text, uncast. */
-export const fieldTextExpression = (
-  fieldId: string,
-  dialect: ContentSqlDialect = contentDialect(),
-): RawBuilder<unknown> => {
-  assertStableId(fieldId, 'a field ID');
-  return dialect.fieldText(fieldId);
 };
 
 /**

@@ -22,7 +22,7 @@ import { importUserBatch } from './importUsers.js';
 import { readBundle } from './ndjson.js';
 
 /**
- * The `transfer.import` job (package L): imports a bundle's users, media, entries and (with `--prune`)
+ * The `transfer.import` job: imports a bundle's users, media, entries and (with `--prune`)
  * removes target entries the bundle does not have. It is resumable: each phase reads the stored bundle from
  * the start, skips the lines its checkpoint says are done, and saves the checkpoint after every batch, so a
  * worker crash or restart continues where it stopped. Every write is idempotent by stable ID.
@@ -115,7 +115,7 @@ const SYSTEM_PERMISSIONS: PermissionEvaluator = {
   canPerformOnSite: async () => true,
 };
 
-export type TransferJobDependencies = { db: Database; storage: MediaStorage };
+type TransferJobDependencies = { db: Database; storage: MediaStorage };
 
 type Run = {
   deps: TransferJobDependencies;
@@ -205,7 +205,7 @@ const loadSiteSnapshot = async (run: Run): Promise<SchemaSnapshot> =>
 
 /**
  * Entry rows first (IDs only), so relations between bundle entries resolve whatever their order. Entries of a
- * model the target does not have, or of a type whose entries live in another workspace (plan shared-content D9),
+ * model the target does not have, or of a type whose entries live in another workspace,
  * get no row: the content phase reports them, and nothing of them is written here. The insert re-checks homes
  * and scopes under the models' rows (a home set since the snapshot was read); a row it refuses is reported by the
  * content phase too, as `sharedEntryHome` when its type is homed elsewhere. A row whose family changed since

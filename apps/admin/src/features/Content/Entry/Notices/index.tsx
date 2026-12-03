@@ -17,7 +17,7 @@ type NoticesProps = {
   /** An action for the locale being started ("Translate from English", when assist is on). */
   newLocaleAction?: ReactNode;
   referrers: readonly EntryReferrer[];
-  /** Links to a shared entry from other workspaces, counted (plan shared-content, D6). */
+  /** Links to a shared entry from other workspaces, counted. */
   otherWorkspaceLinks?: OtherWorkspaceReferrers;
   models: ReadonlyMap<string, ModelDefinition>;
   onDismissReferrers: () => void;

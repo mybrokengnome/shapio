@@ -6,7 +6,7 @@ import type { ImportEntry, SourceValue } from './types.js';
  * be satisfied that way: its top-level field is left out of the create and written by an update once every
  * entry exists (`deferred`). Iterative, so long parent chains do not exhaust the stack.
  */
-export type WriteOrder = {
+type WriteOrder = {
   entries: ImportEntry[];
   /** Field keys to leave out of the create and write afterwards, per entry source ID. */
   deferred: Map<string, Set<string>>;
@@ -31,7 +31,7 @@ const collectReferences = (value: SourceValue, into: string[]) => {
 };
 
 /** Referenced entry source IDs, per top-level field key, across every locale of the entry. */
-export const referencesByField = (entry: ImportEntry): Map<string, Set<string>> => {
+const referencesByField = (entry: ImportEntry): Map<string, Set<string>> => {
   const byField = new Map<string, Set<string>>();
   for (const locale of entry.locales) {
     for (const [key, value] of Object.entries(locale.fields)) {

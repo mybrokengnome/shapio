@@ -4,7 +4,7 @@ import { useDefinitions } from '@/api/schema';
 import { useEntryReferrers } from '@/api/sharedEntries';
 
 /**
- * For a shared entry in its home workspace (plan shared-content, D6): "N entries in other workspaces link to
+ * For a shared entry in its home workspace: "N entries in other workspaces link to
  * this.", for the unpublish and delete confirmations. Unpublishing hides it there; deleting is refused while
  * they link. Read only for types homed here; undefined otherwise and while nothing links from elsewhere.
  */

@@ -16,7 +16,7 @@ import { graphql, GRAPHQL_ENV } from './helpers/graphql.js';
 import { createRoleToken, schemaClient, type SchemaClient } from './helpers/schemaAdmin.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
-/** The snapshot diff (plan developer-face §5): classification, pagination, policy, REST and GraphQL. */
+/** The snapshot diff: classification, pagination, policy, REST and GraphQL. */
 describe('snapshot changes', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

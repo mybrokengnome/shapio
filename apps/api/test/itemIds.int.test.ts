@@ -52,7 +52,7 @@ const legacy = (value: unknown): unknown =>
       : value;
 
 /**
- * Item IDs (plan item-ids) end to end: every API shows the same `id` for the same stored item; items stored
+ * Item IDs end to end: every API shows the same `id` for the same stored item; items stored
  * without one read with a derived ID that a write persists; writes answer the IDs they wrote; conversions,
  * restores and copies keep (or renew) them.
  */

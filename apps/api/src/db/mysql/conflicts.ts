@@ -21,7 +21,7 @@ export const sameColumns = (a: readonly string[], b: readonly string[]) =>
  * insert: every other unique key of the table is made of columns generated for this insert (fresh UUIDs),
  * so it cannot collide. An untargeted conflict (`ON CONFLICT DO NOTHING`) matches any key, like MySQL.
  */
-export const duplicateKeyMatchesTarget = (
+const duplicateKeyMatchesTarget = (
   table: string,
   target: readonly string[] | undefined,
   supplied: readonly string[],

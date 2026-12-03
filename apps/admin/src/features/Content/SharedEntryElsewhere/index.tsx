@@ -13,7 +13,7 @@ type SharedEntryElsewhereProps = {
 };
 
 /**
- * An entry of a type whose shared entries live in another workspace, opened here (plan shared-content, D10):
+ * An entry of a type whose shared entries live in another workspace, opened here:
  * it is edited only in its home, so the editor never opens; the link goes there for admins who work there.
  */
 export const SharedEntryElsewhere = ({ home, modelKey, entryId, locale }: SharedEntryElsewhereProps) => {

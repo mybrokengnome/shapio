@@ -19,9 +19,9 @@ import {
 
 export type MediaJobDependencies = { db: Kysely<DB>; storage: MediaStorage; log: JobLogger };
 
-export type ProcessPayload = { assetId: string; storageKey: string };
+type ProcessPayload = { assetId: string; storageKey: string };
 
-export type ProcessOutcome = 'stale' | 'ready' | 'failed';
+type ProcessOutcome = 'stale' | 'ready' | 'failed';
 
 type ImageInput = { buffer: Buffer; width: number; height: number };
 

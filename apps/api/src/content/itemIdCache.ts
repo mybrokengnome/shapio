@@ -17,7 +17,7 @@ import {
 } from './itemIds.js';
 
 /**
- * The item ID cache (plan item-ids-perf): what reads derive for component instances stored without an ID (content
+ * The item ID cache: what reads derive for component instances stored without an ID (content
  * saved before 0.9.0), remembered per process so a repeated read of the same stored value skips the keyed hashing.
  *
  * Why an entry can never be stale: it is keyed by everything the derivation reads, never by which writer wrote the
@@ -69,8 +69,6 @@ const counters = { hits: 0, misses: 0, stored: 0, digests: 0 };
 export const setItemIdCacheEnabled = (on: boolean): void => {
   enabled = on;
 };
-
-export const isItemIdCacheEnabled = (): boolean => enabled;
 
 /** Drops every cached entry of this key (tests). */
 export const clearItemIdCache = (key: Buffer): void => {

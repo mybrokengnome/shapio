@@ -2,7 +2,7 @@ import { principalForSite } from '../permissions/sites.js';
 import type { GlobalAction, PermissionEvaluator, Principal } from '../permissions/types.js';
 
 /**
- * What a principal may do across every site (sites plan §H): the roles an admin holds on every site, or a
+ * What a principal may do across every site: the roles an admin holds on every site, or a
  * network token's role. A role held on one site never reaches other sites, and a site token never leaves
  * its site.
  */

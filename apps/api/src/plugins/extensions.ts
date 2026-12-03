@@ -8,7 +8,7 @@ import { declareSiteScope } from './siteResolution.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    /** Project extensions (ADR 0009): the custom services, shared by routes, hooks and jobs. */
+    /** Project extensions: the custom services, shared by routes, hooks and jobs. */
     ext: Pick<ExtensionRuntime, 'services' | 'permissions'>;
   }
 }

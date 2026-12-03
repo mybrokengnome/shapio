@@ -9,7 +9,7 @@ import { emailField } from '@/helpers/validation';
 
 const loginSchema = z.object({ email: emailField(), password: z.string().min(1, 'validation.required') });
 
-export type LoginValues = z.infer<typeof loginSchema>;
+type LoginValues = z.infer<typeof loginSchema>;
 
 export const useLoginForm = () => {
   const { redirect } = useSearch({ from: '/login' });

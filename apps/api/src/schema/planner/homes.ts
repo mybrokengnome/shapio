@@ -10,7 +10,7 @@ import type { ScopedDefinition } from '../scopedValidation.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Where a model's entries live (plan shared-content, D1): the home of its family's root, which is the only
+ * Where a model's entries live: the home of its family's root, which is the only
  * definition that stores one. Anything that moves a model into, out of, or between homed families (its own
  * home, its root's, or an `extends` change) moves where its entries are read from, so every such change is
  * checked here, whatever path it came through.
@@ -81,7 +81,7 @@ const mergeBySite = (counts: readonly HomeInUseCount[]): HomeInUseCount[] => {
   return [...bySite.values()].sort((a, b) => (a.siteId < b.siteId ? -1 : a.siteId > b.siteId ? 1 : 0));
 };
 
-export type HomeCheckReport = {
+type HomeCheckReport = {
   siteKeys: ReadonlyMap<string, string>;
   /** Per-workspace detail, only for callers who see every workspace (`seesEverySite`). */
   detailed: boolean;

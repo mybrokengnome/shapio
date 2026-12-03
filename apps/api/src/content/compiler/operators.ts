@@ -9,7 +9,7 @@ import {
 import { queryInvalid, type FilterOperator, type FilterTarget } from './types.js';
 
 /**
- * Which operators each data type accepts, and how query text becomes a typed value (ADR 0001):
+ * Which operators each data type accepts, and how query text becomes a typed value:
  * - equality (`$eq $ne $in $nin`) works on every filterable type. On PostgreSQL it compiles to `data @> …`,
  *   which the GIN index serves, so no per-field index is needed; a field that has its own index (filterable or
  *   sortable) compares on that index's expression instead, which is far cheaper on unselective values. On
@@ -76,10 +76,10 @@ export const OPERATORS_BY_FAMILY: Readonly<Record<TypeFamily, readonly FilterOpe
   none: [],
 };
 
-export const isRangeOperator = (operator: FilterOperator) => RANGE.includes(operator);
-export const isTextMatchOperator = (operator: FilterOperator) => TEXT_MATCH.includes(operator);
+const isRangeOperator = (operator: FilterOperator) => RANGE.includes(operator);
+const isTextMatchOperator = (operator: FilterOperator) => TEXT_MATCH.includes(operator);
 export const isListOperator = (operator: FilterOperator) => operator === '$in' || operator === '$nin';
-export const isNullOperator = (operator: FilterOperator) => operator === '$null' || operator === '$notNull';
+const isNullOperator = (operator: FilterOperator) => operator === '$null' || operator === '$notNull';
 
 /** Whether the field holds a list (equality means "contains"). */
 export const isListValued = (field: FieldDefinition): boolean =>

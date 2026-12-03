@@ -5,7 +5,7 @@ import type { DB, OutboxEvents } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type OutboxEventRow = Selectable<OutboxEvents>;
-export type NewOutboxEvent = Insertable<OutboxEvents>;
+type NewOutboxEvent = Insertable<OutboxEvents>;
 
 export const insert = (event: NewOutboxEvent, trx: Executor = db) =>
   trx.insertInto('outbox_events').values(event).returning(['id', 'event_id']).executeTakeFirstOrThrow();

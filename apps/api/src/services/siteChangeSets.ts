@@ -16,13 +16,13 @@ import {
 import { recordAudit } from './audit.js';
 
 /**
- * A site's change set settings (plan approval-workflows): its approval mode (inherit the instance default,
+ * A site's change set settings: its approval mode (inherit the instance default,
  * off, or its own workflow), the custom workflow, and what applies. Any admin of the site reads it (the
  * change set screen explains a disabled Ship); changing it needs `site.settings` (the route checks it).
  */
 export type SiteChangeSetsContext = SiteActorContext & { db: Database };
 
-export type SiteChangeSetsView = {
+type SiteChangeSetsView = {
   version: number;
   mode: ApprovalMode;
   /** The site's own workflow (kept while another mode is chosen, so switching back restores it). */

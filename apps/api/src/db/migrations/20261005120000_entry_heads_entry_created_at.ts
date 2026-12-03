@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Delivery perf 2 (ADR 0001 amendment): the entry's `created_at` on each head (`entry_created_at`), so a list
+ * Delivery perf 2: the entry's `created_at` on each head (`entry_created_at`), so a list
  * in the default newest-first order walks `entry_heads_entry_order_idx` and stops at the page instead of
  * joining every matching head to `entries` and sorting them. `entries.created_at` never changes, and every head
  * insert copies it (repositories `entryHeads.insert`, `transferImport.insertHead`).

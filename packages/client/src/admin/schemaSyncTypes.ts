@@ -8,7 +8,7 @@ import type {
 import type { DefinitionScope } from './schemaTypes.js';
 
 /**
- * Schema sync (`/api/admin/schema/export|apply`, ADR 0002): the pull format `shapio schema pull` writes and
+ * Schema sync (`/api/admin/schema/export|apply`): the pull format `shapio schema pull` writes and
  * the three-way apply `shapio schema apply` sends. Shared by the CLI and @shapio/mcp.
  */
 export type SchemaExport = {

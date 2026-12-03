@@ -4,7 +4,7 @@ import { toDatetimeText } from '../mysql/codec.js';
 import { asText, asTimestamp } from './typed.js';
 
 /**
- * Time primitives (dialect boundary, ADR 0001). Only SQL that creates, formats or casts a time value goes
+ * Time primitives (dialect boundary). Only SQL that creates, formats or casts a time value goes
  * through here. Comparing or sorting a timestamp column against a bound JavaScript `Date` stays plain Kysely:
  * it is portable as long as every dialect stores timestamps so that their order is time order.
  *

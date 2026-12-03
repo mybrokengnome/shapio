@@ -13,7 +13,7 @@ type StaticAdminOptions = {
   frameSources?: () => Promise<readonly string[]>;
 };
 
-export const ADMIN_PATH = '/admin/';
+const ADMIN_PATH = '/admin/';
 
 /** Where the admin is served: `${BASE_PATH}/admin/`. */
 export const adminPrefixFor = (urls: UrlBuilder): string => urls.withBasePath(ADMIN_PATH);
@@ -42,7 +42,7 @@ const IMPORT_MAP_PATTERN = /<script type="importmap">([\s\S]*?)<\/script>/gi;
 
 /**
  * CSP source expressions (`'sha256-…'`) for the inline import map(s) in the admin's index.html. The import
- * map shares React with runtime-loaded editors (ADR 0009) and must be inline (browsers don't load external
+ * map shares React with runtime-loaded editors and must be inline (browsers don't load external
  * import maps); hashing it keeps `script-src` free of `'unsafe-inline'`.
  */
 export const importMapHashes = (html: string): string[] =>

@@ -27,7 +27,7 @@ type IssuesBody = {
 type SnapshotBody = { seq: number; source: string; changeSet: unknown };
 
 /**
- * Sites as the tenancy boundary of content (plan agentic-ecosystem §H, G2): one instance, one schema, two
+ * Sites as the tenancy boundary of content: one instance, one schema, two
  * sites with the same models. Every read, write, uniqueness check, singleton, relation, media reference and
  * snapshot number stays on its own site.
  */

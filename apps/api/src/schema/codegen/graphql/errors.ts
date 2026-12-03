@@ -23,7 +23,7 @@ const withExtensions = (
 };
 
 /**
- * A write through a schema lens refused (plan schema-lenses): its issues (pointers in the client's names and
+ * A write through a schema lens refused: its issues (pointers in the client's names and
  * how each field changed) also sit directly on `extensions.issues`, where GraphQL clients look for them.
  */
 const lensWriteIssuesOf = (error: AppError): { issues?: unknown } => {
@@ -81,7 +81,7 @@ const classify = (error: GraphQLError, log: FastifyBaseLogger): Classified => {
 export type GraphqlResponseBody = {
   data?: ExecutionResult['data'] | null;
   errors?: GraphQLFormattedError[];
-  /** `schemaVersion: { requested, current }` on a request naming a schema version (plan schema-lenses). */
+  /** `schemaVersion: { requested, current }` on a request naming a schema version. */
   extensions?: Record<string, unknown>;
 };
 

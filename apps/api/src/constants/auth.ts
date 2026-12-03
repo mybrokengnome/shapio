@@ -1,4 +1,4 @@
-/** Admin authentication settings (ADR 0005). Not configurable by env on purpose: safe defaults for everyone. */
+/** Admin authentication settings. Not configurable by env on purpose: safe defaults for everyone. */
 
 export const SESSION_COOKIE_NAME = 'shapio_session';
 

@@ -9,7 +9,7 @@ type StoryList = { data: Story[]; meta: { snapshot: number } };
 
 /**
  * A live published read whose only follow-up is relation visibility runs on the pool, without a transaction
- * (plan delivery-perf-2, step 4). It must still show published targets and hide unpublished ones, as the
+ * (step 4). It must still show published targets and hide unpublished ones, as the
  * transaction did; a pinned read keeps showing exactly its snapshot.
  */
 describe('relation visibility on live delivery reads', () => {

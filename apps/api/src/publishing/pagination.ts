@@ -11,8 +11,8 @@ import { AppError } from '../helpers/appError.js';
  */
 export type KeysetCursor = { at: string; id: string };
 
-export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 200;
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 200;
 
 /** The microsecond-precise cursor value of a timestamp column. */
 export const cursorAt = (column: string): RawBuilder<string> => timestampCursorText(column);
@@ -21,7 +21,7 @@ export const cursorAt = (column: string): RawBuilder<string> => timestampCursorT
 export const beforeCursor = (atColumn: string, idColumn: string, cursor: KeysetCursor) =>
   rowLessThan([atColumn, idColumn], [timestampParam(cursor.at), uuidParam(cursor.id)]);
 
-export const encodeCursor = (cursor: KeysetCursor): string =>
+const encodeCursor = (cursor: KeysetCursor): string =>
   Buffer.from(JSON.stringify([cursor.at, cursor.id]), 'utf8').toString('base64url');
 
 export const decodeCursor = (value: string | undefined): KeysetCursor | undefined => {

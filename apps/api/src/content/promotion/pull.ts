@@ -44,7 +44,7 @@ import { provenanceOf, type PullEnvironment } from './provenance.js';
 import { assertStagedRoom } from './stagedMedia.js';
 
 /**
- * The pull itself (plan promotion §7): the bundle fetched from the upstream and checked, the media files this
+ * The pull itself: the bundle fetched from the upstream and checked, the media files this
  * workspace lacks downloaded, and in one transaction the arrived set with everything it holds. Nothing goes
  * live here: the set arrives open and ships through this workspace's own flow.
  */
@@ -170,7 +170,7 @@ export const sweepEndedPullMedia = async (
 
 // ---- Creating the arrived set ----
 
-export const pulledByOf = (actor: Principal): PromotionActor => {
+const pulledByOf = (actor: Principal): PromotionActor => {
   const admin = adminIdOf(actor);
   const token = tokenIdOf(actor);
   if (admin) {
@@ -222,7 +222,7 @@ const writeDrafts = async (
   }
 };
 
-export type CreateInput = {
+type CreateInput = {
   promotion: PromotionRow;
   environment: PullEnvironment;
   bundle: ParsedBundle;

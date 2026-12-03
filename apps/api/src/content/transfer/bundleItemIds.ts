@@ -1,6 +1,7 @@
 import type { FieldDefinition } from '@shapio/schema';
 import { ITEM_ID_KEY } from '../../constants/itemIds.js';
 import { AppError } from '../../helpers/appError.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { SchemaById } from '../../schema/snapshot.js';
 import { componentLookupOf, componentOfItem, type ComponentLookup } from '../itemIds.js';
 import { resolveModelById, type ContentModel } from '../model.js';
@@ -8,16 +9,13 @@ import { pointer } from '../validator/issues.js';
 import type { EntryRecord } from './format.js';
 
 /**
- * The item IDs (`__id`, plan item-ids) a bundle entry carries, checked before anything of it is written. Each
+ * The item IDs (`__id`) a bundle entry carries, checked before anything of it is written. Each
  * one names the component instance it sits on in every head and revision it appears in, so it is taken as the
  * bundle states it or the entry is refused: an ID that is not a string of 1 to 64 characters, or that a head
  * or revision gives to two instances, is `BUNDLE_INVALID` with its path. Never renewed: a renewal decided by
  * position could let a draft and its published version disagree on which item an ID names.
  */
 const MAX_ITEM_ID_LENGTH = 64;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const invalidItemId = (entryId: string, path: string, problem: string) =>
   new AppError(400, 'BUNDLE_INVALID', `Entry ${entryId}: the item ID at ${path} ${problem}`, {

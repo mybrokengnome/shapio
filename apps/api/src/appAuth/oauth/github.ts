@@ -1,7 +1,7 @@
 import { accessTokenOf, asRecord, authorizationUrl, getJson, postForm } from './http.js';
 import { OAuthProviderError, type OAuthEndpoints, type OAuthProviderAdapter } from './types.js';
 
-export const GITHUB_ENDPOINTS: OAuthEndpoints = {
+const GITHUB_ENDPOINTS: OAuthEndpoints = {
   authorize: 'https://github.com/login/oauth/authorize',
   // Answers 200 with `{ error, error_description }` on failure, hence accessTokenOf's check.
   token: 'https://github.com/login/oauth/access_token',

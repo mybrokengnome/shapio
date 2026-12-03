@@ -29,7 +29,7 @@ const nextPosition = (changeSetId: string) => (eb: ExpressionBuilder<DB, 'change
     .where('change_set_id', '=', changeSetId);
 
 /**
- * An item's site is a copy of its set's (sites plan §H). Composite foreign keys tie it to the set and to the
+ * An item's site is a copy of its set's. Composite foreign keys tie it to the set and to the
  * item's entry, so an item can never reference another site's entry: the insert fails instead.
  */
 const setSiteOf = (changeSetId: string) => (eb: ExpressionBuilder<DB, 'change_set_items'>) =>
@@ -100,7 +100,7 @@ export const insertEntryItems = async (
 };
 
 /**
- * One entry item of a pulled set (plan promotion): `source_revision_id` stays null, `promotion` holds the rest.
+ * One entry item of a pulled set: `source_revision_id` stays null, `promotion` holds the rest.
  * `entryId` is null for an entry the ship creates (`promotion.newEntryId` names it).
  */
 export type NewPromotionItem = {
@@ -204,7 +204,7 @@ export const clearShipState = (changeSetId: string, trx: Executor = db) =>
     .where('change_set_id', '=', changeSetId)
     .execute();
 
-export type UnassignedRow = {
+type UnassignedRow = {
   entry_id: string;
   model_id: string;
   locale: string;
@@ -362,22 +362,6 @@ export const countEntriesBySite = (modelIds: readonly string[], executor: Execut
         .groupBy(['s.id', 's.key'])
         .orderBy('s.key')
         .execute();
-
-/** The entries among these that are not deleted. */
-export const findLiveEntryIds = async (
-  entryIds: readonly string[],
-  executor: Executor = db,
-): Promise<string[]> =>
-  entryIds.length === 0
-    ? []
-    : (
-        await executor
-          .selectFrom('entries')
-          .select('id')
-          .where('id', 'in', [...new Set(entryIds)])
-          .where('deleted_at', 'is', null)
-          .execute()
-      ).map((row) => row.id);
 
 /** The entries among these that are not deleted, with their model now. */
 export const findLiveEntryModels = (entryIds: readonly string[], executor: Executor = db) =>

@@ -21,9 +21,9 @@ import { CONVERSION_ACTOR } from './convert.js';
 import { draftsOf, primaryLocale, unifiedData, unpublishedDrafts } from './propose.js';
 
 /**
- * Conversions that work on a whole entry across its locales or states rather than value by value
- * (ADR 0002/0004): a field or model that stops being localized, and a model that stops having drafts.
- * Each runs in the activation transaction (ADR 0002 pipeline) with the entry row locked; propose.ts computes
+ * Conversions that work on a whole entry across its locales or states rather than value by value:
+ * a field or model that stops being localized, and a model that stops having drafts.
+ * Each runs in the activation transaction with the entry row locked; propose.ts computes
  * the same result in memory for the dry run.
  */
 
@@ -37,7 +37,7 @@ const conversionWrite = (
   return model ? { trx, siteId: entry.siteId, model, actor: CONVERSION_ACTOR, now: new Date() } : undefined;
 };
 
-/** A head's data with the IDs its instances read with before the change (plan item-ids). */
+/** A head's data with the IDs its instances read with before the change. */
 type IdsBefore = (head: HeadRecord) => ContentData;
 
 /**

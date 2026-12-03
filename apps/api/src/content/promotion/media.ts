@@ -8,7 +8,7 @@ import { openMediaFile, readError, type UpstreamConnection } from './client.js';
 import type { PromotionMediaAssetRecord, StagedMediaAsset } from './format.js';
 
 /**
- * The media files of a pull (plan promotion §7, security review H1). Each file the workspace lacks is downloaded
+ * The media files of a pull. Each file the workspace lacks is downloaded
  * under a key this instance chooses (`private/<assetId>/<random>/<name>`, new for every pull, so two pulls never
  * share a file and one's cleanup never deletes another's), verified against the bundle's checksum and size,
  * held to the upload limit, and its type decided from its bytes as an upload's is (MEDIA_ALLOWED_TYPES and the
@@ -16,7 +16,7 @@ import type { PromotionMediaAssetRecord, StagedMediaAsset } from './format.js';
  * the set keeps the files (`change_sets.promotion_media`) and the ship creates the rows, so nothing serves,
  * lists or links them before the set ships.
  */
-export type MediaTransfer = {
+type MediaTransfer = {
   target: MediaWriteTarget & { allowedTypes: readonly string[] };
   connection: UpstreamConnection;
   upstreamChangeSetId: string;

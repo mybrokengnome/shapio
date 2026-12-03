@@ -6,11 +6,11 @@ import { assertCanCreate, type SchemaServiceContext } from './schemaAccess.js';
 import { applyChange } from './schemaDefinitions.js';
 
 /**
- * Built-in components (plan seo-fields): definitions Shapio knows by a fixed stable ID, created on first use
+ * Built-in components: definitions Shapio knows by a fixed stable ID, created on first use
  * through the same change planner as any other (a schema version, visible in Schema as code, pullable).
  * They are always shared: a fixed ID is one `models` row, so a copy kept on one site would block every other.
  */
-export type EnsureOutcome = {
+type EnsureOutcome = {
   status: 'existing' | 'created';
   definitionId: string;
   version: number;

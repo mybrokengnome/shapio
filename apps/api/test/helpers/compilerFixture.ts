@@ -34,7 +34,7 @@ export const FIXTURE_FIELDS = {
 
 const ids = FIXTURE_FIELDS;
 
-export const fixtureModel = normalizeDefinition({
+const fixtureModel = normalizeDefinition({
   id: FIXTURE_MODEL_ID,
   kind: 'collection',
   apiKey: 'article',

@@ -19,7 +19,7 @@ import { formatEnvironments, formatTestResult } from '../../promotion/format.js'
 import type { CliCommand, CliIo } from '../../types.js';
 
 /** The variable `environments add` reads the upstream's token from unless `--upstream-token-env` names another. */
-export const DEFAULT_UPSTREAM_TOKEN_ENV = 'SHAPIO_UPSTREAM_TOKEN';
+const DEFAULT_UPSTREAM_TOKEN_ENV = 'SHAPIO_UPSTREAM_TOKEN';
 
 /** A server variable name as `${ENV:NAME}` takes it. */
 const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;

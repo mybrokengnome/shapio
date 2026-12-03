@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Approval workflows on change sets (plans approval and approval-workflows, ADR 0014). A site's change sets
+ * Approval workflows on change sets (plans approval and approval-workflows). A site's change sets
  * go through an ordered list of stages, each saying which roles may sign off and how many sign-offs it
  * needs; the instance holds a default every site inherits unless it switches approval off or defines its own.
  *

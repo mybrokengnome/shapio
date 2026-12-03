@@ -14,7 +14,7 @@ type ApprovalBannerProps = {
 };
 
 /**
- * Where the set's approval stands (plan approval-workflows): who asked or decided, when, and the note. An
+ * Where the set's approval stands: who asked or decided, when, and the note. An
  * outdated review or approval says to ask again. When the site requires approval and the set can't ship yet,
  * it says why Ship and Schedule are disabled.
  */

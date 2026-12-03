@@ -17,7 +17,7 @@ declare module 'fastify' {
 
 /**
  * The durable schema and permissions versions this request checks its caches against, read once on the pool
- * before any transaction (ADR 0002, ADR 0005): a change committed after the read applies from the next
+ * before any transaction: a change committed after the read applies from the next
  * request. The first caller reads; site resolution (an `onRequest` hook, before any other caller on a site
  * route) passes its site lookup so the site is read in the same statement.
  */

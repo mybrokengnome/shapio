@@ -37,7 +37,7 @@ export const RestTab = ({ groups, operation, draft, onDraftChange }: RestTabProp
   );
   const siteKey = useDeliverySiteKey();
   const { schemaId, currentVersion } = useSchemaIdAndVersion();
-  // A site other than the primary one is named in the URL, as a site's own requests would (sites plan §H).
+  // A site other than the primary one is named in the URL, as a site's own requests would.
   const path = withSiteParameter(requestPath(operation, draft, schemaId), siteKey);
   // The last response belongs to the operation it was sent for.
   const response = send.data && send.variables?.operationId === operation.id ? send.data : undefined;

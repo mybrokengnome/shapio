@@ -103,10 +103,9 @@ work over HTTP and do not care which database either side uses:
 
 ## For contributors
 
-The SQLite driver, its value codec and the dialect rules are in `apps/api/src/db/` (ADR 0001, "Dialect
-boundary"). The integration suite runs on SQLite with `TEST_DATABASE_URL=sqlite:` (temporary files) or
-`sqlite:<directory>`. Tests that cannot run there are listed, each with its reason, in
-`apps/api/test/helpers/dialect.ts`. Migrations follow the twin rule in [CONTRIBUTING.md](../CONTRIBUTING.md).
+The SQLite driver, its value codec and the dialect rules are in `apps/api/src/db/`. The integration suite runs
+on SQLite with `TEST_DATABASE_URL=sqlite:` (temporary files) or `sqlite:<directory>`. Tests that cannot run
+there are listed, each with its reason, in `apps/api/test/helpers/dialect.ts`. Migrations follow the twin rule in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 Shapio keeps SQLite's query planner statistics (`sqlite_stat1`) up to date itself. The writer connection runs
 `PRAGMA optimize=0x10002` when it opens and after migrations, then `PRAGMA optimize` every 10 minutes between

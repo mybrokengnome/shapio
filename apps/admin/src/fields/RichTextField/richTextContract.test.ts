@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { richTextExtensions } from './extensions';
 import { normalizeHref, prepareRichText, sanitizePastedHtml, toRichTextValue } from './richTextDocument';
 
-// The server's validator (`validateRichText`) is the contract (ADR 0003): what the editor produces must pass it
+// The server's validator (`validateRichText`) is the contract: what the editor produces must pass it
 // unchanged.
 const IMAGE = '9c9c9c9c-9999-4999-8999-999999999999';
 
@@ -224,5 +224,13 @@ describe('rich-text documents', () => {
         '<!-- x --><style>p{color:red}</style><p>Hi<o:p></o:p></p><script>alert(1)</script><meta charset="utf-8">',
       ),
     ).toBe('<p>Hi</p>');
+  });
+
+  it('drops every id from pasted HTML without touching attribute values that mention one', () => {
+    expect(sanitizePastedHtml('<p ID="a" id=\'b\' class="c">P</p>')).toBe('<p class="c">P</p>');
+    expect(sanitizePastedHtml('<img alt="photo id=4" title="a > b" id="x" src="/i.png">')).toBe(
+      '<img alt="photo id=4" title="a > b" src="/i.png">',
+    );
+    expect(sanitizePastedHtml('<p data-id="k">id=5 stays</p>')).toBe('<p data-id="k">id=5 stays</p>');
   });
 });

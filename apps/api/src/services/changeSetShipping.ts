@@ -27,17 +27,17 @@ import { changeSetNotFound, changeSetVersionConflict, type ChangeSetView } from 
 import type { Acknowledgement } from './schemaDefinitions.js';
 
 /**
- * Shipping and scheduling a change set (developer-face plan §5). An interactive ship is strict: the client
+ * Shipping and scheduling a change set. An interactive ship is strict: the client
  * sends the draft versions its review showed, and a moved draft refuses the ship (409 CHANGE_SET_STALE).
  * Without prerequisites the ship completes in the request (200: shipped, or failed with the failing item);
  * with them the set goes `shipping` and a job finishes it (202).
  */
-export type ShipInput = Acknowledgement & {
+type ShipInput = Acknowledgement & {
   expectedVersion: number;
   itemVersions?: Array<{ itemId: string; draftVersion: number }> | undefined;
 };
 
-export type ShipOutcome = { view: ChangeSetView; inline: boolean };
+type ShipOutcome = { view: ChangeSetView; inline: boolean };
 
 const SHIPPABLE: ReadonlySet<string> = new Set(['open', 'failed']);
 

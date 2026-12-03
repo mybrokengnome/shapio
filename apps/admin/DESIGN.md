@@ -1,7 +1,7 @@
 # Admin design system
 
-How the Shapio admin looks and how to build a screen that fits. The reference is
-`docs/design/admin-mockup.png` (the entry editor). Everything here exists in code; this file describes it.
+How the Shapio admin looks and how to build a screen that fits. Everything here exists in code; this file
+describes it.
 Rules from `CONTRIBUTING.md` (Tailwind only, `cn()`, semantic tokens, dark mode, translations) still apply.
 
 ## Tokens
@@ -711,7 +711,7 @@ and that `AlertDialogContent` appears only in `ConfirmDialog`.
   in `e2e/support/keyboardSuite.ts`). Locale management is `locales.spec.ts`.
 - e2e: build and run through `pnpm --filter @shapio/admin e2e:locked [playwright args]` (a lock in
   `e2e/.artifacts/` serializes builds and runs in the shared tree). `captureScreen(page, name,
-{ viewports: ['desktop', 'phone'] })` captures 1440×900 and 390×844 in both themes with axe. Redesign
-  captures go to `docs/acceptance-evidence/redesign/` via `SHAPIO_E2E_SCREENSHOTS` (absolute path).
-- `admin*.spec.ts` run in name order: `admin1Setup` (first run, W5), `admin2Shell` (shell, W0),
-  `admin3Team` (users and settings, W4), `admin4Auth` (sign-in, invitation, reset, not found, W5).
+{ viewports: ['desktop', 'phone'] })` captures 1440×900 and 390×844 in both themes with axe. With
+  `SHAPIO_E2E_SCREENSHOTS` set (an absolute path), the captures are saved there.
+- `admin*.spec.ts` run in name order: `admin1Setup` (first run), `admin2Shell` (shell),
+  `admin3Team` (users and settings), `admin4Auth` (sign-in, invitation, reset, not found).

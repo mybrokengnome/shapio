@@ -12,7 +12,7 @@ const acceptInvitationSchema = withPasswordConfirmation({
   password: newPasswordField(),
 });
 
-export type AcceptInvitationValues = z.infer<typeof acceptInvitationSchema>;
+type AcceptInvitationValues = z.infer<typeof acceptInvitationSchema>;
 
 /** Consumes the single-use invitation token (`?token=`) and signs the new admin in. */
 export const useAcceptInvitationForm = () => {

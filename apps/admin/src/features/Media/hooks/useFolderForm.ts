@@ -12,7 +12,7 @@ const MAX_NAME_LENGTH = 255;
 
 const folderSchema = z.object({ name: requiredText().max(MAX_NAME_LENGTH, 'validation.tooLong') });
 
-export type FolderValues = z.infer<typeof folderSchema>;
+type FolderValues = z.infer<typeof folderSchema>;
 
 /** What the inline folder row edits: a new folder (under `parentId`) or the name of `folder`. */
 export type FolderEdit =
