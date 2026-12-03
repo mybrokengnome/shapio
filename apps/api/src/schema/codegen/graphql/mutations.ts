@@ -9,6 +9,7 @@ import {
   type GraphQLFieldConfigArgumentMap,
   type GraphQLFieldConfigMap,
 } from 'graphql';
+import { homedElsewhere } from '../../../content/homes.js';
 import { AppError } from '../../../helpers/appError.js';
 import * as deliveryWritesService from '../../../services/contentDeliveryWrites.js';
 import * as contentPublishingService from '../../../services/contentPublishing.js';
@@ -53,6 +54,11 @@ export const mutationFields = (
   build: SchemaBuild,
   model: ResolvedModelDefinition,
 ): GraphQLFieldConfigMap<unknown, GraphqlContext> => {
+  // Shared entries are written in their home workspace only (plan shared-content, D5): no mutations elsewhere.
+  // A request through an older cached document is still refused by the content services.
+  if (homedElsewhere(build.snapshot, build.snapshot.siteId, model.id)) {
+    return {};
+  }
   const input = modelInput(build, model);
   const data: GraphQLFieldConfigArgumentMap = input ? { data: { type: input } } : {};
   const entry = build.fixed.entryState;

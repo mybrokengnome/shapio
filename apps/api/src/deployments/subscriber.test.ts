@@ -13,4 +13,10 @@ describe('deployment trigger policy', () => {
     expect(policyFor({ type: 'entry.deleted', payload: { wasPublished: false } })).toBeUndefined();
     expect(policyFor({ type: 'schema.activated', payload: {} })).toBe('schema');
   });
+
+  it('builds on publish when shared entries of a home workspace changed', () => {
+    expect(policyFor({ type: 'shared_entries.changed', payload: { homeSnapshot: 4, snapshot: 9 } })).toBe(
+      'publish',
+    );
+  });
 });

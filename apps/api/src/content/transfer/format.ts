@@ -89,6 +89,11 @@ const DefinitionSchema = Type.Object(
      * bundles from before per-site schemas): shared with all sites on the target too.
      */
     scope: Type.Optional(Type.Union([Type.Literal('network'), Type.Literal('site')])),
+    /**
+     * The key of the exporting instance's home workspace of the type's shared entries (plan shared-content D9),
+     * on the family's root, present only when it has one. Information only: an import never sets a home.
+     */
+    home: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 200 }), Type.Null()])),
   },
   { additionalProperties: false },
 );

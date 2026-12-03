@@ -1,4 +1,4 @@
-import type { AdminEntry, EntryReferrer, MediaAsset } from '@shapio/client';
+import type { AdminEntry, EntryReferrer, MediaAsset, OtherWorkspaceReferrers } from '@shapio/client';
 import type { ComponentDefinition, ModelDefinition } from '@shapio/schema';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -13,6 +13,7 @@ import {
   useDuplicateEntry,
   useRestoreRevision,
 } from '@/api/content';
+import { otherWorkspaceLinksOf } from '@/api/sharedEntries';
 import { refuseUnparsed } from '@/fields/form/refuseUnparsed';
 import type { EntryFormStore } from '@/fields/form/store';
 import { contentIssuesOf, isEditConflict, referrersOf } from '@/fields/helpers/apiErrors';
@@ -59,6 +60,8 @@ export const useEntryLifecycle = ({
   const duplicateMutation = useDuplicateEntry(model.apiKey);
   const restoreMutation = useRestoreRevision(model.apiKey);
   const [referrers, setReferrers] = useState<EntryReferrer[]>([]);
+  // Links from other workspaces to a shared entry (plan shared-content, D6): counted only.
+  const [otherWorkspaceLinks, setOtherWorkspaceLinks] = useState<OtherWorkspaceReferrers | undefined>();
   const markClean = () => flushSync(() => store.getState().load(store.getState().values));
   const openEntry = (entry: AdminEntry) =>
     void navigate({
@@ -88,7 +91,7 @@ export const useEntryLifecycle = ({
         toast.error(t('content.form.fixProblems', { count: issues.length }));
         return;
       }
-      reportError(error, 'creating an entry');
+      reportError(error, 'creating an entry', () => void create());
     }
   };
 
@@ -103,11 +106,13 @@ export const useEntryLifecycle = ({
       void navigate({ to: '/content/$modelKey', params: { modelKey: model.apiKey } });
     } catch (error) {
       const found = referrersOf(error);
-      if (found.length > 0) {
+      const elsewhere = otherWorkspaceLinksOf(error);
+      if (found.length > 0 || elsewhere) {
         setReferrers(found);
+        setOtherWorkspaceLinks(elsewhere);
         return;
       }
-      reportError(error, 'deleting an entry');
+      reportError(error, 'deleting an entry', () => void remove());
     }
   };
 
@@ -166,6 +171,10 @@ export const useEntryLifecycle = ({
     restoring: restoreMutation.isPending,
     copyFromDefault,
     referrers,
-    clearReferrers: () => setReferrers([]),
+    otherWorkspaceLinks,
+    clearReferrers: () => {
+      setReferrers([]);
+      setOtherWorkspaceLinks(undefined);
+    },
   };
 };

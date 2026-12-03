@@ -19,6 +19,7 @@ export const findActiveDefinitions = (executor: Executor = db) =>
       'models.id as modelId',
       'models.kind as kind',
       'models.site_id as siteId',
+      'models.home_site_id as homeSiteId',
       'active.version as version',
       'active.revision_id as revisionId',
       'active.activated_at as activatedAt',
@@ -124,6 +125,37 @@ export const markModelActive = (
     })
     .where('id', '=', model.id)
     .execute();
+
+/**
+ * Sets or clears the home workspace of a type (plan shared-content, D1): stored on the family root only, in the
+ * activation that records it. Not part of the definition, so it never changes a revision or its hash.
+ */
+export const setHome = (model: { id: string; homeSiteId: string | null; now: Date }, trx: Executor = db) =>
+  trx
+    .updateTable('models')
+    .set({ home_site_id: model.homeSiteId, updated_at: model.now })
+    .where('id', '=', model.id)
+    .execute();
+
+/** Clears a home that only deleted definitions still name (the workspace is being deleted). */
+export const clearHomeOfDeleted = (siteId: string, now: Date, trx: Executor = db) =>
+  trx
+    .updateTable('models')
+    .set({ home_site_id: null, updated_at: now })
+    .where('home_site_id', '=', siteId)
+    .where('deleted_at', 'is not', null)
+    .execute();
+
+/** Live definitions whose home is this workspace (a workspace cannot be deleted while it is a home). */
+export const countHomedDefinitions = async (siteId: string, executor: Executor = db): Promise<number> => {
+  const row = await executor
+    .selectFrom('models')
+    .select((eb) => eb.fn.countAll<number | string | bigint>().as('count'))
+    .where('home_site_id', '=', siteId)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirst();
+  return Number(row?.count ?? 0);
+};
 
 export const softDeleteModel = (id: string, now: Date, trx: Executor = db) =>
   trx.updateTable('models').set({ deleted_at: now, updated_at: now }).where('id', '=', id).execute();

@@ -4,6 +4,7 @@ import {
   type SchemaDefinition,
   type ValidationIssue,
 } from '@shapio/schema';
+import { SHARED_ENTRY_ERRORS } from '../constants/sharedEntries.js';
 
 /**
  * Schema validation with per-site schemas (plan site-schema, rule 5): a change must leave every view it
@@ -13,8 +14,15 @@ import {
  * collide with any site's. Stable IDs (definitions and fields) stay unique across the whole instance.
  */
 
-/** A definition with its scope: `siteId` null when shared by every site. */
-export type ScopedDefinition = { definition: SchemaDefinition; siteId: string | null };
+/**
+ * A definition with its scope: `siteId` null when shared by every site. `homeSiteId`: the home workspace of
+ * its entries (plan shared-content, D1), on a family root only; absent or null when it has none.
+ */
+export type ScopedDefinition = {
+  definition: SchemaDefinition;
+  siteId: string | null;
+  homeSiteId?: string | null;
+};
 
 /** An issue found in one site's view names the site (null scope issues name none). */
 export type ScopedIssue = ValidationIssue & { siteKey?: string };
@@ -235,7 +243,58 @@ export const validateScoped = (
   return [...issues.values()];
 };
 
-/** The definitions of a schema with their scopes, as the planner and `validateScoped` take them. */
+/** The definitions of a schema with their scopes (and homes), as the planner and `validateScoped` take them. */
 export const scopedDefinitionsOf = (
-  definitions: ReadonlyArray<{ definition: SchemaDefinition; siteId: string | null }>,
-): ScopedDefinition[] => definitions.map(({ definition, siteId }) => ({ definition, siteId }));
+  definitions: ReadonlyArray<{
+    definition: SchemaDefinition;
+    siteId: string | null;
+    homeSiteId?: string | null;
+  }>,
+): ScopedDefinition[] =>
+  definitions.map(({ definition, siteId, homeSiteId }) => ({
+    definition,
+    siteId,
+    homeSiteId: homeSiteId ?? null,
+  }));
+
+/** The issue codes of the home rules; `@shapio/schema`'s validator never produces them. */
+export type HomeIssueCode =
+  typeof SHARED_ENTRY_ERRORS.homeRequiresShared | typeof SHARED_ENTRY_ERRORS.homeNotAllowed;
+
+/** An issue of the home rules, reported in `SCHEMA_INVALID` like any validation issue. */
+export type HomeIssue = Omit<ValidationIssue, 'code'> & { code: HomeIssueCode };
+
+/**
+ * The home rules (plan shared-content, D1) for the definitions that have a home: only a shared collection or
+ * singleton at the root of its family has one. A homed type cannot become a workspace's own definition
+ * (`HOME_REQUIRES_SHARED`: clear the home first), and cannot be a component, an interface, or a kind that
+ * extends another (`HOME_NOT_ALLOWED`: a kind's home is its root's).
+ */
+export const homeIssues = (proposed: readonly ScopedDefinition[]): HomeIssue[] =>
+  proposed.flatMap(({ definition, siteId, homeSiteId }): HomeIssue[] => {
+    if (homeSiteId === null || homeSiteId === undefined) {
+      return [];
+    }
+    if (!isModelDefinition(definition) || definition.extends !== undefined) {
+      return [
+        {
+          path: '',
+          code: SHARED_ENTRY_ERRORS.homeNotAllowed,
+          message:
+            'only a content type at the root of its family can have a home workspace; clear the home before changing it',
+          definitionId: definition.id,
+        },
+      ];
+    }
+    return siteId === null
+      ? []
+      : [
+          {
+            path: '',
+            code: SHARED_ENTRY_ERRORS.homeRequiresShared,
+            message:
+              'this content type has a home workspace, so it must stay shared with all workspaces; clear the home first',
+            definitionId: definition.id,
+          },
+        ];
+  });

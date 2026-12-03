@@ -152,11 +152,12 @@ export const recordEntryHealth = (
 export const evaluateEntry = async (env: HealthEnvironment, entryId: string): Promise<Finding[]> => {
   const [entry] = await entriesRepository.findByIds([entryId], env.db);
   const model = entry ? resolveModelById(env.snapshot, entry.model_id) : undefined;
-  if (!entry || entry.deleted_at !== null || !model) {
+  // An entry with no heads (none created yet, or its last locale removed) has no content to judge.
+  const heads = entry && model ? await entryHeadsRepository.findForEntry(entryId, env.db) : [];
+  if (!entry || entry.deleted_at !== null || !model || heads.length === 0) {
     await contentHealthFindingsRepository.resolveForEntry(entryId, (env.now ?? (() => new Date()))(), env.db);
     return [];
   }
-  const heads = await entryHeadsRepository.findForEntry(entryId, env.db);
   const findings = await computeEntryHealth(env, model, entryId, heads);
   await recordEntryHealth(env, { entryId, modelId: model.definition.id }, findings);
   return findings;

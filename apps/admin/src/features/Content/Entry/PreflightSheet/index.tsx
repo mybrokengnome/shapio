@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/sheet';
 import { useEntryForm, useFieldsEnvironment } from '@/fields/form/context';
 import { formatDateTime } from '@/helpers/formatDate';
+import { useSharedEntryHomes } from '@/hooks/useSharedEntryHomes';
 import { AddToChangeSet } from '../AddToChangeSet';
 import { resolveFieldPath } from '../helpers/fieldPath';
 import { sentenceOf } from '../helpers/preflightSentences';
@@ -62,6 +63,7 @@ export const PreflightSheet = ({
   const values = useEntryForm((state) => state.values);
   const preflight = usePreflight(model.apiKey, entryId, locale ?? undefined, open && ready);
   const [scheduling, setScheduling] = useState(false);
+  const { homeOf } = useSharedEntryHomes();
   // A Fix waits for the sheet to close, then moves focus to the value instead of back to Publish.
   const pendingFix = useRef<(() => void) | null>(null);
   const localeChecks = preflight.data?.locales.flatMap((item) => item.checks) ?? [];
@@ -74,6 +76,7 @@ export const PreflightSheet = ({
       field: target?.field,
       localeLabel: labelOf,
       entryLevel,
+      homeOf,
     });
   };
   const fixOf = (check: PreflightCheck) => {

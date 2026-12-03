@@ -41,9 +41,10 @@ import { withUniqueItemIds } from '../content/write/itemIdUniqueness.js';
 import { assertComponentListCaps, keepUnreadableComponentFields } from '../content/write/keepUnreadable.js';
 import { withLookalikesInIdOrder } from '../content/write/lookalikeOrder.js';
 import {
-  assertTargets,
+  assertDraftTargets,
   mediaIdsOf,
   relationsByPath,
+  relationTargetIdsOf,
   withoutDeadPutBackTargets,
   withoutTargetIds,
 } from '../content/write/references.js';
@@ -57,7 +58,6 @@ import * as entriesRepository from '../repositories/entries.js';
 import * as entryHeadsRepository from '../repositories/entryHeads.js';
 import type { HeadRecord } from '../repositories/entryHeads.js';
 import * as publicationsRepository from '../repositories/publications.js';
-import * as relationEdgesRepository from '../repositories/relationEdges.js';
 import * as uniqueValuesRepository from '../repositories/uniqueValues.js';
 import { actorColumns } from '../schema/planner/actor.js';
 import {
@@ -71,6 +71,7 @@ import {
 } from './contentAccess.js';
 import { auditPublished, publishLocalesInTransaction } from './contentPublishing.js';
 import { viewAfterWrite, type AdminEntryView } from './contentReads.js';
+import { referrersOf } from './contentReferrers.js';
 import * as mediaReferencesService from './mediaReferences.js';
 
 /** The publication sequence of an entry write that publishes (models without drafts publish on save). */
@@ -200,9 +201,14 @@ export const createEntry = async (
         throw singletonExists(modelKey);
       }
     }
-    await assertTargets(trx, outcome, context.site.id);
+    await assertDraftTargets(trx, outcome, context.site.id, { existingTargets: new Set() });
     const entry = await entriesRepository.insert(
-      { siteId: context.site.id, modelId: model.definition.id, ...ownerOf(context) },
+      {
+        siteId: context.site.id,
+        modelId: model.definition.id,
+        rootModelId: context.snapshot.rootOf(model.definition.id),
+        ...ownerOf(context),
+      },
       trx,
     );
     const hook = {
@@ -538,7 +544,14 @@ export const writeEntryUpdate = async (
       });
   // Targets and assets the server put back that are deleted are dropped, never kept (`withoutDeadPutBackTargets`).
   // Only the document that will be stored is validated, once: `max`, `min` and required see exactly it.
-  const live = await withoutDeadPutBackTargets(trx, model, patch, sent, context.site.id);
+  const live = await withoutDeadPutBackTargets(
+    trx,
+    model,
+    patch,
+    sent,
+    context.site.id,
+    context.snapshot.homeOf,
+  );
   const toStore = applyPatch(before, live.data);
   // Whether the save changes anything: what will be stored against the stored draft, both with every item's ID
   // (items the body left out, or sent back, of an entry saved before item IDs carry the IDs a read derives for them
@@ -580,7 +593,11 @@ export const writeEntryUpdate = async (
     // Nothing to record: no revision, version, event or hook. The caller gets the draft as it is.
     return { locale: targetLocale, head: previous };
   }
-  await assertTargets(trx, outcome, context.site.id, mediaIdsOf(model, [before]), sentRelations);
+  await assertDraftTargets(trx, outcome, context.site.id, {
+    existingTargets: relationTargetIdsOf(model, before),
+    storedMediaIds: mediaIdsOf(model, [before]),
+    sentRelations,
+  });
   const hook = {
     trx,
     site: context.site,
@@ -725,7 +742,15 @@ export const restoreRevision = async (
         withoutIds(model, outcome.data),
       ),
     );
-    await assertTargets(trx, outcome, context.site.id, mediaIdsOf(model, [previous.data]));
+    // The revision's own links count as stored (it could only hold them while they were allowed), as in a
+    // snapshot restore: a link to a home entry unpublished since comes back; one to a deleted entry does not.
+    await assertDraftTargets(trx, outcome, context.site.id, {
+      existingTargets: new Set([
+        ...relationTargetIdsOf(model, previous.data),
+        ...relationTargetIdsOf(model, outcome.data),
+      ]),
+      storedMediaIds: mediaIdsOf(model, [previous.data]),
+    });
     const idScope = itemIdScopeOf(await itemIdKeyOf(trx), id, model, targetLocale);
     const componentOf = componentLookupOf(model.components);
     const changes = draftChanges(model, heads, {
@@ -749,6 +774,31 @@ export const restoreRevision = async (
   return viewAfterWrite(context, model, policy, id, targetLocale);
 };
 
+/**
+ * Delete protection: refused (409 `ENTRY_REFERENCED`) while any live entry links here. Referrers in the entry's
+ * own workspace are listed; those in other workspaces (links to a shared entry, plan shared-content D6) are
+ * counted only, per workspace only for a caller who sees every workspace.
+ */
+const assertNotReferenced = async (context: ContentServiceContext, id: string, trx: Transaction<DB>) => {
+  const { referrers, otherWorkspaces } = await referrersOf(context, id, 10, trx);
+  if (referrers.length > 0 || otherWorkspaces.entries > 0) {
+    throw entryReferenced(referrers, otherWorkspaces);
+  }
+};
+
+/**
+ * Before a delete locks its entry's row: waits for another workspace's publish linking here, so the delete's
+ * count sees its links or that publish reads the entry as deleted (plan shared-content, D8). Only for a shared
+ * entry's type, read from the database under the write's model lock (a home set since the request's snapshot
+ * counts), so ordinary deletes take no extra lock.
+ */
+const lockAgainstSharedLinks = async (trx: Transaction<DB>, rootId: string, entryId: string) => {
+  const [root] = await contentGuardsRepository.findHomes([rootId], trx);
+  if (root?.home_site_id) {
+    await contentGuardsRepository.lockSharedEntryForDelete(entryId, trx);
+  }
+};
+
 /** Soft-deletes an entry: heads, edges and registry rows go; revisions stay as history. */
 export const deleteEntry = async (
   context: ContentServiceContext,
@@ -758,23 +808,14 @@ export const deleteEntry = async (
   const { model, policy } = await entryModelWithPolicy(context, modelKey, id, 'delete');
   await runEntryWrite(context.db, model, context.site.id, [], async (trx) => {
     const now = new Date();
+    await lockAgainstSharedLinks(trx, context.snapshot.rootOf(model.definition.id), id);
     assertEntryVisible(
       policy,
       context.actor,
-      await entriesRepository.lockLive(id, model.definition.id, context.site.id, trx),
+      await entriesRepository.lockLiveForDelete(id, model.definition.id, context.site.id, trx),
       id,
     );
-    const referrers = await relationEdgesRepository.findReferrers(id, 10, trx);
-    if (referrers.length > 0) {
-      throw entryReferenced(
-        referrers.map((row) => ({
-          entryId: row.source_entry_id,
-          modelId: row.model_id,
-          locale: row.locale,
-          state: row.state,
-        })),
-      );
-    }
+    await assertNotReferenced(context, id, trx);
     const hook = { trx, site: context.site, model, entryId: id, locale: null, actor: context.actor };
     await context.hooks.run('beforeDelete', hook);
     const wasPublished = await publicationsRepository.hasOpen(id, trx);
@@ -838,7 +879,12 @@ export const duplicateEntry = async (
       (head) => head.state === 'draft',
     );
     const entry = await entriesRepository.insert(
-      { siteId: context.site.id, modelId: model.definition.id, ...ownerOf(context) },
+      {
+        siteId: context.site.id,
+        modelId: model.definition.id,
+        rootModelId: context.snapshot.rootOf(model.definition.id),
+        ...ownerOf(context),
+      },
       trx,
     );
     // The copy's items get new IDs, the same new ID for the same item in every locale (shared fields), and a
@@ -867,7 +913,10 @@ export const duplicateEntry = async (
       );
       assertWritable(newEntryWriteMask(context, policy), model.definition.fields, Object.keys(copy));
       const outcome = validated(validator, copy, true);
-      await assertTargets(trx, outcome, context.site.id, mediaIdsOf(model, [draft.data]));
+      await assertDraftTargets(trx, outcome, context.site.id, {
+        existingTargets: relationTargetIdsOf(model, draft.data),
+        storedMediaIds: mediaIdsOf(model, [draft.data]),
+      });
       await writeDraft(write, {
         entryId: entry.id,
         locale: draft.locale,

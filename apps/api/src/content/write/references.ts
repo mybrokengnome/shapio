@@ -4,6 +4,8 @@ import type { ContentData } from '../../db/contentData.js';
 import type { DB } from '../../db/types.js';
 import * as contentGuardsRepository from '../../repositories/contentGuards.js';
 import * as entriesRepository from '../../repositories/entries.js';
+import type { EntryRow } from '../../repositories/entries.js';
+import * as entryHeadsRepository from '../../repositories/entryHeads.js';
 import { imageUsesOf } from '../health/imageUses.js';
 import type { ContentModel } from '../model.js';
 import {
@@ -16,7 +18,27 @@ import { contentInvalid, pointer, type ContentIssue } from '../validator/issues.
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-type TargetOutcome = { relations: readonly RelationReference[]; media: readonly MediaReferenceCheck[] };
+/** Where a model's entries live (`SchemaById.homeOf`, plan shared-content D1): its home workspace, or null. */
+export type HomeOf = (modelId: string) => string | null;
+
+/**
+ * `homeOf`: where entries of each model live, from the request's schema. Given, a target of a model with a home
+ * workspace must be in that home (plan shared-content, D8); without it every target must be on the entry's site.
+ */
+type TargetOutcome = {
+  relations: readonly RelationReference[];
+  media: readonly MediaReferenceCheck[];
+  homeOf?: HomeOf;
+};
+
+type EntrySite = { model_id: string; site_id: string };
+
+/**
+ * Whether an entry may be a relation target from `siteId`: an entry of the site, or, for a model whose entries
+ * live in a home workspace, of that home (plan shared-content, D8). Anything else reads as missing.
+ */
+const onTargetSite = (entry: EntrySite, siteId: string, homeOf: HomeOf | undefined) =>
+  entry.site_id === (homeOf?.(entry.model_id) ?? siteId);
 
 /**
  * `siteId`: the site of the entry being written. Relation targets and media must be on it (sites plan §H:
@@ -31,6 +53,19 @@ type TargetOutcome = { relations: readonly RelationReference[]; media: readonly 
 export type TargetCheckOptions = {
   siteId: string;
   lock: boolean;
+  /**
+   * Whether the write publishes the links it is checked for (default: `lock`). Only published links count
+   * across workspaces (D6), so only then are another workspace's shared entries held against the home's delete
+   * (`lockSharedEntryLinks`); a draft save takes no lock on another workspace.
+   */
+  linkLock?: boolean;
+  /**
+   * The relation targets the stored document the write is based on already holds. Given, a link to another
+   * workspace's shared entry that is not among them is new, and a new link needs the entry to have a published
+   * version (a reader workspace only sees published entries); otherwise it reads as missing, like any unknown ID
+   * (plan shared-content, D8). A link already stored stays valid when the home unpublishes its target.
+   */
+  existingTargets?: ReadonlySet<string>;
   storedMediaIds?: ReadonlySet<string>;
   /**
    * The relation targets the body itself names, by the position they are written at (`relationsByPath`). Given,
@@ -190,6 +225,7 @@ export const withoutDeadPutBackTargets = async (
   data: Readonly<ContentData>,
   sent: Readonly<ContentData>,
   siteId: string,
+  homeOf?: HomeOf,
 ): Promise<{ data: Readonly<ContentData>; dropped: TargetPositions }> => {
   const dead = new Set<string>();
   for (const kind of ['relation', 'media'] as const) {
@@ -206,7 +242,7 @@ export const withoutDeadPutBackTargets = async (
     }
     const live = new Set(
       kind === 'relation'
-        ? await liveIdsOfAnyModel(putBack, siteId, executor)
+        ? await liveIdsOfAnyModel(putBack, siteId, executor, homeOf)
         : (await contentGuardsRepository.findLiveMedia(putBack, siteId, executor)).map((row) => row.id),
     );
     putBack.filter((id) => !live.has(id)).forEach((id) => dead.add(id));
@@ -236,63 +272,110 @@ export const mediaIdsOf = (model: ContentModel, documents: readonly Readonly<Con
   new Set(documents.flatMap((data) => imageUsesOf(model, data).map((use) => use.assetId)));
 
 /**
- * Live entries on the site among `ids`, whatever their model: a relation to any entry (plan interfaces,
- * decision 8). Entries belong to collections and singletons only, so no model predicate is needed.
+ * Live entries among `ids` that may be targets from the site (`onTargetSite`), whatever their model: a relation
+ * to any entry (plan interfaces, decision 8). Entries belong to collections and singletons only, so no model
+ * predicate is needed.
  */
-const liveIdsOfAnyModel = async (ids: readonly string[], siteId: string, executor: Executor) =>
+const liveIdsOfAnyModel = async (
+  ids: readonly string[],
+  siteId: string,
+  executor: Executor,
+  homeOf: HomeOf | undefined,
+) =>
   (await entriesRepository.findByIds(ids, executor))
-    .filter((entry) => entry.deleted_at === null && entry.site_id === siteId)
+    .filter((entry) => entry.deleted_at === null && onTargetSite(entry, siteId, homeOf))
     .map((entry) => entry.id);
+
+/**
+ * The shared entries of other workspaces among `entries` as the write may use them (plan shared-content, D8):
+ * held against the home's delete and re-read when the write publishes links (`linkLock`), and, for links the
+ * stored document does not hold yet (`existingTargets`), only when they have a published version. One that
+ * fails is dropped from `entries`, so it reads as missing.
+ */
+const checkSharedTargets = async (
+  executor: Executor,
+  entries: Map<string, EntryRow>,
+  siteId: string,
+  options: { linkLock: boolean; existingTargets?: ReadonlySet<string> },
+): Promise<void> => {
+  const shared = [...entries.values()].filter((entry) => entry.site_id !== siteId).map((entry) => entry.id);
+  if (shared.length === 0) {
+    return;
+  }
+  if (options.linkLock && executor.isTransaction) {
+    await contentGuardsRepository.lockSharedEntryLinks(shared, executor as Transaction<DB>);
+    // Read again under the lock: a delete that committed while this write waited reads as deleted.
+    const current = new Map(
+      (await entriesRepository.findByIds(shared, executor)).map((row) => [row.id, row]),
+    );
+    for (const id of shared) {
+      const row = current.get(id);
+      if (row) {
+        entries.set(id, row);
+      } else {
+        entries.delete(id);
+      }
+    }
+  }
+  const added = shared.filter((id) => options.existingTargets && !options.existingTargets.has(id));
+  if (added.length === 0) {
+    return;
+  }
+  const published = new Set(
+    (await entryHeadsRepository.findPublishedLocales(added, executor)).map((row) => row.entry_id),
+  );
+  added.filter((id) => !published.has(id)).forEach((id) => entries.delete(id));
+};
 
 /**
  * Relation values must point at live entries of the field's target model on the same site (brief §4:
  * invalid relation targets are rejected), or of any kind of it (plan polymorphic-types), of a member of an
- * interface or of any model (plan interfaces). The target may be a draft.
+ * interface or of any model (plan interfaces). The target may be a draft. A target of a model whose entries
+ * live in a home workspace must be in that home instead (plan shared-content, D8). One read for every ID.
  */
 const findRelationIssues = async (
   executor: Executor,
   references: readonly RelationReference[],
   siteId: string,
+  homeOf: HomeOf | undefined,
+  shared: { linkLock: boolean; existingTargets?: ReadonlySet<string> },
   sent?: ReadonlyMap<string, ReadonlySet<string>>,
 ): Promise<ContentIssue[]> => {
   const named = (reference: RelationReference, id: string) =>
     !sent || (sent.get(reference.path)?.has(id) ?? false);
-  // Put back by the server: it only has to be an entry of the site (a deleted one stays; a hand-edited ID with no
-  // entry at all is refused rather than failing the write).
-  const putBack = [
-    ...new Set(references.flatMap((reference) => reference.entryIds.filter((id) => !named(reference, id)))),
-  ];
-  const known = new Set(
-    (await entriesRepository.findByIds(putBack, executor))
-      .filter((entry) => entry.site_id === siteId)
-      .map((entry) => entry.id),
+  const ids = [...new Set(references.flatMap((reference) => reference.entryIds))];
+  const entries = new Map(
+    (await entriesRepository.findByIds(ids, executor))
+      .filter((entry) => onTargetSite(entry, siteId, homeOf))
+      .map((entry) => [entry.id, entry]),
   );
-  const byTarget = new Map<string, { modelIds: readonly string[] | null; ids: Set<string> }>();
-  for (const reference of references) {
-    const target = byTarget.get(reference.targetModelId) ?? {
-      modelIds: reference.targetModelIds,
-      ids: new Set<string>(),
-    };
-    reference.entryIds.filter((id) => named(reference, id)).forEach((id) => target.ids.add(id));
-    byTarget.set(reference.targetModelId, target);
-  }
-  const live = new Set<string>();
-  for (const [targetModelId, { modelIds, ids }] of byTarget) {
-    const found =
-      modelIds === null
-        ? await liveIdsOfAnyModel([...ids], siteId, executor)
-        : await entriesRepository.findLiveIds(modelIds, [...ids], siteId, executor);
-    found.forEach((id) => live.add(`${targetModelId}:${id}`));
-  }
+  await checkSharedTargets(executor, entries, siteId, shared);
+  const accepted = (reference: RelationReference, id: string) => {
+    const entry = entries.get(id);
+    if (!entry) {
+      return false;
+    }
+    // Put back by the server: it only has to be an entry the site may point at (a deleted one stays; a
+    // hand-edited ID with no entry at all is refused rather than failing the write).
+    if (!named(reference, id)) {
+      return true;
+    }
+    return (
+      entry.deleted_at === null &&
+      (reference.targetModelIds === null || reference.targetModelIds.includes(entry.model_id))
+    );
+  };
   return references.flatMap((reference) =>
     reference.entryIds
-      .filter((id) => (named(reference, id) ? !live.has(`${reference.targetModelId}:${id}`) : !known.has(id)))
+      .filter((id) => !accepted(reference, id))
       .map((id) => ({
         path: reference.path,
         code: 'RELATION_TARGET_MISSING' as const,
+        // One wording for an unknown ID, a deleted entry, an entry of a type the field does not take, and a
+        // shared entry this workspace may not link (plan shared-content, D8): none tells them apart.
         message: reference.accepts
-          ? `entry ${id} is not ${reference.accepts}`
-          : `entry ${id} does not exist in the target model in this workspace`,
+          ? `entry ${id} does not exist or cannot be linked from this workspace; this field takes ${reference.accepts}`
+          : `entry ${id} does not exist or cannot be linked from this workspace`,
       })),
   );
 };
@@ -346,13 +429,23 @@ export const findTargetIssues = async (
   outcome: TargetOutcome,
   options: TargetCheckOptions,
 ): Promise<ContentIssue[]> => [
-  ...(await findRelationIssues(executor, outcome.relations, options.siteId, options.sentRelations)),
+  ...(await findRelationIssues(
+    executor,
+    outcome.relations,
+    options.siteId,
+    outcome.homeOf,
+    {
+      linkLock: options.linkLock ?? options.lock,
+      ...(options.existingTargets ? { existingTargets: options.existingTargets } : {}),
+    },
+    options.sentRelations,
+  )),
   ...(await findMediaIssues(executor, outcome.media, options)),
 ];
 
 /**
  * Relation and media targets of a validated document on the entry's site, checked (and media locked) in the
- * write transaction.
+ * write transaction of a publish: links to another workspace's shared entries are held against its delete.
  */
 export const assertTargets = async (
   trx: Transaction<DB>,
@@ -371,3 +464,28 @@ export const assertTargets = async (
     throw contentInvalid(issues);
   }
 };
+
+/**
+ * `assertTargets` for a draft write (create, save, autosave, restore, duplicate): no lock on another workspace,
+ * and a new link to another workspace's shared entry needs it published (`existingTargets`: the targets of the
+ * stored document the write is based on; empty for a new entry).
+ */
+export const assertDraftTargets = async (
+  trx: Transaction<DB>,
+  outcome: TargetOutcome,
+  siteId: string,
+  options: {
+    existingTargets: ReadonlySet<string>;
+    storedMediaIds?: ReadonlySet<string>;
+    sentRelations?: ReadonlyMap<string, ReadonlySet<string>>;
+  },
+) => {
+  const issues = await findTargetIssues(trx, outcome, { siteId, lock: true, linkLock: false, ...options });
+  if (issues.length > 0) {
+    throw contentInvalid(issues);
+  }
+};
+
+/** Every relation target ID a stored document (storage form) holds, components and zone items included. */
+export const relationTargetIdsOf = (model: ContentModel, data: Readonly<ContentData> | undefined) =>
+  new Set(data ? [...relationsByPath(model, data).values()].flatMap((ids) => [...ids]) : []);

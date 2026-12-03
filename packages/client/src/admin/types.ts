@@ -64,6 +64,7 @@ export const SITE_ACTIONS = [
   'changes.manage',
   'changes.ship',
   'changes.approve',
+  'changes.export',
 ] as const;
 export type SiteAction = (typeof SITE_ACTIONS)[number];
 
@@ -85,6 +86,7 @@ export const GLOBAL_ACTIONS = [
   'changes.manage',
   'changes.ship',
   'changes.approve',
+  'changes.export',
   'site.settings',
 ] as const;
 export type GlobalAction = (typeof GLOBAL_ACTIONS)[number];

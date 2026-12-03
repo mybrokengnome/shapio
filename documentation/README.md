@@ -25,6 +25,8 @@ model never needs a rebuild, a restart or a deploy.
 - [Assist](assist.md): editor assists with your own model provider; opt-in, proposals only.
 - [Change sets, snapshots and restore](change-sets.md): schema and content reviewed and shipped as one
   snapshot, restoring an older snapshot, field usage from real traffic.
+- [Environments](environments.md): pull a shipped change set from another instance (dev → staging →
+  production), with a dry run, conflicts, and the receiving workspace's own review and ship.
 - [Media](media.md): local disk and S3/R2, uploads, private media, variants, `shapio media migrate`.
 - [Delivery API (REST)](delivery-api.md): filters, sort, populate, fields, locale, snapshots, tokens, caching.
 - [In-process delivery](in-process.md): `@shapio/local`, the delivery API as function calls in a site's server
@@ -39,8 +41,9 @@ model never needs a rebuild, a restart or a deploy.
 - [Webhooks, deployments and preview](publishing.md): the generic signed hook, Cloudflare Pages, Vercel, Netlify,
   preview links.
 - [Workspaces](workspaces.md): several workspaces on one instance (one team; content types per workspace or
-  shared with all workspaces; separate content, tokens, snapshots, and app users); which workspace a request
-  reads, permissions, upgrade notes, and the older `site` names that still work.
+  shared with all workspaces; separate content, tokens, snapshots, and app users); shared entries that every
+  workspace reads from a home workspace; which workspace a request reads, permissions, upgrade notes, and the
+  older `site` names that still work.
 - [Visual editing](visual-editing.md): preview drafts beside the document and click a part of the page to edit
   its field.
 - [Extensions](extensions.md): hooks, custom routes and services, jobs, custom field editors.

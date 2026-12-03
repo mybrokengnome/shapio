@@ -9,6 +9,7 @@ import * as localesRepository from '../../repositories/locales.js';
 import * as publicationsRepository from '../../repositories/publications.js';
 import * as schemaModelsRepository from '../../repositories/schemaModels.js';
 import * as schemaVersionsRepository from '../../repositories/schemaVersions.js';
+import * as sitesRepository from '../../repositories/sites.js';
 import * as transferExportRepository from '../../repositories/transferExport.js';
 import type { ExportHeadRow, ExportRevisionRow } from '../../repositories/transferExport.js';
 import { toActiveDefinitions } from '../../schema/loadSnapshot.js';
@@ -85,13 +86,24 @@ async function* schemaRecords(trx: Executor, siteId: string): AsyncGenerator<Bun
     lock.definitions[definition.id] = { kind: definition.kind, apiKey: definition.apiKey, version, hash };
   }
   yield { type: 'schemaLock', lock };
-  for (const { definition, version, hash, siteId: scope } of definitions) {
+  // Homes travel as information only (plan shared-content D9): the home workspace's key, never its ID.
+  const homeKeys = new Map(
+    (
+      await sitesRepository.findByIds(
+        [...new Set(definitions.flatMap((active) => (active.homeSiteId ? [active.homeSiteId] : [])))],
+        trx,
+      )
+    ).map((site) => [site.id, site.key]),
+  );
+  for (const { definition, version, hash, siteId: scope, homeSiteId } of definitions) {
+    const home = homeSiteId ? homeKeys.get(homeSiteId) : undefined;
     yield {
       type: 'definition',
       definition: definition as unknown as Record<string, unknown>,
       version,
       hash,
       scope: scope === null ? 'network' : 'site',
+      ...(home ? { home } : {}),
     };
   }
 }

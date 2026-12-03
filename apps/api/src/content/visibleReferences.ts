@@ -2,9 +2,16 @@ import { ANY_TARGET, isInterfaceDefinition, isModelDefinition, type FieldDefinit
 import * as mediaAssetsRepository from '../repositories/mediaAssets.js';
 import { queryForbidden, type FilterNode, type FilterOperator, type ShownTargets } from './compiler/types.js';
 import { readableMembers } from './family.js';
+import { readSiteOf, readsElsewhere } from './homes.js';
 import { readScopeFor } from './locales.js';
 import { resolveModelById } from './model.js';
-import { fetchFamilyHeadsByIds, fetchTargetHeadsByIds, readPolicy, type ReadEnvironment } from './read.js';
+import {
+  fetchFamilyHeadsByIds,
+  fetchTargetHeadsByIds,
+  homesOf,
+  readPolicy,
+  type ReadEnvironment,
+} from './read.js';
 import { relationTargetFor } from './relationTarget.js';
 
 /**
@@ -13,8 +20,11 @@ import { relationTargetFor } from './relationTarget.js';
  * force-deleted assets, which projection leaves out; a filter naming such an ID is rewritten as if the value
  * were not there, so nobody can probe whether an entry links to a hidden ID. Delivery reads refuse filters on a
  * relation into a model the caller may not read (403, like a hidden field). Admin reads see every relation
- * ID, so only media are rewritten for them. `$null`/`$notNull` get the rule for what is shown, which the
- * compiler checks per entry, so an entry whose references are all hidden counts as null.
+ * ID, so only media are rewritten for them, except on a shared entry read from another workspace, which shows
+ * relation IDs as delivery does (plan shared-content, D2). `$null`/`$notNull` get the rule for what is shown,
+ * which the compiler checks per entry, so an entry whose references are all hidden counts as null. Relation
+ * targets and media are looked up where they are read from: a homed target type in its home, a shared entry's
+ * media in the home of the rows filtered (D7).
  */
 
 type Condition = Extract<FilterNode, { kind: 'condition' }>;
@@ -84,6 +94,7 @@ const relationVisibility = async (
     shown: {
       kind: 'relation',
       siteId: env.siteId,
+      ...homesOf(env),
       members: members.map(({ model, policy }) => ({
         modelId: model.definition.id,
         rowFilter: policy.rowFilter,
@@ -128,6 +139,7 @@ const modelVisibility = async (
     shown: {
       kind: 'relation',
       siteId: env.siteId,
+      ...homesOf(env),
       members: heads.members.map((member) => ({
         modelId: member.model.definition.id,
         rowFilter: member.policy.rowFilter,
@@ -139,11 +151,16 @@ const modelVisibility = async (
   };
 };
 
-/** What the read shows of these conditions' fields: relation targets and live assets. */
+/**
+ * What the read shows of these conditions' fields: relation targets and live assets. `modelId`: the model
+ * (family) whose rows the filter reads.
+ */
 const visibleIds = async (
   env: ReadEnvironment,
+  modelId: string,
   conditions: readonly Condition[],
 ): Promise<Map<string, FieldVisibility>> => {
+  const rowSite = readSiteOf(env.homes, env.siteId, modelId);
   const visible = new Map<string, FieldVisibility>();
   for (const node of conditions) {
     const field = referenceFieldOf(node);
@@ -155,15 +172,15 @@ const visibleIds = async (
     ];
     if (field.type === 'media') {
       if (env.media) {
-        const assets = await mediaAssetsRepository.findLiveManyOnSite(env.siteId, ids, env.executor);
+        const assets = await mediaAssetsRepository.findLiveManyOnSite(rowSite, ids, env.executor);
         visible.set(field.id, {
           ids: new Set(assets.map((asset) => asset.id)),
-          shown: { kind: 'media', siteId: env.siteId },
+          shown: { kind: 'media', siteId: rowSite },
         });
       }
       continue;
     }
-    if (env.audience === 'admin') {
+    if (env.audience === 'admin' && !readsElsewhere(env.homes, modelId)) {
       continue;
     }
     visible.set(field.id, await relationVisibility(env, field, ids));
@@ -203,9 +220,13 @@ const rewrite = (node: FilterNode, visible: ReadonlyMap<string, FieldVisibility>
   }
 };
 
-/** The query's filter with relation and media conditions limited to what this read shows. */
+/**
+ * The query's filter with relation and media conditions limited to what this read shows. `modelId`: the model
+ * whose rows it filters (a family's members share their root's home).
+ */
 export const visibleReferenceFilter = async (
   env: ReadEnvironment,
+  modelId: string,
   filter: FilterNode | null,
 ): Promise<FilterNode | null> => {
   if (!filter) {
@@ -215,5 +236,5 @@ export const visibleReferenceFilter = async (
   if (conditions.length === 0) {
     return filter;
   }
-  return rewrite(filter, await visibleIds(env, conditions));
+  return rewrite(filter, await visibleIds(env, modelId, conditions));
 };

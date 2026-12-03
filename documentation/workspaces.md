@@ -16,11 +16,12 @@ lives.
 |                                               | delivery tokens, webhooks, deployment connections, preview tokens |
 |                                               | field usage counters and content health findings                  |
 
-Content never crosses workspaces. A relation or a media field can only point at an entry or asset in the same
-workspace; pointing at another workspace's is refused as `RELATION_TARGET_MISSING` or `MEDIA_MISSING` ("does not
-exist in this workspace"), the same answer as for an ID that exists nowhere. To publish the same article in two
-workspaces, create it in both. A shared content type exists in every workspace, each with its own entries; a
-workspace that does not use it simply leaves it empty.
+Content never crosses workspaces, with one exception: [shared entries](#shared-entries). A relation or a media
+field can only point at an entry or asset in the same workspace, or at a shared entry in its home workspace;
+pointing at another workspace's is refused as `RELATION_TARGET_MISSING` or `MEDIA_MISSING` ("does not exist in
+this workspace"), the same answer as for an ID that exists nowhere. To publish the same article in two
+workspaces, create it in both. A shared content type exists in every workspace, each with its own entries,
+unless it has a home workspace; a workspace that does not use it simply leaves it empty.
 
 An instance with one workspace works exactly as before: requests that name no workspace go to the primary
 workspace, and nothing in this page needs doing.
@@ -155,6 +156,193 @@ The built-in SEO component is always shared with all workspaces; each workspace 
 on every workspace does, which is what creating shared types needs. From the command line,
 `shapio schema scope` does the same ([Schema sync](schema-sync.md#several-workspaces)).
 
+## Shared entries
+
+Sometimes every workspace needs the same entries, not just the same content type. Say the blog, the docs, and
+the shop workspaces all show articles by the same people. You want one set of authors, kept in one place, that
+posts in any workspace can point at.
+
+Give the `author` content type a **home workspace**, here a workspace called People. Its entries are then
+**shared entries**:
+
+- They live in the home, and only there. They are created, edited, published, scheduled, and deleted in People,
+  under People's roles, change sets, and approval.
+- Every other workspace reads the **published** ones through its own delivery API (REST and GraphQL) and can
+  link to them from its own entries.
+- Nothing is copied, and IDs are the same everywhere: the blog's post points at the author's real ID.
+
+This differs from a shared content type without a home. A shared content type alone means one definition with
+**entries per workspace**: the blog's authors and the docs' authors are separate entries. With a home, there is
+one set of entries, and it is the home's.
+
+A home can be set only on a content type shared with all workspaces, at the root of its family: types that
+[extend it](modeling.md) keep their entries where its entries live. Components and interfaces hold no entries,
+so they have no home. A workspace's own content type has no home either: share it with all workspaces first.
+
+### Setting, moving, and clearing a home
+
+In the content type builder, the **Shared entries** panel offers **Each workspace has its own** or **Shared
+from** a workspace. It shows for a shared collection or singleton when the instance has more than one
+workspace. **Network → Content types** lists each type's **Home workspace**.
+
+Or through the API:
+
+```sh
+curl -X PUT "$SHAPIO_URL/api/admin/models/<model id>/home" -H "Authorization: Bearer $SHAPIO_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"siteId":"<people workspace id>","version":3}'
+# {"status":"activated","definitionId":"…","home":{"siteId":"…","key":"people","name":"People"},"version":4,"schemaVersion":12}
+```
+
+`"siteId": null` clears the home. `version` is the content type's active version; a stale one is
+`409 SCHEMA_VERSION_CONFLICT`. The answer is `unchanged` when the home was already that.
+
+**Who may do it.** Changing a home changes what every workspace reads, so it needs what changing a type's scope
+needs (schema permission held on all workspaces, and manage on the content type), plus `read` and `publish` on
+the content type in every workspace the change concerns: the new home when setting or moving it, and the old
+home when moving or clearing it. Otherwise `403 HOME_FORBIDDEN`.
+
+**Refusals:**
+
+| Code                   | Why                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400 HOME_NOT_ALLOWED` | a component or interface; a type that extends another (set the home of the type it extends); a type that is not shared with all workspaces        |
+| `409 HOME_IN_USE`      | setting or moving: workspaces other than the new home still have entries of the type. Entries never move between workspaces, so delete them first |
+| `409 HOME_IN_USE`      | clearing: published entries in other workspaces still link to the home's entries. Remove those links, or unpublish those entries, first           |
+| `SCHEMA_INVALID`       | keeping the type in one workspace while it has a home (issue `HOME_REQUIRES_SHARED`): clear the home first                                        |
+
+`HOME_IN_USE` carries `details.reason` (`entriesElsewhere` or `linkedFromElsewhere`) and `details.entries`, a
+count. Admins who see every workspace also get the count per workspace (`details.sites`). Entries in the trash do
+not count.
+
+A home is metadata, like a scope: the definition does not change, but it gets a new version and the schema
+version moves. It is recorded in the audit log as `schema.home`. Setting, moving, or clearing a home gives every
+other workspace a new snapshot number (see [Snapshots](#snapshots-and-shared-entries)).
+
+Homes are set per instance. They never travel in schema files, change sets, pulls between instances, or
+export bundles ([Schema sync](schema-sync.md#several-workspaces)).
+
+### Reading them from another workspace
+
+A reader in the blog workspace reads the blog's own entries, plus the published entries of homed types from
+their homes, and nothing else of another workspace.
+
+```sh
+curl "$SHAPIO_URL/api/content/authors?workspace=blog" -H "Authorization: Bearer $BLOG_DELIVERY_TOKEN"
+curl "$SHAPIO_URL/api/content/posts?workspace=blog&populate=author" -H "Authorization: Bearer $BLOG_DELIVERY_TOKEN"
+```
+
+- **Published only.** Drafts of shared entries are seen only in the home. A blog token that reads drafts gets
+  the blog's drafts and the published authors. A blog preview shows the published authors.
+- **The reader's own rights decide.** The blog's roles, tokens, app users, and anonymous access decide what it
+  may read, with field visibility and row conditions as for any read. A role that may read `author` in the blog
+  reads it there; the home's roles never widen a read in another workspace. A row condition on ownership
+  matches nothing, because the blog's app users own nothing in People.
+- **Media** on a shared entry are the home's assets. A private file gets a signed URL when the reader may read
+  the field.
+- **Links from shared entries** to the home's own types (an author's `featuredPosts` pointing at People's
+  posts) read as hidden in the blog (`null` or `[]`), like any target the reader cannot read.
+- The admin of another workspace shows the type in its navigation marked **From People**, as a read-only list
+  of People's published entries: "These entries are edited in People…", with **Open in People** for admins who
+  work there. Opening an entry shows "This entry is edited in People". The admin API marks such entries
+  `readOnly: { reason: "sharedEntry", home }`, and a model's view carries its `home`.
+
+### Writing
+
+Other workspaces cannot write shared entries, whatever their roles say. Creating, updating, publishing,
+scheduling, deleting, or adding one to a change set from another workspace answers
+`403 SHARED_ENTRY_HOME_ONLY` ("Entries of this content type are edited in its home workspace"). There,
+`GET /api/admin/auth/me` lists only `read` for the type, the GraphQL schema has no mutations for it, and the
+workspace's OpenAPI document (`/api/docs`) lists only its read routes.
+
+Edits in the home never wait for saves in the workspaces that link to its entries. When two saves collide, one
+of them may be answered `409 LOCK_CONFLICT` ("Someone else was saving at the same time. Try again."): save
+again. The server retries a deadlock once by itself, unless an extension's `before*` hook already ran for that
+save.
+
+### Linking, unpublishing, and deleting
+
+A relation field in the blog can add a link to a shared entry only while that entry is published in its home,
+since the blog only sees published shared entries; the relation picker lists them. Any other ID reads as
+missing (`RELATION_TARGET_MISSING`), like an ID that exists nowhere.
+
+- **Unpublishing** a shared entry in the home is allowed. Links the blog already stored stay valid: the blog
+  can still save and publish those entries, restore an older revision, import them, or ship them in a pulled
+  change set. Delivery in the blog shows such a link as `null` until the home publishes the entry again, the
+  field shows "Not published in People", and content health reports it on the linking entry.
+- **Deleting** a shared entry in the home is refused while anything links to it (`409 ENTRY_REFERENCED`). Links
+  from the home itself count in every state and are listed. Links from other workspaces count only when
+  published, and only as a number: `details.otherWorkspaces.entries`, with the count per workspace
+  (`workspaces: [{ workspace: { key, name }, entries }]`) for admins who see every workspace. Never their IDs
+  or content types. The admin says "Also linked from N published entries in other workspaces". A draft link
+  in another workspace does not block the delete; that draft then fails its own publish
+  (`RELATION_TARGET_MISSING`).
+
+`GET /api/admin/content/:modelKey/:id/referrers` answers the same shape before you try: the home's own
+referrers you may read (up to 50) and the count from other workspaces.
+
+### Snapshots and shared entries
+
+Each workspace keeps its own snapshot numbers, and a pinned read stays exact:
+
+- When the home publishes, unpublishes, or deletes a shared entry, every other workspace takes a **new snapshot
+  number** that records which home snapshot it reads. The ledger shows it as **Shared entries from People
+  changed** (source `shared`, with the home's snapshot). It is taken by a background job a moment after the
+  home's change: live reads show the new author at once, and `GET /api/snapshots/current` moves when the job
+  has run, typically within a second.
+- `?snapshot=N` in the blog reads the home's entries as of the home snapshot that N recorded, forever. A home
+  set after N does not change what N serves, and neither does a later `extends` change: pinned reads and the
+  changes API use the type's family as it was at that number. Entries the home has since moved to the trash
+  are left out.
+- The [changes API](snapshots.md#what-changed-between-two-snapshots) in the blog lists the shared entries that
+  changed between two of its numbers, so incremental builds rebuild the pages that show an author. Those rows
+  have `revisionId: null`. A role whose read grant is limited to the reader's own entries owns nothing in the
+  home, so it sees none of them.
+- Snapshot 0 (a workspace that has published nothing) holds no shared entries. A workspace created while any
+  type has a home starts at snapshot 1, which reads every home.
+- Restoring a snapshot in the blog lists shared entries as not restorable there (reason `sharedEntry`): restore
+  them in the home.
+
+### Events and deploys
+
+Each new number fires `shared_entries.changed` to the reading workspace's webhooks:
+
+```json
+{
+  "home": { "id": "…", "key": "people" },
+  "homeSnapshot": 9,
+  "snapshot": 14,
+  "models": [{ "modelKey": "author", "routeKey": "authors" }]
+}
+```
+
+Deployment connections treat it like a publish: a connection that builds on publish builds, pinned to the new
+number ([Webhooks](publishing.md#webhooks)). The home's own events (`entry.published` and so on) go to the home's
+webhooks as before.
+
+### Moving content and shapes
+
+- **Export and import:** shared entries are in the home's export bundle. Restore or import the home first, set
+  the type's home on the target, then import the other workspaces ([Export and import](#export-and-import)).
+- **Pulls between instances:** each instance sets its own homes. Pull the home workspace's change sets into the
+  workspace that is the home on the receiving instance, and pull them first: a blog set whose posts link to
+  authors the receiving home lacks shows `missingTarget`, and an author pulled into a workspace that is not
+  the author type's home there shows `homeElsewhere` ([Environments](environments.md)).
+- **Schema changes:** moving a content type into or out of a family that has a home (an `extends` change)
+  depends on its entries. A type with no entries can move on any path: the content type editor, a change set,
+  or schema apply. A type with entries only in the home moves only from the content type editor, when the
+  change applies at once; a change set, a schema apply, or a change that would convert its entries in the
+  background is refused (`403 HOME_FORBIDDEN`): clear the home, make the change, and set the home again. A
+  type with entries in other workspaces cannot move into a homed family at all (`409 HOME_IN_USE`).
+- **Deleting the home workspace** is refused while it is the home of any content type (`409 SITE_NOT_EMPTY`
+  with `homes`). Move or clear those homes first.
+
+### Limits
+
+- Assets stay per workspace: there is no shared media library. A blog entry can only use the blog's media.
+- Entries never move between workspaces. To give an existing shared content type a home, the other workspaces
+  must have no entries of it.
+- An instance's homes and pins are its own: a `?snapshot=N` of another instance means nothing here.
+
 ## Creating a workspace
 
 From the server host (direct database access, like `shapio admin create`):
@@ -182,11 +370,14 @@ config name the workspace, and it cannot change. The name can (`PATCH /api/admin
 `expectedVersion`).
 
 A new workspace starts empty: snapshot 0, no tokens, no webhooks, and **no anonymous access** (see
-[App users](#app-users-and-anonymous-access)).
+[App users](#app-users-and-anonymous-access)). When a content type has a [home workspace](#shared-entries), a new
+workspace starts at snapshot 1 instead, which reads the shared entries.
 
 A workspace can be deleted only when it is empty: no entries, media, folders, change sets, app users, or content
-types and components of its own (`409 SITE_NOT_EMPTY` lists what is left, with `definitions` counting its own
-content types and components). Delete them, or share them with all workspaces, first; definitions the workspace
+types and components of its own, and it may not be the [home](#shared-entries) of a content type
+(`409 SITE_NOT_EMPTY` lists what is left, with `definitions` counting its own content types and components and
+`homes` the content types whose shared entries live there). Delete them, share them with all workspaces, or
+move or clear those homes, first; definitions the workspace
 had already deleted go with it. Its tokens, webhooks, deployment connections, role assignments, and snapshot
 history are deleted with it. The primary workspace cannot be deleted (`409 SITE_IS_PRIMARY`): make another
 workspace primary first. Workspaces cannot be merged or split later.
@@ -281,7 +472,9 @@ each URL is cached once.
 Each workspace numbers its own snapshots: snapshot 12 of one workspace says nothing about another.
 `?snapshot=N`, `/api/snapshots/*`, and GraphQL's `_snapshot` and `_changes` answer for the request's workspace
 ([Snapshots and the changes API](snapshots.md)). Publishing in one workspace never moves another workspace's
-number, so builds pinned on other workspaces are unaffected.
+number, so builds pinned on other workspaces are unaffected. The exception is a home workspace's
+[shared entries](#snapshots-and-shared-entries): when they change, every other workspace takes a new number
+that reads them, and pins stay exact.
 
 A schema change that converts stored values takes one snapshot in every workspace whose published content it
 changes, and none in the others. A change to a workspace's own content type can only change that workspace's
@@ -383,7 +576,9 @@ only to admins with `users.manage`.
   [Webhooks](publishing.md#webhooks).
 - **Deployment connections** belong to a workspace. A workspace's publishes and change sets build its own
   connections; a change to a shared content type builds every workspace's connections that build on schema
-  changes, a change to a workspace's own content type only that workspace's.
+  changes, a change to a workspace's own content type only that workspace's. When a home workspace's
+  [shared entries](#events-and-deploys) change, each other workspace gets `shared_entries.changed`, and its
+  connections that build on publish build.
 
 ## Preview
 
@@ -396,7 +591,10 @@ A preview token previews one entry of one workspace, and the preview API answers
   entries and schema drafts of definitions in that workspace's view. A draft of the workspace's own content type
   needs schema permission in the workspace; a draft of a shared one (or a new definition created shared) needs
   it on all workspaces, and the review marks it "Shared, affects every workspace" and lists the affected entries
-  per workspace ([Change sets](change-sets.md)).
+  per workspace ([Change sets](change-sets.md)). Shared entries are shipped in their home workspace's change
+  sets only.
+- A change set can be pulled from a workspace of another instance ([Environments](environments.md)); it
+  arrives as an open set of this workspace.
 - Field usage is counted per workspace. Before a breaking change, the review shows the readers of the affected
   fields. A workspace's own content type is only read in that workspace, so its readers are that workspace's. A
   shared one is read in every workspace: with permissions on all workspaces you see each reader and its
@@ -411,14 +609,24 @@ roles:
 
 ```sh
 npx @shapio/cms export --url https://cms.example.com --token shp_… --workspace marketing marketing.ndjson
-npx @shapio/cms import --url https://cms.example.com --token shp_… --workspace docs marketing.ndjson
+npx @shapio/cms import --url https://staging.example.com --token shp_… --workspace marketing marketing.ndjson
 ```
+
+Copying a workspace within the same instance is not supported, because entry IDs are unique per instance.
 
 Without `--workspace` (or `SHAPIO_WORKSPACE`) the token's workspace is used, else the primary workspace. On
 import, the exported workspace's own content types are created in the target workspace and shared ones are
 shared on the target instance, which needs schema permission on every workspace (refused definitions are listed
 before anything is written). Bundles from before per-workspace schemas mark nothing, and their content types
-import as shared. See [Backup and restore](backup-restore.md#content-export-and-import).
+import as shared. Imports keep IDs, so an ID that another workspace of the target instance already uses (an
+entry, revision, media asset, folder, app user, webhook, or deployment connection) is an `otherWorkspace` conflict
+and nothing is imported; the plan says only that the ID is in use. Shared entries go with their home
+workspace's bundle: an export of a reading workspace holds its links to them by ID, not the entries, and an
+import into any workspace other than the type's home on the target refuses them (`sharedEntryHome`), even when
+the type gets its home while the import runs. Homes are
+per instance and an import never sets one, so restore the home first, set the type's home, then import the
+reading workspaces; a link to a shared entry the target's home lacks is reported as a missing link target. See
+[Backup and restore](backup-restore.md#content-export-and-import).
 
 ## Agents (MCP)
 

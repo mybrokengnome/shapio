@@ -11,6 +11,7 @@ import * as relationEdgeCountsRepository from '../repositories/relationEdgeCount
 import * as schemaChangeJobsRepository from '../repositories/schemaChangeJobs.js';
 import * as schemaModelsRepository from '../repositories/schemaModels.js';
 import * as schemaSettingsRepository from '../repositories/schemaSettings.js';
+import * as sitesRepository from '../repositories/sites.js';
 import {
   acknowledgementRequired,
   definitionHasChildren,
@@ -357,7 +358,12 @@ export const executePreparedChange = async (
       toVersion: revision?.version ?? null,
     };
   }
-  const result = await activateDefinition(context.db, { plan, after, expectedVersion }, request);
+  // The evaluator decides a change that moves entries between home workspaces (plan shared-content, D1).
+  const result = await activateDefinition(
+    context.db,
+    { plan, after, expectedVersion },
+    { ...request, permissions: context.permissions },
+  );
   return {
     status: 'activated',
     definitionId: plan.definitionId,
@@ -423,9 +429,40 @@ export const deleteDefinition = async (
   });
 };
 
+/** The home workspace of a type's entries, as definition views show it (plan shared-content, D1). */
+export type HomeView = { siteId: string; key: string; name: string };
+
+/**
+ * The home of each of these definitions that has one (a kind's is its root's), by definition ID: one query,
+ * none when no definition has a home. The home's key and name are what every workspace's admins see.
+ */
+export const homeViewsOf = async (
+  context: SchemaServiceContext,
+  ids: readonly string[],
+): Promise<Map<string, HomeView>> => {
+  const homes = new Map(
+    ids.flatMap((id) => {
+      const homeSiteId = context.snapshot.homeOf(id);
+      return homeSiteId === null ? [] : [[id, homeSiteId] as const];
+    }),
+  );
+  if (homes.size === 0) {
+    return new Map();
+  }
+  const sites = await sitesRepository.findByIds([...new Set(homes.values())], context.db);
+  const views = new Map(sites.map((site) => [site.id, { siteId: site.id, key: site.key, name: site.name }]));
+  return new Map(
+    [...homes].flatMap(([id, siteId]) => {
+      const view = views.get(siteId);
+      return view ? [[id, view] as const] : [];
+    }),
+  );
+};
+
 /**
  * The readable definitions of a category in the request's view (shared and the site's own), each with the
- * change still running for it (one query). `scope: 'network'` lists the shared definitions only.
+ * change still running for it (one query) and its home workspace. `scope: 'network'` lists the shared
+ * definitions only.
  */
 export const listDefinitions = async (
   context: SchemaServiceContext,
@@ -443,9 +480,14 @@ export const listDefinitions = async (
     context.db,
   );
   const pendingByModel = new Map(inFlight.map((change) => [change.model_id, change]));
+  const homes = await homeViewsOf(
+    context,
+    readable.map((entry) => entry.definition.id),
+  );
   return readable.map((active) => ({
     active,
     pendingChange: pendingByModel.get(active.definition.id) ?? null,
+    home: homes.get(active.definition.id) ?? null,
   }));
 };
 
@@ -459,7 +501,8 @@ export const getDefinition = async (
     throw new AppError(403, 'FORBIDDEN', 'You do not have access to this definition.');
   }
   const pendingChange = await schemaChangeJobsRepository.findInFlight({ type: 'model', id }, context.db);
-  return { active, pendingChange: pendingChange ?? null };
+  const homes = await homeViewsOf(context, [id]);
+  return { active, pendingChange: pendingChange ?? null, home: homes.get(id) ?? null };
 };
 
 export const listRevisions = async (

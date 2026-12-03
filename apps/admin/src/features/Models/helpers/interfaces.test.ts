@@ -29,6 +29,7 @@ const item = (definition: InterfaceDefinition, siteId: string | null): Definitio
   revisionId: '',
   activatedAt: '',
   pendingChange: null,
+  home: null,
 });
 
 describe('interfacesInScope', () => {

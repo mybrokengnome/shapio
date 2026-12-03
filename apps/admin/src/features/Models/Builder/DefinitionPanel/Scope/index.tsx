@@ -28,6 +28,11 @@ type ScopeProps = {
   parentLabel?: string;
   /** Kinds below this type (all levels): they move with it. */
   kindCount: number;
+  /**
+   * The workspace its shared entries live in, if any: it can't be kept on one workspace until the home is
+   * cleared (the server refuses with `HOME_REQUIRES_SHARED`).
+   */
+  homeName?: string;
 };
 
 /**
@@ -44,6 +49,7 @@ export const Scope = ({
   onConflict,
   parentLabel,
   kindCount,
+  homeName,
 }: ScopeProps) => {
   const { t } = useTranslation();
   const site = useMe().data?.site;
@@ -55,6 +61,8 @@ export const Scope = ({
   const target: DefinitionScope = shared ? 'site' : 'network';
   const siteName = site?.name ?? '';
   const isKind = parentLabel !== undefined;
+  const homed = shared && homeName !== undefined;
+  const homeNoteId = useId();
   const description = shared ? t('models.scope.keepDescription') : t('models.scope.shareDescription');
   // A root moves with its whole family (one change); say so when it has kinds.
   const familyNote = kindCount > 0 ? ` ${t('models.inheritance.scopeCascades', { count: kindCount })}` : '';
@@ -74,7 +82,17 @@ export const Scope = ({
           </p>
         </div>
       ) : null}
-      {canShare && !isKind ? (
+      {canShare && !isKind && homed ? (
+        <div className="space-y-1.5">
+          <Button type="button" variant="outline" size="sm" disabled aria-describedby={homeNoteId}>
+            {t('models.scope.keep')}
+          </Button>
+          <p id={homeNoteId} className="text-meta text-muted-foreground">
+            {t('sharedEntries.home.scopeBlocked', { workspace: homeName })}
+          </p>
+        </div>
+      ) : null}
+      {canShare && !isKind && !homed ? (
         <div className="flex items-center gap-1">
           <InlineConfirm
             tone="default"

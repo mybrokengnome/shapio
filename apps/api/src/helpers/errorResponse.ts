@@ -1,3 +1,4 @@
+import { isLockConflict } from '../db/sql/errors.js';
 import type { ErrorResponse } from '../routes/schemas/error.js';
 import { AppError } from './appError.js';
 
@@ -32,6 +33,9 @@ const CSRF_ERROR_CODES: ReadonlySet<string> = new Set(['FST_CSRF_INVALID_TOKEN',
 
 export type ErrorResult = { statusCode: number; body: ErrorResponse };
 
+/** A write that lost a deadlock or lock wait to another one (`isLockConflict`): nothing was saved, retry. */
+export const LOCK_CONFLICT_CODE = 'LOCK_CONFLICT';
+
 /**
  * The one error shape every endpoint returns, `{ error: { code, message, details? } }`, and its status.
  * Server errors (5xx) never carry their internal text; the caller logs the original error.
@@ -43,6 +47,14 @@ export const toErrorResponse = (error: ErrorLike | AppError): ErrorResult => {
       body.error.details = error.details;
     }
     return { statusCode: error.statusCode, body };
+  }
+  if (isLockConflict(error)) {
+    return {
+      statusCode: 409,
+      body: {
+        error: { code: LOCK_CONFLICT_CODE, message: 'Someone else was saving at the same time. Try again.' },
+      },
+    };
   }
   if (error.code !== undefined && CSRF_ERROR_CODES.has(error.code)) {
     // Its own code, so clients know to fetch a fresh token (GET /api/admin/auth/csrf) and retry.

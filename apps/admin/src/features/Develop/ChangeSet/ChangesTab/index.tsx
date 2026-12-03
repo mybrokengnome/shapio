@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useRemoveChangeSetItem } from '@/api/changeSets';
 import { EmptyState } from '@/components/EmptyState';
+import { hasEntryPage } from '../../Incoming/helpers/provenance';
 import { EntryDiffCard } from '../EntryDiffCard';
 import { SchemaDiffCard } from '../SchemaDiffCard';
+import { PulledBadges } from './PulledBadges';
 
 type ChangesTabProps = { review: ChangeSetReview; editable: boolean };
 
@@ -51,8 +53,11 @@ export const ChangesTab = ({ review, editable }: ChangesTabProps) => {
       {review.entries.map((item) => (
         <EntryDiffCard
           key={item.itemId}
-          item={item}
+          // An entry the ship creates isn't missing here: it isn't live yet.
+          item={hasEntryPage(item) ? item : { ...item, liveState: 'unpublished' }}
           diff={diff}
+          badges={<PulledBadges item={item} />}
+          openable={hasEntryPage(item)}
           onRemove={
             editable
               ? () =>

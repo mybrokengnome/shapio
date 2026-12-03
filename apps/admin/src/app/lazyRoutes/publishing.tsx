@@ -3,6 +3,7 @@ import { Publishing } from '@/features/Publishing';
 import { Deployments } from '@/features/Publishing/Deployments';
 import { Connection } from '@/features/Publishing/Deployments/Connection';
 import { Run } from '@/features/Publishing/Deployments/Run';
+import { Environments } from '@/features/Publishing/Environments';
 import { Scheduled } from '@/features/Publishing/Scheduled';
 import { Webhooks } from '@/features/Publishing/Webhooks';
 import { Detail as WebhookDetail } from '@/features/Publishing/Webhooks/Detail';
@@ -16,4 +17,5 @@ export const publishingLazyRoutes = {
   run: createLazyRoute('/app/publishing/deployments/runs/$runId')({ component: Run }),
   webhooks: createLazyRoute('/app/publishing/webhooks')({ component: Webhooks }),
   webhook: createLazyRoute('/app/publishing/webhooks/$webhookId')({ component: WebhookDetail }),
+  environments: createLazyRoute('/app/publishing/environments')({ component: Environments }),
 };

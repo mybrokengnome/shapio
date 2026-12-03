@@ -17,6 +17,11 @@ export type ActiveDefinition = {
   definition: SchemaDefinition;
   /** The site the definition belongs to; null when it is shared by every site (plan site-schema). */
   siteId: string | null;
+  /**
+   * The home workspace of a shared content type's entries (plan shared-content, D1), set on the family root
+   * only: every workspace reads them from there. Null or absent: each workspace has its own entries.
+   */
+  homeSiteId?: string | null;
   /** Per-model version: the optimistic-concurrency token for edits. */
   version: number;
   revisionId: string;
@@ -67,6 +72,13 @@ export type SchemaById = SchemaInheritance & {
   defaultLocale: string;
   /** Models whose entries embed this component: directly, through other components or by inheritance. */
   dependentModelIds: (componentId: string) => string[];
+  /**
+   * The home workspace of a model's entries (plan shared-content): its family root's. Null for a model
+   * without one, a component, an interface, or an ID not in this set.
+   */
+  homeOf: (modelId: string) => string | null;
+  /** Every model (child kinds included) whose entries live in a home workspace; empty when none. */
+  homedModelIds: ReadonlySet<string>;
 };
 
 /**
@@ -171,6 +183,16 @@ const byIdPart = (
   const all = definitions.map((active) => active.definition);
   const dependents = new Map<string, string[]>();
   const index = createDefinitionIndex(all);
+  const homeOf = (modelId: string): string | null => {
+    if (!byId.has(modelId)) {
+      return null;
+    }
+    const root = byId.get(index.rootOf(modelId));
+    return root && isModelDefinition(root.definition) ? (root.homeSiteId ?? null) : null;
+  };
+  const homedModelIds = new Set(
+    definitions.flatMap((active) => (homeOf(active.definition.id) === null ? [] : [active.definition.id])),
+  );
   return {
     resolve: index.resolve,
     ancestors: index.ancestors,
@@ -188,6 +210,8 @@ const byIdPart = (
     scopeOf: (id) => byId.get(id)?.siteId,
     locales,
     defaultLocale: locales.find((locale) => locale.isDefault)?.code ?? 'en',
+    homeOf,
+    homedModelIds,
     dependentModelIds: (componentId: string) => {
       let ids = dependents.get(componentId);
       if (!ids) {

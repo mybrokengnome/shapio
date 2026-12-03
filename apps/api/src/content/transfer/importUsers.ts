@@ -3,12 +3,14 @@ import * as appRolesRepository from '../../repositories/appRoles.js';
 import * as appUsersRepository from '../../repositories/appUsers.js';
 import * as permissionsVersionRepository from '../../repositories/permissionsVersion.js';
 import * as transferImportRepository from '../../repositories/transferImport.js';
+import { OTHER_WORKSPACE_DETAIL } from './classify.js';
 import type { AppUserRecord } from './format.js';
 
 /**
  * App users of an `--include-users` bundle: accounts keep their IDs (entries' owners point at them), their
  * argon2 password hashes (never a plain password) and OAuth links; custom roles are matched by key. An
- * account whose email another account on the target already uses is reported and skipped.
+ * account whose email another account of the workspace already uses, or whose ID another workspace's
+ * account holds, is reported and skipped.
  */
 export type UserImportError = { id: string; code: string; message: string };
 
@@ -20,6 +22,7 @@ export const importUserBatch = async (
   users: readonly AppUserRecord[],
 ): Promise<UserBatchResult> => {
   const existing = await transferImportRepository.findAppUsers(
+    siteId,
     users.map((user) => user.id),
     users.map((user) => user.email),
   );
@@ -30,6 +33,11 @@ export const importUserBatch = async (
   );
   const result: UserBatchResult = { added: 0, unchanged: 0, errors: [] };
   const added = users.filter((user) => {
+    if (existing.otherSiteIds.has(user.id)) {
+      // Another workspace's account: its roles and OAuth links are never this import's to change.
+      result.errors.push({ id: user.id, code: 'OTHER_WORKSPACE', message: OTHER_WORKSPACE_DETAIL });
+      return false;
+    }
     if (existing.ids.has(user.id)) {
       result.unchanged += 1;
       return false;

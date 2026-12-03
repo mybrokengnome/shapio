@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { openFingerprint, shippedFingerprint, type FingerprintItem } from './changeSetFingerprint.js';
 
@@ -66,6 +67,58 @@ describe('openFingerprint (plan approval)', () => {
       draftVersions: [{ entry_id: 'entry-a', locale: 'en', version: 40 }],
     };
     expect(openFingerprint(moved)).toBe(openFingerprint(restore));
+  });
+});
+
+describe('openFingerprint of pulled items (plan promotion)', () => {
+  const promotion = (title: string) => ({
+    data: { title },
+    expectedHash: null,
+    source: { revisionId: null, createdAt: null },
+    pulledBy: { type: 'admin', id: '00000000-0000-4000-8000-000000000001' },
+  });
+  const pulled = { ...base, items: [entryItem('a', { promotion: promotion('One') })] };
+
+  it('counts a pulled item by its data, never by the entry draft', () => {
+    const fingerprint = openFingerprint(pulled);
+    const draftMoved = {
+      ...pulled,
+      draftVersions: [{ entry_id: 'entry-a', locale: 'en', version: 41 }],
+    };
+    expect(openFingerprint(draftMoved)).toBe(fingerprint);
+    expect(openFingerprint({ ...pulled, items: [entryItem('a', { promotion: promotion('Two') })] })).not.toBe(
+      fingerprint,
+    );
+    expect(openFingerprint({ ...pulled, items: [entryItem('a')] })).not.toBe(fingerprint);
+  });
+
+  it('ignores the key order the database returns the data in', () => {
+    const { data, expectedHash, source, pulledBy } = promotion('One');
+    const reordered = { pulledBy, source, expectedHash, data };
+    expect(openFingerprint({ ...pulled, items: [entryItem('a', { promotion: reordered })] })).toBe(
+      openFingerprint(pulled),
+    );
+  });
+
+  it('leaves the fingerprint of ordinary items as it was (stored approvals stay current)', () => {
+    // The open form as it was before pulled items existed.
+    const before = `sha256:${createHash('sha256')
+      .update(
+        JSON.stringify({
+          form: 'open',
+          items: [
+            ['a', 'publish', null, 3],
+            ['b', 'unpublish', null, null],
+            ['s', null, null, null],
+          ],
+          drafts: [['draft-1', 2]],
+        }),
+      )
+      .digest('hex')}`;
+    expect(openFingerprint(base)).toBe(before);
+    expect(
+      openFingerprint({ ...base, items: base.items.map((item) => ({ ...item, promotion: null })) }),
+    ).toBe(before);
   });
 });
 

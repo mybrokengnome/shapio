@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { CreateSheet } from './CreateSheet';
 import { useDevelopPermissions } from './hooks/useDevelopPermissions';
+import { IncomingMenu } from './IncomingMenu';
 import { OpenSets } from './OpenSets';
 import { Scheduled } from './Scheduled';
 import { Unassigned } from './Unassigned';
@@ -24,10 +25,13 @@ export const Changes = () => {
         title={t('changes.title')}
         actions={
           canManageChanges ? (
-            <Button onClick={() => setCreating(true)}>
-              <Plus aria-hidden="true" />
-              {t('changes.create')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <IncomingMenu />
+              <Button onClick={() => setCreating(true)}>
+                <Plus aria-hidden="true" />
+                {t('changes.create')}
+              </Button>
+            </div>
           ) : undefined
         }
       />

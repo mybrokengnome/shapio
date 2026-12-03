@@ -14,6 +14,7 @@ import {
   type HeadRow,
   type HeadSource,
   type LocaleScope,
+  type MemberReads,
 } from './compiler/compile.js';
 import { entryIdIn } from './compiler/conditions.js';
 import {
@@ -27,6 +28,7 @@ import { populateRelations, type PopulateEnvironment } from './compiler/populate
 import { projectData, selectFields } from './compiler/select.js';
 import { DEFAULT_RICH_TEXT_MODE, type PopulateTree, type RichTextMode } from './compiler/types.js';
 import { familyIdsOf, groupByMember, readableMembers, type ReadMember } from './family.js';
+import { readSiteOf, readsElsewhere, rowPrincipalOf } from './homes.js';
 import { withItemIdsCached } from './itemIdCache.js';
 import { itemIdKeyOf, itemIdScopeOf } from './itemIds.js';
 import { readThroughLens } from './lens/read.js';
@@ -50,8 +52,17 @@ export type ReadEnvironment = {
   snapshot: SchemaSnapshot;
   permissions: PermissionEvaluator;
   actor: Principal;
-  /** The site read from (sites plan §H): heads, relation targets and media never cross it. */
+  /**
+   * The site read from (sites plan §H): heads, relation targets and media never cross it, except the published
+   * entries of homed types, read from their homes (`homes`).
+   */
   siteId: string;
+  /**
+   * Homed types read from another workspace, and from where (plan shared-content, D2: `homesFor` in
+   * `services/sharedEntryHomes.ts`, live plans in `content/homes.ts`). Absent: every model is read from `siteId`, so shared entries read as
+   * missing (closed, never a leak).
+   */
+  homes?: MemberReads;
   /** Admin reads see draft heads and every relation ID; delivery reads see published content only. */
   audience: 'admin' | 'delivery';
   source: HeadSource;
@@ -88,6 +99,27 @@ export type ReadLens = {
   selection: ReadonlySet<string> | null;
 };
 
+/** The plan's `homes` for a read in this environment (absent when nothing is read from elsewhere). */
+export const homesOf = (env: Pick<ReadEnvironment, 'homes'>): { homes?: MemberReads } =>
+  env.homes && env.homes.size > 0 ? { homes: env.homes } : {};
+
+/**
+ * Whether rows of this model show only the relation targets a delivery read would (null: every stored ID).
+ * Admin reads see every ID of their own workspace's entries; a shared entry read from another workspace gets
+ * delivery visibility there too, so the home's other IDs (its own posts, its drafts) never reach it (plan
+ * shared-content, D2).
+ */
+const seesEveryTarget = (env: ReadEnvironment, model: ContentModel): boolean => !deliveryShaped(env, model);
+
+/**
+ * Whether rows of this model are shown in delivery's shape: on delivery reads, and on a shared entry an admin
+ * reads from another workspace (plan shared-content, D2 and D7). Its relation IDs are those delivery shows,
+ * and its media (fields and rich-text images) carry delivery's asset fields only, never the home's
+ * attribution, folders, storage, or processing details.
+ */
+const deliveryShaped = (env: ReadEnvironment, model: ContentModel): boolean =>
+  env.audience === 'delivery' || readsElsewhere(env.homes, model.definition.id);
+
 /** Evaluated through the read's executor: a read inside a transaction never asks the pool for a second connection. */
 export const readPolicy = (env: ReadEnvironment, modelId: string): Promise<Policy> =>
   env.permissions.evaluate(env.actor, { action: 'read', modelId }, env.executor);
@@ -100,10 +132,14 @@ export const readPolicy = (env: ReadEnvironment, modelId: string): Promise<Polic
 export const planMembers = (
   members: readonly ReadMember[],
   actor: Principal,
+  homes?: MemberReads,
 ): { members: HeadQueryMember[]; conditions: RawBuilder<unknown>[] } => {
   const compiled = members.map((member) => ({
     modelId: member.model.definition.id,
-    rowFilter: compileRowFilter(member.policy.rowFilter, actor),
+    rowFilter: compileRowFilter(
+      member.policy.rowFilter,
+      rowPrincipalOf(actor, homes, member.model.definition.id),
+    ),
   }));
   const [single] = compiled;
   if (compiled.length === 1 && single) {
@@ -132,9 +168,13 @@ export const fetchHeadsByIds = async (
   if (ids.length === 0 || !policy.allowed) {
     return [];
   }
-  const rowFilter = compileRowFilter(policy.rowFilter, env.actor);
+  const rowFilter = compileRowFilter(
+    policy.rowFilter,
+    rowPrincipalOf(env.actor, env.homes, model.definition.id),
+  );
   const { rows } = compileHeadQuery({
     siteId: env.siteId,
+    ...homesOf(env),
     members: [{ modelId: model.definition.id }],
     source: env.source,
     locales: locales ?? readScopeFor(env.snapshot, model.definition, env.locale, { fallback: true }),
@@ -167,9 +207,10 @@ export const fetchFamilyHeadsByIds = async (
   if (ids.length === 0 || members.length === 0) {
     return { members, rows: [] };
   }
-  const plan = planMembers(members, env.actor);
+  const plan = planMembers(members, env.actor, env.homes);
   const { rows } = compileHeadQuery({
     siteId: env.siteId,
+    ...homesOf(env),
     members: plan.members,
     source: env.source,
     // Every member shares the root's localization (plan polymorphic-types, D3).
@@ -196,7 +237,11 @@ const modelsHolding = async (
   const entries = await entriesRepository.findByIds(ids, env.executor);
   const present = new Set(
     entries
-      .filter((entry) => entry.deleted_at === null && entry.site_id === env.siteId)
+      // Each model's entries live in its read's workspace: the request's, or a homed type's home.
+      .filter(
+        (entry) =>
+          entry.deleted_at === null && entry.site_id === readSiteOf(env.homes, env.siteId, entry.model_id),
+      )
       .map((entry) => entry.model_id),
   );
   const ordered = target.kind === 'interface' ? target.modelIds : [...present];
@@ -241,8 +286,12 @@ export const fetchTargetHeadsByIds = async (
   }
   const { rows } = compileHeadQuery({
     siteId: env.siteId,
+    ...homesOf(env),
     members: members.map(({ model, policy }) => {
-      const rowFilter = compileRowFilter(policy.rowFilter, env.actor);
+      const rowFilter = compileRowFilter(
+        policy.rowFilter,
+        rowPrincipalOf(env.actor, env.homes, model.definition.id),
+      );
       return {
         modelId: model.definition.id,
         conditions: rowFilter ? [rowFilter] : [],
@@ -275,7 +324,7 @@ const relationTargets = async (
   fields: readonly FieldDefinition[],
 ): Promise<{ visible: Set<string> | null; fetched: FetchedTargets }> => {
   const fetched: FetchedTargets = new Map();
-  if (env.audience === 'admin') {
+  if (seesEveryTarget(env, model)) {
     return { visible: null, fetched };
   }
   const visible = new Set<string>();
@@ -303,7 +352,7 @@ export const visibleRelationTargetIds = async (
   model: ContentModel,
   documents: ReadonlyArray<Readonly<Record<string, unknown>>>,
 ): Promise<Set<string> | null> => {
-  if (env.audience === 'admin') {
+  if (seesEveryTarget(env, model)) {
     return null;
   }
   const visible = new Set<string>();
@@ -350,7 +399,7 @@ export const needsFollowUpReads = (
   const fields = selectFields(model, policy.readMask, query.fields);
   const documents = rows.map((row) => row.data);
   return (
-    (env.audience === 'delivery' && targetsByModel(model, documents, fields).size > 0) ||
+    (!seesEveryTarget(env, model) && targetsByModel(model, documents, fields).size > 0) ||
     needsMediaReads(env, model, rows, fields)
   );
 };
@@ -405,15 +454,12 @@ const loadMediaViews = async (
     fields,
   );
   const seoImageId = seoImageIdOf(env, fields);
-  if (seoImageId !== undefined) {
-    ids.add(seoImageId);
-  }
-  if (ids.size === 0) {
+  if (ids.size === 0 && seoImageId === undefined) {
     return { byId: new Map(), seoImage: null };
   }
-  const assets = await mediaAssetsRepository.findLiveManyOnSite(env.siteId, [...ids], env.executor);
+  const assets = await liveAssetsByWorkspace(env, model, ids, seoImageId);
   const views = await toAssetViews(env.media, assets, env.executor);
-  const shaped = (view: MediaAssetView) => (env.audience === 'delivery' ? toDeliveryAsset(view) : view);
+  const shaped = (view: MediaAssetView) => (deliveryShaped(env, model) ? toDeliveryAsset(view) : view);
   // Re-checked on every read: an image made private (or replaced by a non-image) after it was chosen never
   // appears, signed or not (rule 7).
   const seoImage = views.find((view) => view.id === seoImageId && isPublicImage(view));
@@ -421,6 +467,31 @@ const loadMediaViews = async (
     byId: new Map(views.map((view) => [view.id, shaped(view)])),
     seoImage: seoImage ? shaped(seoImage) : null,
   };
+};
+
+/**
+ * The live assets among the rows' media and the default SEO image, each resolved on its own workspace (plan
+ * shared-content, D7): the rows' assets on the workspace the rows are read from (a shared entry's home), the
+ * SEO image on the reader's (its defaults are the reader's). One query per workspace present, at most two.
+ */
+const liveAssetsByWorkspace = async (
+  env: ReadEnvironment,
+  model: ContentModel,
+  rowIds: ReadonlySet<string>,
+  seoImageId: string | undefined,
+) => {
+  const bySite = new Map<string, Set<string>>();
+  const add = (siteId: string, id: string) => bySite.set(siteId, (bySite.get(siteId) ?? new Set()).add(id));
+  const rowSite = readSiteOf(env.homes, env.siteId, model.definition.id);
+  rowIds.forEach((id) => add(rowSite, id));
+  if (seoImageId !== undefined) {
+    add(env.siteId, seoImageId);
+  }
+  const found = [];
+  for (const [siteId, ids] of bySite) {
+    found.push(...(await mediaAssetsRepository.findLiveManyOnSite(siteId, [...ids], env.executor)));
+  }
+  return found;
 };
 
 /** An asset as delivery shows it: what a site needs, never storage keys or internal attribution. */
@@ -487,7 +558,7 @@ const fieldsOnRow = (
   if (!policy.rowReadMasks) {
     return fields;
   }
-  const mask = rowReadMask(policy, env.actor, row);
+  const mask = rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row);
   return fields.filter((field) => maskAllows(mask, field));
 };
 
@@ -576,7 +647,7 @@ const projectStoredRows = async (
       populated,
       ...(env.audience === 'delivery'
         ? { richText: env.richText ?? DEFAULT_RICH_TEXT_MODE }
-        : { keepUnresolvedMedia: true }),
+        : { keepUnresolvedMedia: !deliveryShaped(env, model) }),
       mediaAssets: media.byId,
       publicComponentFieldsOnly: hidesPrivateComponentFields(policy.readMask),
     });
@@ -725,7 +796,9 @@ const projectRowsThroughLens = async (
     return current !== undefined && !current.deprecated && (current.public || !publicOnly);
   };
   return rows.map((row) => {
-    const mask = policy.rowReadMasks ? rowReadMask(policy, env.actor, row) : policy.readMask;
+    const mask = policy.rowReadMasks
+      ? rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row)
+      : policy.readMask;
     const unrestricted = hasUnrestrictedGrant(policy, 'read');
     const readable = (fieldId: string) => {
       const current = today.get(fieldId);
@@ -750,7 +823,7 @@ const projectRowsThroughLens = async (
       populated,
       ...(env.audience === 'delivery'
         ? { richText: env.richText ?? DEFAULT_RICH_TEXT_MODE }
-        : { keepUnresolvedMedia: true }),
+        : { keepUnresolvedMedia: !deliveryShaped(env, model) }),
       mediaAssets: media.byId,
       publicComponentFieldsOnly: publicOnly,
       // Readable today, or (unrestricted) public in the client's version: then it holds no value, reads null.

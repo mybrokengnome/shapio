@@ -167,9 +167,31 @@ export const configSchema = Type.Object({
   /**
    * Environment variables a deployment secret may reference as `${ENV:NAME}`, beyond those starting with
    * SHAPIO_SECRET_ (always allowed): comma-separated names or prefixes ending in `*`, e.g. `CF_PAGES_*`.
+   * Variables starting with SHAPIO_UPSTREAM_TOKEN_ are never allowed here: they hold environment read tokens,
+   * which only an environment may reference.
    */
   SECRET_ENV_ALLOWLIST: Type.String(),
   OUTBOUND_TIMEOUT_MS: Type.Integer({ minimum: 1000, maximum: 120_000 }),
+  /**
+   * The largest change set bundle this instance pulls, in bytes (1 MiB to 256 MiB). The plan holds the parsed
+   * bundle in memory, about five times this size at its peak.
+   */
+  PROMOTION_MAX_BUNDLE_BYTES: Type.Integer({ minimum: 1024 * 1024, maximum: 256 * 1024 * 1024 }),
+  /**
+   * How long one dry run may take, in milliseconds, from the first request to the upstream to the plan (5 seconds
+   * to 10 minutes). Past it the dry run stops with PROMOTION_DRY_RUN_TIMEOUT.
+   */
+  PROMOTION_DRY_RUN_TIMEOUT_MS: Type.Integer({ minimum: 5000, maximum: 600_000 }),
+  /**
+   * The most bytes of pulled media files one workspace may hold staged (files of pulled change sets that have not
+   * shipped or been discarded), at least 1 MiB. A pull that would pass it is refused before it downloads anything.
+   */
+  PROMOTION_STAGED_MAX_BYTES: Type.Integer({ minimum: 1024 * 1024 }),
+  /**
+   * Requests per minute and admin (or admin API token) that make this instance call an upstream: testing an
+   * environment, listing its incoming change sets, a dry run, and starting a pull.
+   */
+  PROMOTION_RATE_LIMIT_MAX: Type.Integer({ minimum: 1, maximum: 10_000 }),
   /** Cloudflare API base for the Cloudflare Pages adapter (tests point it at a local fake). */
   CLOUDFLARE_API_URL: Type.String({ pattern: '^https?://' }),
   CLOUDFLARE_DASHBOARD_URL: Type.String({ pattern: '^https?://' }),
@@ -269,6 +291,10 @@ export const CONFIG_DEFAULTS = {
   OUTBOUND_PRIVATE_NETWORK_ALLOWLIST: '',
   SECRET_ENV_ALLOWLIST: '',
   OUTBOUND_TIMEOUT_MS: 10_000,
+  PROMOTION_MAX_BUNDLE_BYTES: 32 * 1024 * 1024,
+  PROMOTION_RATE_LIMIT_MAX: 30,
+  PROMOTION_DRY_RUN_TIMEOUT_MS: 60_000,
+  PROMOTION_STAGED_MAX_BYTES: 1024 * 1024 * 1024,
   CLOUDFLARE_API_URL: 'https://api.cloudflare.com/client/v4',
   CLOUDFLARE_DASHBOARD_URL: 'https://dash.cloudflare.com',
   GITHUB_API_URL: 'https://api.github.com',

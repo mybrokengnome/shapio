@@ -5,8 +5,9 @@ import type { DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Activation history (plan schema-lenses): which revision of each definition, in which scope, every global
- * schema version made active. `revisionId` null: the definition was deleted at that version. Rows are written
+ * Activation history (plan schema-lenses): which revision of each definition, in which scope and with which
+ * home workspace (plan shared-content), every global schema version made active. `revisionId` null: the
+ * definition was deleted at that version. Rows are written
  * by activation in its own transaction; `backfilled` rows were rebuilt afterwards (the migration's baseline
  * and the `schema.lensHistoryBackfill` job).
  */
@@ -14,6 +15,12 @@ export type NewSchemaActivation = {
   modelId: string;
   schemaVersion: number;
   siteId: string | null;
+  /**
+   * The home workspace the definition has at this version (plan shared-content, D3). `insert` takes the
+   * model's stored home when absent, so an activation records it without knowing about homes; the backfill
+   * (`insertMissing`) writes null when absent: no home existed before 0.10.0.
+   */
+  homeSiteId?: string | null;
   revisionId: string | null;
   backfilled?: boolean;
   createdAt?: Date;
@@ -23,13 +30,28 @@ const toRow = (row: NewSchemaActivation) => ({
   model_id: row.modelId,
   schema_version: row.schemaVersion,
   site_id: row.siteId,
+  home_site_id: row.homeSiteId ?? null,
   revision_id: row.revisionId,
   backfilled: row.backfilled ?? false,
   ...(row.createdAt ? { created_at: row.createdAt } : {}),
 });
 
+/** One activation's row; without `homeSiteId`, the model's stored home (write it first when it changes). */
 export const insert = (row: NewSchemaActivation, trx: Executor = db) =>
-  trx.insertInto('schema_activations').values(toRow(row)).execute();
+  trx
+    .insertInto('schema_activations')
+    .values((eb) => ({
+      ...toRow(row),
+      ...(row.homeSiteId === undefined
+        ? {
+            home_site_id: eb
+              .selectFrom('models')
+              .select('models.home_site_id')
+              .where('models.id', '=', row.modelId),
+          }
+        : {}),
+    }))
+    .execute();
 
 /** Rows a model already has at a version are kept (the backfill runs again after a crash). */
 export const insertMissing = async (
@@ -79,6 +101,7 @@ export const findAt = (version: number, executor: Executor = db, scope?: Activat
     .select([
       'activation.model_id as modelId',
       'activation.site_id as siteId',
+      'activation.home_site_id as homeSiteId',
       'activation.revision_id as revisionId',
       'activation.schema_version as schemaVersion',
       'activation.backfilled as backfilled',
@@ -126,6 +149,7 @@ export const findEarliest = (executor: Executor = db, scope?: ActivationScope) =
     .select([
       'activation.model_id as modelId',
       'activation.site_id as siteId',
+      'activation.home_site_id as homeSiteId',
       'activation.revision_id as revisionId',
       'activation.schema_version as schemaVersion',
       'activation.backfilled as backfilled',
@@ -161,6 +185,7 @@ export const findRowsPage = (
       'model_id as modelId',
       'schema_version as schemaVersion',
       'site_id as siteId',
+      'home_site_id as homeSiteId',
       'revision_id as revisionId',
       'backfilled',
     ])

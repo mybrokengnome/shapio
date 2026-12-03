@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import * as schemaDefinitionsService from '../services/schemaDefinitions.js';
 import type { DefinitionCategory } from '../services/schemaDefinitions.js';
+import * as schemaHomeService from '../services/schemaHome.js';
 import * as schemaScopeService from '../services/schemaScope.js';
 import { schemaContextFor, toActiveDefinitionResponse, toChangeJobResponse } from './schemaContext.js';
 
@@ -22,6 +23,10 @@ type ScopeRequest = FastifyRequest<{
   Params: IdParams;
   Body: { scope: Scope; siteId?: string; version: number };
 }>;
+type HomeRequest = FastifyRequest<{
+  Params: IdParams;
+  Body: { siteId: string | null; version: number };
+}>;
 type DeleteRequest = FastifyRequest<{
   Params: IdParams;
   Querystring: { expectedVersion: number; acknowledgeBreaking?: boolean };
@@ -41,15 +46,16 @@ export const createDefinitionControllers = (category: DefinitionCategory) => ({
       request.query.scope,
     );
     return {
-      items: items.map(({ active, pendingChange }) => ({
+      items: items.map(({ active, pendingChange, home }) => ({
         ...toActiveDefinitionResponse(active),
         pendingChange: pendingChange ? { id: pendingChange.id, status: pendingChange.status } : null,
+        home,
       })),
     };
   },
 
   get: async (request: ByIdRequest) => {
-    const { active, pendingChange } = await schemaDefinitionsService.getDefinition(
+    const { active, pendingChange, home } = await schemaDefinitionsService.getDefinition(
       await schemaContextFor(request),
       category,
       request.params.id,
@@ -57,6 +63,7 @@ export const createDefinitionControllers = (category: DefinitionCategory) => ({
     return {
       ...toActiveDefinitionResponse(active),
       pendingChange: pendingChange ? toChangeJobResponse(pendingChange) : null,
+      home,
     };
   },
 
@@ -106,6 +113,13 @@ export const createDefinitionControllers = (category: DefinitionCategory) => ({
       id: request.params.id,
       scope: request.body.scope,
       siteId: request.body.siteId,
+      expectedVersion: request.body.version,
+    }),
+
+  changeHome: async (request: HomeRequest) =>
+    schemaHomeService.changeHome(await schemaContextFor(request), {
+      id: request.params.id,
+      homeSiteId: request.body.siteId,
       expectedVersion: request.body.version,
     }),
 

@@ -15,6 +15,7 @@ import type { BuiltInEditorProps } from '../types';
 import { useRelationCopy } from './hooks/useRelationCopy';
 import { useRelationTypes } from './hooks/useRelationTypes';
 import { InlineCreateSheet } from './InlineCreateSheet';
+import { OpenInHomeLink } from './OpenInHomeLink';
 import { RelationPicker } from './RelationPicker';
 
 /**
@@ -22,6 +23,8 @@ import { RelationPicker } from './RelationPicker';
  * title in a picker anchored to the field; with `allowInlineCreate`, a new one can be created in a sheet
  * without leaving the form. A relation to a type with kinds links any kind's entries and names each one's kind;
  * a relation to an interface or to any entry links entries of every member type and names each one's type.
+ * A shared entry of another workspace is marked "From <home>" and opens there; one its home hasn't published
+ * reads "Not published in <home>" (delivery hides it until it is).
  */
 export const RelationField = (props: BuiltInEditorProps) => {
   const { t } = useTranslation();
@@ -72,7 +75,8 @@ export const RelationField = (props: BuiltInEditorProps) => {
     const item = labels.byId.get(id);
     return item ? (item.title ?? `${t('content.untitled')} · ${shortId(id)}`) : undefined;
   };
-  const [firstType, ...otherTypes] = types.creatable;
+  // Shared entries of another workspace are created in their home only.
+  const [firstType, ...otherTypes] = labels.targetHome ? [] : types.creatable;
   return (
     <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className="space-y-2">
       {ids.length > 0 ? (
@@ -80,6 +84,9 @@ export const RelationField = (props: BuiltInEditorProps) => {
           {ids.map((id, index) => {
             const label = labelFor(id);
             const linked = id === linkedId;
+            const resolved = labels.byId.get(id);
+            const home = resolved?.home ?? labels.targetHome;
+            const typeLabel = types.typeLabelOf(resolved?.model) ?? targetLabel;
             return (
               <li
                 key={id}
@@ -97,15 +104,32 @@ export const RelationField = (props: BuiltInEditorProps) => {
                     <span className="block truncate text-sm font-semibold">{label}</span>
                   ) : labels.isLoading ? (
                     <Skeleton className="h-4 w-40" />
+                  ) : labels.targetHome ? (
+                    <span className="block truncate text-sm text-warning">
+                      {t('sharedEntries.relation.notPublished', {
+                        workspace: labels.targetHome.name,
+                        id: shortId(id),
+                      })}
+                    </span>
                   ) : (
                     <span className="block truncate text-sm text-destructive">
                       {t('content.relation.missingEntry', { id: shortId(id) })}
                     </span>
                   )}
-                  <span className="block text-meta text-muted-foreground">
-                    {types.typeLabelOf(labels.byId.get(id)?.model) ?? targetLabel}
+                  <span className="block truncate text-meta text-muted-foreground">
+                    {home
+                      ? t('sharedEntries.relation.typeFromHome', { type: typeLabel, workspace: home.name })
+                      : typeLabel}
                   </span>
                 </span>
+                {home ? (
+                  <OpenInHomeLink
+                    home={home}
+                    modelKey={resolved?.model ?? (target.kind === 'model' ? target.model.apiKey : '')}
+                    entryId={id}
+                    item={label ?? shortId(id)}
+                  />
+                ) : null}
                 {editable && multiple ? (
                   <>
                     <Button

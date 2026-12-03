@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useContentTargets, useEntryList } from '@/api/content';
+import { useSharedEntryHomes } from '@/hooks/useSharedEntryHomes';
+import { withHome } from '../helpers/linkedEntryHome';
 import { readsContentTargets, type RelationTargetInfo } from '../helpers/relationTargetLabel';
 import { entryTitle, isSearchable } from '../helpers/titles';
 import type { LinkedEntryLabel } from './useEntryLabels';
@@ -23,7 +25,8 @@ type RelationOptionsQuery = {
 /**
  * The entries a relation picker offers: a model target's own list (its kinds' entries included), or, for an
  * interface or any entry, the content-targets endpoint over every member type the person may read, with the
- * members for the type filter (plan interfaces D6, D11).
+ * members for the type filter (plan interfaces D6, D11). A target whose shared entries live in another
+ * workspace lists that home's published entries (the server answers from there), each marked with its home.
  */
 export const useRelationOptions = ({
   target,
@@ -36,6 +39,7 @@ export const useRelationOptions = ({
 }: RelationOptionsQuery) => {
   const model = target.kind === 'model' ? target.model : undefined;
   const crossType = readsContentTargets(target);
+  const { homeOfKey } = useSharedEntryHomes();
   // The server searches each member's own title and skips members without a searchable one.
   const searchable = model ? isSearchable(model) : crossType;
   const list = useEntryList(
@@ -63,16 +67,14 @@ export const useRelationOptions = ({
     if (model) {
       return (listItems ?? []).map((item) => ({
         id: item.id,
-        model: item.model,
-        title: entryTitle(model, item.data),
+        ...withHome({ model: item.model, title: entryTitle(model, item.data) }, homeOfKey),
       }));
     }
     return (targetItems ?? []).map((item) => ({
       id: item.id,
-      model: item.model,
-      title: item.title?.trim() || undefined,
+      ...withHome({ model: item.model, title: item.title?.trim() || undefined }, homeOfKey),
     }));
-  }, [model, listItems, targetItems]);
+  }, [model, listItems, targetItems, homeOfKey]);
   const query = model ? list : targets;
   return {
     items,

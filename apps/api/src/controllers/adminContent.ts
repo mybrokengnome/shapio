@@ -3,6 +3,7 @@ import * as contentEntriesService from '../services/contentEntries.js';
 import * as contentKindService from '../services/contentKind.js';
 import * as contentPublishingService from '../services/contentPublishing.js';
 import * as contentReadsService from '../services/contentReads.js';
+import * as contentReferrersService from '../services/contentReferrers.js';
 import { contentContextFor, rawQueryOf } from './contentContext.js';
 
 type ModelParams = { modelKey: string };
@@ -67,6 +68,13 @@ export const getEntry = async (request: GetRequest) =>
     request.params.modelKey,
     request.params.id,
     request.query.locale,
+  );
+
+export const getReferrers = async (request: FastifyRequest<{ Params: EntryParams }>) =>
+  contentReferrersService.getReferrers(
+    await contentContextFor(request),
+    request.params.modelKey,
+    request.params.id,
   );
 
 export const updateEntry = async (request: UpdateRequest) =>

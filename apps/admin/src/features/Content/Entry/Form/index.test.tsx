@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import '@/test/dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { queryKeys } from '@/api/queryKeys';
 import type { FieldsEnvironment } from '@/fields/form/context';
 import { FieldsProvider } from '@/fields/form/FieldsProvider';
 import { createEntryFormStore } from '@/fields/form/store';
@@ -41,11 +43,24 @@ const environment: FieldsEnvironment = {
   pickMedia: () => Promise.resolve(null),
 };
 
+/** Fields read where linked types' shared entries live from the registry and `me`, seeded here. */
+const seededClient = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(queryKeys.schema.definitions('model'), []);
+  client.setQueryData(queryKeys.me, { site: { id: 'site', key: 'default', name: 'Default' }, sites: [] });
+  return client;
+};
+
 const renderForm = () =>
   render(
-    <FieldsProvider environment={environment} store={createEntryFormStore(defaultFormValues(product.fields))}>
-      <FormBody model={product} heading="Blue mug" />
-    </FieldsProvider>,
+    <QueryClientProvider client={seededClient()}>
+      <FieldsProvider
+        environment={environment}
+        store={createEntryFormStore(defaultFormValues(product.fields))}
+      >
+        <FormBody model={product} heading="Blue mug" />
+      </FieldsProvider>
+    </QueryClientProvider>,
   );
 
 const sectionOf = (path: string) => document.querySelector(`[data-field-path="${path}"]`);

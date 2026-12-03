@@ -85,4 +85,52 @@ describe('decideSync', () => {
   it('leaves definitions created on the target alone', () => {
     expect(decide({ remote: remote(1, 'h1') })).toEqual({ action: 'skip', reason: 'remoteOnly' });
   });
+
+  describe('with a hash-only base (a change set pulled from another instance)', () => {
+    const hashOnly = (hash: string) => ({ hash });
+
+    it('applies a change when the target still holds the base content, at whatever version it has', () => {
+      expect(decide({ local: local('h2'), base: hashOnly('h1'), remote: remote(7, 'h1') })).toEqual({
+        action: 'update',
+        expectedVersion: 7,
+      });
+    });
+
+    it('never matches on version: a target at version 1 with other content changed on both sides', () => {
+      expect(decide({ local: local('h2'), base: hashOnly('h1'), remote: remote(1, 'h3') })).toEqual({
+        action: 'conflict',
+        reason: 'changedOnBoth',
+      });
+    });
+
+    it('skips a change the target already has', () => {
+      expect(decide({ local: local('h2'), base: hashOnly('h1'), remote: remote(4, 'h2') })).toEqual({
+        action: 'skip',
+        reason: 'alreadyApplied',
+      });
+    });
+
+    it('creates without a base, and refuses a definition that already exists with other content', () => {
+      expect(decide({ local: local('h2') })).toEqual({ action: 'create' });
+      expect(decide({ local: local('h2'), remote: remote(1, 'h3') })).toEqual({
+        action: 'conflict',
+        reason: 'existsOnTarget',
+      });
+    });
+
+    it('deletes only what is unchanged since the base, and reports a definition gone on the target', () => {
+      expect(decide({ base: hashOnly('h1'), remote: remote(3, 'h1'), prune: true })).toEqual({
+        action: 'delete',
+        expectedVersion: 3,
+      });
+      expect(decide({ base: hashOnly('h1'), remote: remote(1, 'h2'), prune: true })).toEqual({
+        action: 'conflict',
+        reason: 'changedOnTargetBeforeDelete',
+      });
+      expect(decide({ local: local('h2'), base: hashOnly('h1') })).toEqual({
+        action: 'conflict',
+        reason: 'deletedOnTarget',
+      });
+    });
+  });
 });

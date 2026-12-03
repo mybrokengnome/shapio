@@ -115,15 +115,24 @@ export const removeForLocale = (locale: string, trx: Executor = db) =>
 export const removeForEntryField = (entryId: string, fieldId: string, trx: Executor = db) =>
   trx.deleteFrom('unique_values').where('entry_id', '=', entryId).where('field_id', '=', fieldId).execute();
 
-/** Owners of registry keys other than `entryId` (read-only; the publish pre-flight and health rules). */
-export const findOtherOwners = (entryId: string, keys: readonly UniqueKey[], executor: Executor = db) =>
+/**
+ * Owners of registry keys other than `entryId` (read-only; the publish pre-flight and health rules), in the
+ * entry's workspace: `siteId` when given (an entry that has no row yet, such as a pulled one the ship creates,
+ * has no workspace to look up), else the entry's own.
+ */
+export const findOtherOwners = (
+  entryId: string,
+  keys: readonly UniqueKey[],
+  executor: Executor = db,
+  siteId?: string,
+) =>
   keys.length === 0
     ? Promise.resolve([])
     : executor
         .selectFrom('unique_values')
         .select(['field_id', 'locale', 'state', 'value_hash', 'entry_id'])
         .where('entry_id', '!=', entryId)
-        .where('site_id', '=', entrySiteOf(executor, entryId))
+        .where('site_id', '=', siteId ?? entrySiteOf(executor, entryId))
         .where((eb) =>
           eb.or(
             keys.map((key) =>

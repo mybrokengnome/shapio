@@ -61,7 +61,7 @@ export type RelationReference = {
   targetModelIds: readonly string[] | null;
   entryIds: string[];
   /**
-   * What the target accepts, in words, for a refusal (`entry … is not a Featurable (a Blog post or Guide)`);
+   * What the target accepts, in words, for a refusal (`… this field takes a Featurable (a Blog post or Guide)`);
    * absent for a model target, whose refusal says the entry is not in it.
    */
   accepts?: string;
@@ -84,6 +84,12 @@ export type ValidationOutcome = {
   issues: ContentIssue[];
   relations: RelationReference[];
   media: MediaReferenceCheck[];
+  /**
+   * Where each model's entries live at the validator's snapshot (`SchemaById.homeOf`), when any model has a home
+   * workspace (plan shared-content, D8): the relation target check accepts a shared entry in its home. Absent
+   * when no model has one.
+   */
+  homeOf?: (modelId: string) => string | null;
 };
 
 export type ModelValidator = {
@@ -487,7 +493,7 @@ const orList = (items: readonly string[]): string =>
 /** What an interface or any-entry relation accepts, in words; undefined for a model target. */
 const acceptsInWords = (snapshot: SchemaById, target: RelationTarget): string | undefined => {
   if (target.kind === 'any') {
-    return 'an entry of this workspace';
+    return 'an entry of any type';
   }
   if (target.kind === 'model') {
     return undefined;
@@ -533,5 +539,17 @@ export const buildValidator = (snapshot: SchemaById, model: ContentModel): Model
     validator = compile(model, families);
     cache.set(key, validator);
   }
-  return validator;
+  return withHomes(snapshot, validator);
+};
+
+/**
+ * The validator with the snapshot's homes on every outcome, per call: a home is not part of any revision, so it
+ * never goes into the cached validator or its key.
+ */
+const withHomes = (snapshot: SchemaById, validator: ModelValidator): ModelValidator => {
+  if (snapshot.homedModelIds.size === 0) {
+    return validator;
+  }
+  const { homeOf } = snapshot;
+  return { ...validator, validate: (data, options) => ({ ...validator.validate(data, options), homeOf }) };
 };

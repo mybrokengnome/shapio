@@ -1,5 +1,5 @@
 export { createClient, type ShapioClient, type ShapioClientOptions } from './client.js';
-export { ShapioApiError, type ShapioErrorBody } from './errors.js';
+export { LOCK_CONFLICT_CODE, ShapioApiError, type ShapioErrorBody } from './errors.js';
 export type { RequestFn, RequestOptions } from './request.js';
 export {
   ADMIN_PATHS,
@@ -29,6 +29,19 @@ export {
   SNAPSHOT_SOURCES,
   ASSIST_PATHS,
   CONTENT_OPS_RULES,
+  PROMOTION_STATUSES,
+  ACTIVE_PROMOTION_STATUSES,
+  CANCELABLE_PROMOTION_STATUSES,
+  PROMOTION_ERROR_CODES,
+  SHARED_ENTRY_ERROR_CODES,
+  UPSTREAM_TOKEN_ENV_PREFIX,
+  UPSTREAM_URL_ENV_PREFIX,
+  UPSTREAM_WORKSPACE_ENV_PREFIX,
+  isDefinitionOverwritable,
+  isOverwritable,
+  selectOverwrites,
+  type OverwritePick,
+  type OverwriteSelection,
   type AdminApi,
 } from './admin/index.js';
 export type * from './admin/types.js';
@@ -44,6 +57,8 @@ export type * from './admin/usageTypes.js';
 export type * from './admin/sitesTypes.js';
 export type * from './admin/approvalTypes.js';
 export type * from './admin/assistTypes.js';
+export type * from './admin/promotionTypes.js';
+export type * from './admin/eventTypes.js';
 export type * from './snapshotTypes.js';
 export { DELIVERY_PATH, type DeliveryApi } from './delivery.js';
 export {

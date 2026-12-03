@@ -61,6 +61,15 @@ export const LocaleStateSchema = Type.Object({
   sharedOutdated: Type.Boolean(),
 });
 
+/**
+ * Set when the entries are a homed type's, read from another workspace (plan shared-content, §4): published
+ * only, edited in the home.
+ */
+export const ReadOnlySchema = Type.Object({
+  reason: Type.Literal('sharedEntry'),
+  home: Type.Object({ siteId: Type.String(), key: Type.String(), name: Type.String() }),
+});
+
 export const AdminEntrySchema = Type.Object({
   id: Type.String(),
   model: Type.String(),
@@ -75,6 +84,7 @@ export const AdminEntrySchema = Type.Object({
   data: ContentDataSchema,
   locales: Type.Array(LocaleStateSchema),
   sharedOutdatedLocales: Type.Array(Type.String()),
+  readOnly: Type.Optional(ReadOnlySchema),
 });
 
 export const PaginationSchema = Type.Object({
@@ -115,6 +125,7 @@ export const AdminListSchema = Type.Object({
   locale: Type.String(),
   /** A model with kinds: its family's kinds the caller may read, in tree order (as delivery's `meta.kinds`). */
   kinds: Type.Optional(Type.Array(KindMetaSchema)),
+  readOnly: Type.Optional(ReadOnlySchema),
 });
 
 export const RevisionSummarySchema = Type.Object({

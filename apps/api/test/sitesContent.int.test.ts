@@ -165,7 +165,7 @@ describe('content per site', () => {
     const [issue, ...others] = response.json<IssuesBody>().error.details.issues;
     expect(others).toEqual([]);
     expect(issue).toMatchObject({ path: '/tag', code: 'RELATION_TARGET_MISSING' });
-    expect(issue?.message).toContain('in this workspace');
+    expect(issue?.message).toContain('does not exist or cannot be linked from this workspace');
     const ownTag = await create(marketing, 'tag', { name: 'Here' });
     await create(marketing, 'article', { title: 'Linked here', tag: ownTag.id });
   });

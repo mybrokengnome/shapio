@@ -39,6 +39,8 @@ const SQLITE_SKIPS: Readonly<Record<string, string>> = {
     'one Shapio process per SQLite file: the second server is refused (sqliteOneProcess.int.test.ts)',
   'operations.int.test.ts > database outage':
     'drops PostgreSQL connections through a TCP proxy; SQLite is a local file',
+  'promotionStagedLock.int.test.ts':
+    'two write transactions cannot interleave on SQLite (one writer at a time), so there is no race to stop',
   'schemaChanges.int.test.ts > invalid index':
     'INVALID indexes come from a failed CREATE INDEX CONCURRENTLY (PostgreSQL only)',
 };

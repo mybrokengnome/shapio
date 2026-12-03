@@ -14,6 +14,7 @@ import {
 import type { Policy } from '../permissions/types.js';
 import type { HeadRow } from './compiler/compile.js';
 import { maskAllows, rowReadMask } from './compiler/policy.js';
+import { rowPrincipalOf } from './homes.js';
 import { fallbackChain } from './locales.js';
 import type { ContentModel } from './model.js';
 import type { ReadEnvironment } from './read.js';
@@ -58,7 +59,10 @@ const fallbackTitleOf = (
   row: HeadRow,
 ): string | null => {
   const field = effectiveTitleField(model.definition);
-  if (!field || !maskAllows(rowReadMask(policy, env.actor, row), field)) {
+  if (
+    !field ||
+    !maskAllows(rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row), field)
+  ) {
     return null;
   }
   const value = row.data[field.id];

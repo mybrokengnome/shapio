@@ -21,6 +21,7 @@ import {
   type ApprovalWorkflow,
 } from './approvalWorkflows.js';
 import { recordAudit } from './audit.js';
+import { linkNewWorkspace } from './sharedEntriesFanOut.js';
 
 /**
  * Sites (plan agentic-ecosystem §H, ADR 0011): the tenants of content. The schema, locales, admin users and
@@ -147,6 +148,8 @@ export const createSite = async (
     return await database.transaction().execute(async (trx) => {
       const site = await sitesRepository.insert({ key: input.key, name: input.name.trim() }, trx);
       await sitesRepository.insertPublicationState(site.id, trx);
+      // Shared entries (plan shared-content, D3): it reads every home's entries from its first snapshot on.
+      await linkNewWorkspace(trx, site.id, new Date());
       await recordAudit(trx, {
         ...context,
         action: 'site.create',
@@ -216,12 +219,14 @@ export const deleteSite = async (context: ActorContext, id: string): Promise<voi
       ...(await sitesRepository.countContents(id, trx)),
       // The site's own content types and components (plan site-schema): delete or share them first.
       definitions: await schemaModelsRepository.countSiteDefinitions(id, trx),
+      // Shared content types whose entries live here (plan shared-content, D9): clear or move the home first.
+      homes: await schemaModelsRepository.countHomedDefinitions(id, trx),
     };
     if (Object.values(contents).some((count) => count > 0)) {
       throw new AppError(
         409,
         'SITE_NOT_EMPTY',
-        'Only an empty workspace can be deleted: remove its entries, media, change sets, app users, and content types first',
+        'Only an empty workspace can be deleted: remove its entries, media, change sets, app users, and content types, and move or clear the home of every content type whose shared entries live here',
         contents,
       );
     }
@@ -229,6 +234,8 @@ export const deleteSite = async (context: ActorContext, id: string): Promise<voi
     const deletedDefinitions = await schemaModelsRepository.findDeletedIdsOfSite(id, trx);
     await contentPurgeRepository.purgeDeletedEntriesOfModels(deletedDefinitions, trx);
     await schemaModelsRepository.purgeDefinitions(deletedDefinitions, trx);
+    // A deleted shared type keeps its home for a restore; the home it named goes with the workspace.
+    await schemaModelsRepository.clearHomeOfDeleted(id, new Date(), trx);
     await mediaAssetsRepository.deleteSoftDeletedOfSite(id, trx);
     await appUsersRepository.deleteSoftDeletedOfSite(id, trx);
     await sitesRepository.deleteById(id, trx);

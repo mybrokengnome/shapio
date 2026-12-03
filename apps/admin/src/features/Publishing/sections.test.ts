@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { firstPermittedSection, permittedSections } from './sections';
 
 describe('Deployments sections', () => {
-  it('lists connections first, then scheduled and webhooks, as permitted', () => {
-    expect(permittedSections(['publishing.manage', 'webhooks.manage']).map((section) => section.to)).toEqual([
+  it('lists connections first, then scheduled, webhooks, and environments, as permitted', () => {
+    expect(
+      permittedSections(['publishing.manage', 'webhooks.manage', 'changes.manage']).map(
+        (section) => section.to,
+      ),
+    ).toEqual([
       '/publishing/deployments',
       '/publishing/scheduled',
       '/publishing/webhooks',
+      '/publishing/environments',
+    ]);
+    expect(permittedSections(['changes.manage']).map((section) => section.to)).toEqual([
+      '/publishing/deployments',
+      '/publishing/environments',
     ]);
     expect(permittedSections([]).map((section) => section.to)).toEqual(['/publishing/deployments']);
   });

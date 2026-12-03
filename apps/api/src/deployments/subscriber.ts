@@ -1,4 +1,5 @@
 import { CHANGE_SET_EVENTS } from '../constants/publishing.js';
+import { SHARED_ENTRIES_CHANGED_EVENT } from '../constants/sharedEntries.js';
 import type { OutboxSubscriber } from '../jobs/types.js';
 import * as deploymentConnectionsRepository from '../repositories/deploymentConnections.js';
 import { ensureQueuedRun } from './runs.js';
@@ -7,8 +8,11 @@ import type { TriggerPolicy } from './types.js';
 /** Which outbox events start a run, by trigger policy. Unpublishing and deleting live content change the site too. */
 export const policyFor = (event: { type: string; payload: unknown }): TriggerPolicy | undefined => {
   switch (event.type) {
+    // `shared_entries.changed`: a home's shared entries changed, and this workspace took a number that reads
+    // them (plan shared-content, D4).
     case 'entry.published':
     case 'entry.unpublished':
+    case SHARED_ENTRIES_CHANGED_EVENT:
       return 'publish';
     case 'entry.deleted':
       return (event.payload as { wasPublished?: boolean } | null)?.wasPublished ? 'publish' : undefined;

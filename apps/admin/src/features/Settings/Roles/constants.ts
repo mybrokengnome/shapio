@@ -58,6 +58,7 @@ export const ACTION_LABEL_KEYS = {
   'changes.manage': 'roles.actions.changesManage',
   'changes.ship': 'roles.actions.changesShip',
   'changes.approve': 'roles.actions.changesApprove',
+  'changes.export': 'roles.actions.changesExport',
   'site.settings': 'roles.actions.siteSettings',
 } as const satisfies Record<PermissionAction, string>;
 

@@ -5,10 +5,12 @@ import { useEntryList } from '@/api/content';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
 import { Page } from '@/components/Page';
+import { useSharedEntryHome } from '@/hooks/useSharedEntryHome';
 import { useContentLocales } from '../hooks/useContentLocales';
 import type { ContentSchema } from '../hooks/useContentSchema';
 import { useModelRoute } from '../hooks/useModelRoute';
 import { ModelMissing } from '../ModelMissing';
+import { SharedEntryElsewhere } from '../SharedEntryElsewhere';
 import { Api } from './Api';
 import type { PlaceTab } from './constants';
 import { Entries } from './Entries';
@@ -17,6 +19,7 @@ import { usePlaceCount } from './hooks/usePlaceCount';
 import { usePlaceKinds } from './hooks/usePlaceKinds';
 import { usePlacePermissions } from './hooks/usePlacePermissions';
 import { usePlaceSearch } from './hooks/usePlaceSearch';
+import { SharedEntries } from './SharedEntries';
 import { Singleton } from './Singleton';
 import { Tabs } from './Tabs';
 
@@ -39,7 +42,9 @@ const PlaceScreen = ({ schema, model, locales, modelKey }: PlaceScreenProps) => 
   const requested = placeSearch.search.tab ?? 'entries';
   const tab: PlaceTab = permissions.canSeeStructure ? requested : 'entries';
   const collection = model.kind === 'collection';
-  const list = useEntryList(model.apiKey, placeSearch.query, collection && tab === 'entries');
+  // Shared entries that live in another workspace: read-only here (plan shared-content, D10).
+  const { home } = useSharedEntryHome(model.id);
+  const list = useEntryList(model.apiKey, placeSearch.query, collection && tab === 'entries' && !home);
   const search = placeSearch.search;
   const unfiltered =
     !search.q && !search.status && !search.author && !placeSearch.kind && !(search.filters?.length ?? 0);
@@ -60,6 +65,24 @@ const PlaceScreen = ({ schema, model, locales, modelKey }: PlaceScreenProps) => 
           </Page>
         );
       case 'entries':
+        if (home) {
+          return collection ? (
+            <SharedEntries
+              home={home}
+              model={model}
+              count={count}
+              locales={locales.locales}
+              locale={locales.current}
+              onLocaleChange={onLocaleChange}
+              placeSearch={placeSearch}
+              kinds={kinds}
+            />
+          ) : (
+            <Page>
+              <SharedEntryElsewhere home={home} modelKey={model.apiKey} locale={locales.current} />
+            </Page>
+          );
+        }
         return collection ? (
           <Page width="full">
             <Header

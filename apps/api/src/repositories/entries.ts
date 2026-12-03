@@ -16,31 +16,51 @@ const COLUMNS = [
 ] as const;
 
 export type NewEntry = {
+  /** A given ID (an entry a pulled change set creates keeps its upstream ID); generated when absent. */
+  id?: string;
   /** The site the entry belongs to, for good: entries never move between sites. */
   siteId: string;
   modelId: string;
+  /** The root of the model's family (the model itself for a root), from the caller's schema: where a home is stored. */
+  rootModelId: string;
   ownerAppUserId: string | null;
   createdByAdminId: string | null;
 };
 
 /**
- * The model, only if it may hold entries on the site: shared, or the site's own (plan site-schema). For
- * another site's model the subquery is empty and the insert fails (the model column is required), so an
- * entry can never land on a site whose view lacks its model, whatever resolved it.
+ * The model, only if it may hold entries on the site: shared, or the site's own (plan site-schema), and
+ * without a home workspace or with this site as its home (plan shared-content, D5). Otherwise the subquery
+ * is empty and the insert fails (the model column is required), so an entry can never land on a site whose
+ * view lacks its model, or outside its type's home, whatever resolved it. The home is stored on a family's
+ * root only, so a child kind is checked through its root (`rootModelId`), as the transfer import does.
  */
-const modelInScope = (modelId: string, siteId: string) => (eb: ExpressionBuilder<DB, 'entries'>) =>
+const modelInScope = (entry: NewEntry) => (eb: ExpressionBuilder<DB, 'entries'>) =>
   eb
     .selectFrom('models')
     .select('models.id')
-    .where('models.id', '=', modelId)
-    .where((scope) => scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', siteId)]));
+    .where('models.id', '=', entry.modelId)
+    .where((scope) =>
+      scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', entry.siteId)]),
+    )
+    .where((root) =>
+      root.exists(
+        root
+          .selectFrom('models as root')
+          .select('root.id')
+          .where('root.id', '=', entry.rootModelId)
+          .where((home) =>
+            home.or([home('root.home_site_id', 'is', null), home('root.home_site_id', '=', entry.siteId)]),
+          ),
+      ),
+    );
 
 export const insert = (entry: NewEntry, trx: Executor = db) =>
   trx
     .insertInto('entries')
     .values({
+      ...(entry.id ? { id: entry.id } : {}),
       site_id: entry.siteId,
-      model_id: modelInScope(entry.modelId, entry.siteId),
+      model_id: modelInScope(entry),
       owner_app_user_id: entry.ownerAppUserId,
       created_by_admin_id: entry.createdByAdminId,
     })
@@ -70,9 +90,26 @@ export const findLive = (id: string, modelId: ModelScope, siteId: string, execut
 
 /**
  * Locks a live entry of one site for the rest of the transaction: every write to one entry is serialized.
- * Another site's entry reads as missing.
+ * Another site's entry reads as missing. The no-key level (PostgreSQL; MySQL and SQLite take their exclusive
+ * row lock): other transactions that only reference the row, such as another workspace's link to a shared
+ * entry (its foreign-key check), never make the entry's own editors wait (plan shared-content, D8).
  */
 export const lockLive = (id: string, modelId: ModelScope, siteId: string, trx: Transaction<DB>) =>
+  trx
+    .selectFrom('entries')
+    .select(COLUMNS)
+    .where('id', '=', id)
+    .where('model_id', 'in', modelIdsOf(modelId))
+    .where('site_id', '=', siteId)
+    .where('deleted_at', 'is', null)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
+
+/**
+ * `lockLive` for a delete: the full exclusive row lock, so the delete waits for every transaction still adding
+ * a reference to the entry, and they wait for it.
+ */
+export const lockLiveForDelete = (id: string, modelId: ModelScope, siteId: string, trx: Transaction<DB>) =>
   trx
     .selectFrom('entries')
     .select(COLUMNS)
@@ -208,6 +245,15 @@ export const countLiveByModel = (siteId: string, modelIds: readonly string[], ex
         .where('site_id', '=', siteId)
         .where('model_id', 'in', modelIds)
         .where('deleted_at', 'is', null)
+        // An entry with no heads (none created yet, or its last locale removed) is not in any list.
+        .where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom('entry_heads')
+              .select('entry_id')
+              .whereRef('entry_heads.entry_id', '=', 'entries.id'),
+          ),
+        )
         .groupBy('model_id')
         .execute();
 
@@ -223,6 +269,24 @@ export const entrySiteOf = (executor: Executor, entryId: string) =>
 export const entryCreatedAtOf = (executor: Executor, entryId: string) =>
   executor.selectFrom('entries').select('entries.created_at').where('entries.id', '=', entryId);
 
+/** Which of these models have a live entry in any site (one query). */
+export const findModelsWithLiveEntries = async (
+  modelIds: readonly string[],
+  executor: Executor = db,
+): Promise<Set<string>> => {
+  if (modelIds.length === 0) {
+    return new Set();
+  }
+  const rows = await executor
+    .selectFrom('entries')
+    .select('model_id')
+    .distinct()
+    .where('model_id', 'in', [...new Set(modelIds)])
+    .where('deleted_at', 'is', null)
+    .execute();
+  return new Set(rows.map((row) => row.model_id));
+};
+
 /**
  * Live entries of a model on sites other than `siteId`, per site (a definition can only move to one site
  * while no other site holds entries of it: plan site-schema, rule 2). Deleted ones do not count: once the
@@ -237,6 +301,35 @@ export const countBySiteOutside = (modelId: string, siteId: string, executor: Ex
     .where('deleted_at', 'is', null)
     .groupBy('site_id')
     .orderBy('site_id')
+    .execute();
+
+/**
+ * Live entries outside one site whose PUBLISHED heads link to live entries of these models on it (any locale),
+ * per linking site: what clearing a home would cut off (plan shared-content, D1). Across workspaces only
+ * published links count and block (D6, as `relationEdges.countReferrersElsewhere`): a draft elsewhere cannot
+ * hold the home back, and fails its own publish once the target is gone.
+ */
+export const countLinkersBySiteOutside = (
+  modelIds: readonly string[],
+  siteId: string,
+  executor: Executor = db,
+) =>
+  executor
+    .selectFrom('relation_edges')
+    .innerJoin('entries as target', 'target.id', 'relation_edges.target_entry_id')
+    .innerJoin('entries as source', 'source.id', 'relation_edges.source_entry_id')
+    .select((eb) => [
+      'source.site_id as site_id',
+      eb.fn.count<number | string | bigint>('relation_edges.source_entry_id').distinct().as('count'),
+    ])
+    .where('target.model_id', 'in', modelIds)
+    .where('target.site_id', '=', siteId)
+    .where('target.deleted_at', 'is', null)
+    .where('source.site_id', '<>', siteId)
+    .where('source.deleted_at', 'is', null)
+    .where('relation_edges.state', '=', 'published')
+    .groupBy('source.site_id')
+    .orderBy('source.site_id')
     .execute();
 
 /** Moves an entry to another model of its family (change kind, plan polymorphic-types). */

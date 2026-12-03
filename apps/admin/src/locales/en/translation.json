@@ -71,7 +71,8 @@
     "twitterHandle": "Use @ followed by up to 15 letters, digits or underscores.",
     "approvalRequired": "Enter a whole number from 1 to 20.",
     "approvalDeletedRole": "Uncheck the deleted role before saving.",
-    "schemaVersion": "Enter a whole number from 1 up, or leave it empty."
+    "schemaVersion": "Enter a whole number from 1 up, or leave it empty.",
+    "environmentHttp": "Use https://, or allow private network addresses for a local http:// address."
   },
   "errors": {
     "unexpected": "Something went wrong. Please try again.",
@@ -144,7 +145,9 @@
       "INVALID_QUERY": "This filter or sort can't be used on this model.",
       "FORBIDDEN_FIELD": "You don't have access to one of the fields in this filter or sort.",
       "LOCALE_NOT_FOUND": "That locale doesn't exist.",
-      "SITE_NOT_EMPTY": "This workspace still has content types, components, entries, media, change sets or app users. Delete them first.",
+      "SITE_NOT_EMPTY": "This workspace still has content types, components, entries, media, change sets, or app users, or is the home workspace of shared entries. Delete them, and give those shared entries another home or let each workspace have its own, first.",
+      "SHARED_ENTRY_HOME_ONLY": "Entries of this content type are edited in its home workspace.",
+      "LOCK_CONFLICT": "Someone else was saving at the same moment. Nothing was saved, so try again.",
       "SITE_IS_PRIMARY": "The primary workspace cannot be deleted. Make another workspace primary first.",
       "SITE_KEY_TAKEN": "Another workspace already uses this key.",
       "OWNER_ALL_SITES": "The owner role applies to every workspace; it can't be given on one workspace.",
@@ -178,7 +181,28 @@
       "CHANGE_SET_APPROVAL_STALE": "The change set changed after it was signed off. Ask for approval again.",
       "CHANGE_SET_APPROVAL_NOT_CONFIGURED": "This workspace has no approval workflow, so its change sets ship without approval.",
       "CHANGE_SET_APPROVAL_NOT_REQUESTED": "This change set isn't waiting for approval anymore. Reload to see where it stands.",
-      "CHANGE_SET_NOT_APPROVED": "This workspace requires an approved change set before it ships or is scheduled."
+      "CHANGE_SET_NOT_APPROVED": "This workspace requires an approved change set before it ships or is scheduled.",
+      "PROMOTION_ALREADY_PULLED": "This change set was already pulled into this workspace.",
+      "PROMOTION_TARGET_MOVED": "Entries this pull expected changed on this workspace since. Run the dry run again to see what changed.",
+      "PROMOTION_TOO_LARGE": "This change set is larger than a pull can carry.",
+      "PROMOTION_NOT_EXPORTABLE": "The upstream can't export this change set: it has no snapshot, or its schema history is too old.",
+      "PROMOTION_BUNDLE_INVALID": "The upstream sent something that isn't a valid change set.",
+      "PROMOTION_REFUSED": "The pull found conflicts. Run the dry run again and choose what to overwrite.",
+      "ENVIRONMENT_IS_SELF": "That URL and workspace are this workspace. Pull from another instance.",
+      "ENVIRONMENT_SAME_INSTANCE": "That URL is this instance. Pull only from another Shapio instance.",
+      "ENVIRONMENT_INSECURE_URL": "Use https://. Plain http:// works only for an allowed local address with private network addresses allowed.",
+      "PROMOTION_VERSION_MISMATCH": "The upstream runs another Shapio version. Pulls work only between instances on the same major and minor version.",
+      "PROMOTION_UPSTREAM_FAILED": "The upstream instance answered with an error, or with something that isn't a change set. Test the environment to see why.",
+      "PROMOTION_BUNDLE_CHANGED": "The change set downloaded this time differs from the one checked before. Run the dry run again.",
+      "PROMOTION_NOT_CANCELABLE": "This pull is past the point where it can be canceled.",
+      "ENVIRONMENT_IN_USE": "A pull from this environment is still running. Wait for it to end, or cancel it, then delete the environment.",
+      "ENVIRONMENT_DISABLED": "This environment is turned off. Turn it on to pull through it.",
+      "PROMOTION_DRY_RUN_TIMEOUT": "The dry run took too long and was stopped. Try again, or ask the server operator to allow dry runs more time.",
+      "PROMOTION_DRY_RUN_BUSY": "Another dry run of yours is still running on this workspace. Wait for it to finish, then try again.",
+      "PROMOTION_STAGED_LIMIT": "This pull would copy {{adding}} of files, and pulled sets that haven't shipped already hold {{held}} of the {{limit}} this workspace allows. Ship or discard those sets first.",
+      "PROMOTION_UPSTREAM_BUSY_one": "The upstream is rate limiting. Try again in {{count}} second.",
+      "PROMOTION_UPSTREAM_BUSY_other": "The upstream is rate limiting. Try again in {{count}} seconds.",
+      "PROMOTION_TIMED_OUT": "The pull took too long and was stopped. Pull again."
     }
   },
   "notFound": {
@@ -652,6 +676,7 @@
       "changesManage": "Create and review change sets",
       "changesShip": "Ship and schedule change sets",
       "changesApprove": "Approve change sets",
+      "changesExport": "Let other instances pull shipped change sets",
       "siteSettings": "Workspace settings"
     },
     "contentPermissions": "Content",
@@ -2456,7 +2481,8 @@
     "nav": {
       "scheduled": "Scheduled",
       "deployments": "Connections",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "environments": "Environments"
     },
     "actions": {
       "publish": "Publish",
@@ -2725,6 +2751,54 @@
         "failed": "Failed",
         "unknown": "Status unknown"
       }
+    },
+    "environments": {
+      "create": "New environment",
+      "createTitle": "New environment",
+      "editTitle": "Edit “{{name}}”",
+      "editNamed": "Edit {{name}}",
+      "created": "“{{name}}” added",
+      "saved": "Environment saved",
+      "deleted": "“{{name}}” deleted",
+      "deleteNamed": "Delete {{name}}",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteDescription": "Change sets pulled from it stay here.",
+      "empty": "No environments yet",
+      "emptyDescription": "Add the instance this workspace pulls shipped change sets from, such as staging.",
+      "name": "Name",
+      "namePlaceholder": "Staging",
+      "url": "Upstream URL",
+      "urlHint": "The address of the Shapio instance to pull from. Use https://. Plain http:// works only for a local address, with private network addresses allowed below.",
+      "urlPlaceholder": "https://staging.example.com",
+      "upstreamWorkspace": "Upstream workspace",
+      "upstreamWorkspaceHint": "The key of the workspace on that instance whose shipped change sets this workspace pulls.",
+      "token": "Read token",
+      "tokenHint": "An admin token from the upstream workspace, for a role that holds only “Let other instances pull shipped change sets”. It can read that workspace's shipped change sets and nothing else.",
+      "tokenEnvHint": "Or enter ${ENV:{{prefix}}NAME} to read it from that server variable. The server uses it only when the server operator has also set SHAPIO_UPSTREAM_URL_NAME to this environment's URL and SHAPIO_UPSTREAM_WORKSPACE_NAME to this workspace's key, all with the same NAME.",
+      "tokenEnvRefused": "The server won't use this variable for this environment. The server operator must set all three, with the same NAME: SHAPIO_UPSTREAM_TOKEN_NAME to the token, SHAPIO_UPSTREAM_URL_NAME to this environment's URL, and SHAPIO_UPSTREAM_WORKSPACE_NAME to this workspace's key.",
+      "tokenEnvMissing": "{{variable}} isn't set on this server. Ask the server operator to set it.",
+      "tokenMissing": "No token",
+      "tokenFromEnv": "From environment",
+      "tokenUnreadable": "Can't be read. Enter it again.",
+      "test": "Test",
+      "testing": "Testing…",
+      "testPassed": "Ready to pull",
+      "testWarned": "Ready to pull, with a warning",
+      "testFailed": "Can't pull from it yet",
+      "upstreamSummary": "Shapio {{version}}, workspace {{workspace}} ({{key}}), snapshot {{snapshot}}.",
+      "upstreamSummaryNoSnapshot": "Shapio {{version}}, workspace {{workspace}} ({{key}}), nothing shipped yet.",
+      "checks": {
+        "reach": "Reach the instance",
+        "version": "Same Shapio version",
+        "workspace": "Upstream workspace",
+        "exportOnly": "Token limited to pulling"
+      },
+      "checkStatus": {
+        "passed": "{{name}}: passed",
+        "failed": "{{name}}: failed",
+        "warning": "{{name}}: check this"
+      },
+      "incoming": "Incoming"
     }
   },
   "appUsers": {
@@ -2935,12 +3009,21 @@
         "locale_missing": "The locale no longer exists.",
         "invalid": "That version doesn't fit the current schema.",
         "unique_conflict": "A unique value is now taken by another entry.",
-        "kind_changed": "The entry has changed kind since."
+        "kind_changed": "The entry has changed kind since.",
+        "sharedEntry": "It's a shared entry. Restore it in its home workspace."
       },
       "healthTitle": "Content health",
       "noHealthFindings": "No open health findings on these entries.",
       "shared": "Shared, affects every workspace",
-      "checksPassedAtShip": "Every check passed when this set shipped."
+      "checksPassedAtShip": "Every check passed when this set shipped.",
+      "targetMovedTitle": "Entries changed on this workspace since the pull",
+      "targetMovedDescription": "The set stays open. Run the dry run again to see what changed, then discard this set and pull again, or make those entries match and ship.",
+      "targetMovedDryRun": "Run the dry run again",
+      "targetMovedItems": "Entries that changed here",
+      "targetMovedHidden_one": "and {{count}} more you can't see",
+      "targetMovedHidden_other": "and {{count}} more you can't see",
+      "targetMovedHiddenOnly_one": "{{count}} entry you can't see",
+      "targetMovedHiddenOnly_other": "{{count}} entries you can't see"
     },
     "consumers": {
       "window_one": "Reads from delivery traffic over the last {{count}} day.",
@@ -2999,7 +3082,10 @@
       "signed": "Signed off",
       "signedAt": "Signed off · {{stage}} {{signed}} of {{required}}",
       "stageCompleted": "Stage complete",
-      "stageCompletedAt": "Stage complete · {{stage}}"
+      "stageCompletedAt": "Stage complete · {{stage}}",
+      "pulled": "Pulled from another instance",
+      "draftKept": "Draft kept",
+      "draftKeptDetail": "<entry>{{name}}</entry> ({{locale}}) had unpublished edits on this workspace, so its draft was left as it was."
     },
     "approval": {
       "statuses": {
@@ -3097,6 +3183,7 @@
       "conversion": "Conversion",
       "import": "Import",
       "kind_change": "Kind change",
+      "shared": "Shared entries",
       "legacy": "Before the ledger"
     },
     "tabs": {
@@ -3355,6 +3442,67 @@
         "skipped": "Not carried over from REST: {{params}}",
         "openInPlayground": "Open in playground"
       }
+    }
+  },
+  "sharedEntries": {
+    "openIn": "Open in {{workspace}}",
+    "fromHome": "From {{workspace}}",
+    "workspaceCount_one": "{{workspace}}: {{count}} entry",
+    "workspaceCount_other": "{{workspace}}: {{count}} entries",
+    "deletedWorkspace": "A deleted workspace",
+    "entry": {
+      "title": "This entry is edited in {{workspace}}",
+      "description": "Shared entries are created, edited, and published in their home workspace. Every other workspace reads the published ones."
+    },
+    "place": {
+      "notice": "These entries are edited in {{workspace}}. You see the ones it has published, and you can link to them.",
+      "empty": "{{workspace}} hasn't published any {{place}} entries yet"
+    },
+    "home": {
+      "title": "Shared entries",
+      "label": "Entries",
+      "hint": "Shared entries live in one home workspace and are created, edited, and published only there. Every other workspace reads the published ones and can link to them. Changing the home needs permission to read and publish this type in each workspace involved.",
+      "eachWorkspace": "Each workspace has its own",
+      "eachWorkspaceShort": "Each workspace",
+      "sharedFrom": "Shared from {{workspace}}",
+      "column": "Home workspace",
+      "apply": "Apply",
+      "setTitle": "Share entries of {{label}} from {{workspace}}?",
+      "setDescription": "Its entries live in {{workspace}} and are edited only there. Every other workspace reads the published ones and can link to them. Refused while another workspace has entries of it, or if you can't read and publish it in {{workspace}}.",
+      "moveTitle": "Move the home of {{label}} from {{from}} to {{workspace}}?",
+      "moveDescription": "Entries never move between workspaces, so this is refused while {{from}} or any other workspace has entries of it. You need permission to read and publish it in both {{from}} and {{workspace}}.",
+      "clearTitle": "Give each workspace its own {{label}} entries?",
+      "clearDescription": "Other workspaces stop reading the entries in {{workspace}}. Refused while their published entries link to them, or if you can't read and publish it in {{workspace}}.",
+      "kindNote": "Set on {{model}}: a kind's entries live where its parent's do.",
+      "scopeBlocked": "Its shared entries live in {{workspace}}. Give each workspace its own entries first.",
+      "saved": "Home workspace saved.",
+      "cleared": "Each workspace has its own entries again.",
+      "inUse": {
+        "entriesElsewhere_one": "Other workspaces still have {{count}} entry of this type. Entries never move between workspaces, so delete it first.",
+        "entriesElsewhere_other": "Other workspaces still have {{count}} entries of this type. Entries never move between workspaces, so delete them first.",
+        "linkedFromElsewhere_one": "{{count}} published entry in another workspace still links to these entries. Remove that link or unpublish that entry first.",
+        "linkedFromElsewhere_other": "{{count}} published entries in other workspaces still link to these entries. Remove those links or unpublish those entries first."
+      }
+    },
+    "referenced": {
+      "onlyElsewhere_one": "{{count}} published entry in another workspace links to it. Remove that link or unpublish that entry in its workspace first.",
+      "onlyElsewhere_other": "{{count}} published entries in other workspaces link to it. Remove those links or unpublish those entries in their workspaces first.",
+      "otherWorkspaces_one": "Also linked from {{count}} published entry in another workspace.",
+      "otherWorkspaces_other": "Also linked from {{count}} published entries in other workspaces.",
+      "linkNote_one": "{{count}} published entry in another workspace links to this.",
+      "linkNote_other": "{{count}} published entries in other workspaces link to this."
+    },
+    "relation": {
+      "notPublished": "Not published in {{workspace}} · {{id}}",
+      "typeFromHome": "{{type}} · from {{workspace}}",
+      "open": "Open {{item}} in {{workspace}}",
+      "notPublishedIssue": "{{workspace}} hasn't published this entry, so it can't be linked yet. Pick a published one, or publish it there first."
+    },
+    "snapshot": {
+      "changed": "Shared entries from {{homes}} changed",
+      "reads": "Reads shared entries from {{homes}}",
+      "home": "{{workspace}} (snapshot {{seq}})",
+      "deletedHome": "a deleted workspace"
     }
   },
   "sites": {
@@ -3699,6 +3847,180 @@
       "mixed": "Protected: readers naming schema version {{protected}} keep working. Not protected: readers naming schema version {{unprotected}}, and readers that name no schema version.",
       "about": "older schema versions",
       "hint": "A client can name the schema version it was built against and keep reading content in that shape, with renamed fields under their old API IDs and changed types converted back where they fit. Removed fields and values that do not fit read empty. A client that names no schema version gets the new shape at once."
+    }
+  },
+  "incoming": {
+    "title": "Incoming from {{name}}",
+    "fromNamed": "From {{name}}",
+    "meta": "{{url}} · workspace {{workspace}}",
+    "tableLabel": "Shipped change sets on the upstream",
+    "empty": "Nothing shipped there yet",
+    "emptyDescription": "Change sets shipped on the upstream workspace show up here to pull.",
+    "environmentMissing": "This environment doesn't exist",
+    "environmentMissingDescription": "It may have been deleted. Open Deployments, then Environments, to see the ones left.",
+    "shipped": "Shipped",
+    "contents": "Contents",
+    "snapshot": "Snapshot {{snapshot}}",
+    "pulledThere": "Pulled there from {{place}}",
+    "pulledFrom": "Pulled from {{place}}",
+    "pulled": "Pulled",
+    "shippedHere": "Shipped here",
+    "notPulled": "Not pulled",
+    "openChangeSet": "Open change set",
+    "dryRun": "Dry run",
+    "dryRunNamed": "Dry run “{{title}}”",
+    "dryRunTitle": "Dry run: “{{title}}”",
+    "dryRunDescription": "Shipped as snapshot {{snapshot}}, {{at}}. Nothing is written until you pull.",
+    "dryRunLoading": "Downloading the change set and checking it against this workspace…",
+    "runAgain": "Run again",
+    "closeDryRun": "Close the dry run",
+    "schemaChanges": "Schema changes",
+    "entryChanges": "Entry changes",
+    "mediaFiles": "Files to copy",
+    "mediaSize_one": "{{count}} file, {{size}}",
+    "mediaSize_other": "{{count}} files, {{size}}",
+    "thisWorkspace": "This workspace",
+    "pull": "Pull",
+    "pulling": "Starting…",
+    "pullStarted": "Pull started",
+    "pullBlocked": "Resolve what's listed above before pulling.",
+    "pullArrivesOpen": "It arrives as an open change set; you ship it here.",
+    "pullOverwrites_one": "Overwrites {{count}} entry changed on this workspace.",
+    "pullOverwrites_other": "Overwrites {{count}} entries changed on this workspace.",
+    "pullReplacesDefinitions_one": "Replaces {{count}} definition with the upstream's version.",
+    "pullReplacesDefinitions_other": "Replaces {{count}} definitions with the upstream's version.",
+    "alreadyPulled": "This change set is already on this workspace.",
+    "alreadyPulledTitle": "Already pulled",
+    "pullTitle": "Pull of “{{title}}”",
+    "pullStartedAt": "Started {{at}}",
+    "step": "Step {{step}} of {{steps}}: {{label}}",
+    "cancelPull": "Cancel pull",
+    "cancelTitle": "Cancel this pull?",
+    "cancelDescription": "Nothing has been created yet; files copied so far are removed.",
+    "canceled": "Pull canceled",
+    "done": "Pulled as an open change set. Review and ship it on this workspace.",
+    "refusedPull": "This workspace changed since the dry run. Run it again and choose what to overwrite.",
+    "statuses": {
+      "queued": "Waiting",
+      "fetching": "Downloading",
+      "planning": "Checking",
+      "transferring": "Copying files",
+      "creating": "Creating the change set",
+      "done": "Pulled",
+      "refused": "Refused",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "counts": {
+      "entries_one": "{{count}} entry",
+      "entries_other": "{{count}} entries",
+      "definitions_one": "{{count}} schema change",
+      "definitions_other": "{{count}} schema changes",
+      "none": "Nothing to bring"
+    },
+    "provenance": "Where it came from",
+    "origin": "Origin:",
+    "then": "Then:",
+    "hop": "{{place}}, workspace {{workspace}}: “{{title}}”, snapshot {{snapshot}}",
+    "definitions": {
+      "decisions": {
+        "create": "New",
+        "update": "Changed",
+        "delete": "Deleted",
+        "skip": "Already here",
+        "conflict": "Conflict"
+      },
+      "reasons": {
+        "alreadyApplied": "This workspace already has this version.",
+        "changedOnBoth": "Changed on this workspace too since the set's starting point. Make both match, then run the dry run again.",
+        "deletedOnTarget": "Deleted on this workspace, but the set changes it.",
+        "existsOnTarget": "This workspace has a different definition with this ID.",
+        "changedOnTargetBeforeDelete": "The set deletes it, but it changed on this workspace since.",
+        "alreadyDeleted": "This workspace already deleted it.",
+        "remoteOnly": "Only the upstream has it; nothing changes here.",
+        "otherWorkspace": "This definition ID belongs to another workspace of this instance.",
+        "otherScope": "It is shared on one instance and belongs to a single workspace on the other. Make the scopes match first.",
+        "invalid": "The upstream's version doesn't pass this workspace's checks:",
+        "definitionDiffers": "This workspace's version is different. Use the upstream's version, or make both match, then run the dry run again.",
+        "other": "It can't be applied to this workspace as it is."
+      },
+      "neededByEntries": "Needed by this set's entries. The set itself doesn't change it.",
+      "useUpstream": "Use the upstream's version",
+      "usesUpstream": "The arrived set updates it to the upstream's version."
+    },
+    "entries": {
+      "onThisWorkspace": "On this workspace",
+      "pulledValue": "Pulled",
+      "overwrite": "Overwrite on this workspace",
+      "draftKept": "This workspace has unpublished edits to this entry. They stay as a draft after shipping.",
+      "outcomes": {
+        "added": "New",
+        "updated": "Updated",
+        "unchanged": "Already here",
+        "conflict": "Conflict",
+        "restricted": "Not readable"
+      },
+      "reasons": {
+        "changedOnTarget": "Published on this workspace since. Overwrite it, or make it match and run the dry run again.",
+        "otherWorkspace": "This entry ID belongs to another workspace of this instance.",
+        "otherModel": "This entry has another content type here. Change its kind on this workspace first.",
+        "deletedOnTarget": "Deleted on this workspace, and a deleted entry's ID can't be reused. To bring it back, duplicate it on the upstream and pull a set that publishes the copy.",
+        "missingOnTarget": "Published on the upstream before this set, but it doesn't exist here. Overwrite to create it.",
+        "missingTarget": "It refers to something this workspace doesn't have.",
+        "invalidOnTarget": "It doesn't pass this workspace's validation.",
+        "uniqueTaken": "A unique value is already used by another entry here.",
+        "localeMissing": "Its locale doesn't exist on this workspace. Add the locale first.",
+        "invalidItemIds": "Its list item IDs clash with ones this workspace already uses for the entry.",
+        "pendingInOtherSet": "Another open change set here creates this entry too. Ship or discard that set first.",
+        "homeElsewhere": "It's a shared entry whose home is another workspace here. Pull it into that workspace instead.",
+        "other": "It can't be applied to this workspace as it is."
+      }
+    },
+    "media": {
+      "reasons": {
+        "otherWorkspace": "its ID belongs to another workspace of this instance.",
+        "checksum": "a file with the same ID has different content here.",
+        "typeNotAllowed": "its file type isn't one this workspace accepts."
+      },
+      "conflict": "{{filename}}: {{reason}}"
+    },
+    "blockers": {
+      "title": "Fix these on this workspace first",
+      "definitions_one": "{{count}} schema conflict",
+      "definitions_other": "{{count}} schema conflicts",
+      "entries_one": "{{count}} entry conflict",
+      "entries_other": "{{count}} entry conflicts",
+      "unchosen_one": "{{count}} entry was published on this workspace since. Choose “Overwrite on this workspace” on it to pull anyway.",
+      "unchosen_other": "{{count}} entries were published on this workspace since. Choose “Overwrite on this workspace” on each to pull anyway.",
+      "unchosenDefinitions_one": "{{count}} definition this set's entries need is different here. Choose “Use the upstream's version” on it to pull anyway.",
+      "unchosenDefinitions_other": "{{count}} definitions this set's entries need are different here. Choose “Use the upstream's version” on each to pull anyway."
+    },
+    "refused": {
+      "title": "Your role can't pull this set",
+      "readAll": "Pulling needs read access to every field of every entry this set touches here.",
+      "restricted_one": "{{count}} entry of a type you can't read in full",
+      "restricted_other": "{{count}} entries of types you can't read in full"
+    },
+    "staleOverwrite": "This changed since the dry run. Run it again.",
+    "nothingToChange": "Nothing to change here",
+    "refusedConflicts_one": "The pull found {{count}} conflict.",
+    "refusedConflicts_other": "The pull found {{count}} conflicts.",
+    "dryRunAgain": "Run the dry run again",
+    "asks": {
+      "title": "Shipping it here will ask you to",
+      "breaking": "Confirm a breaking change to the API",
+      "destructive": "Confirm that it removes data"
+    },
+    "openSets": "Open change sets here touch the same definitions:",
+    "banner": {
+      "title": "Pulled from {{environment}}, workspace {{workspace}}",
+      "upstreamSet": "“{{title}}”, shipped there as snapshot {{snapshot}}.",
+      "pulledAt": "Pulled {{at}}.",
+      "staged": "It holds {{size}} of copied files until it ships."
+    },
+    "item": {
+      "pulled": "Pulled",
+      "overwrites": "Overwrites changes here"
     }
   }
 }

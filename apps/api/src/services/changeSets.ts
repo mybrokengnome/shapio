@@ -1,6 +1,7 @@
 import type { Transaction } from 'kysely';
 import { CHANGE_SET_EVENTS } from '../constants/publishing.js';
 import { entryNotFound } from '../content/errors.js';
+import { discardStagedMedia } from '../content/promotion/stagedMedia.js';
 import { isForeignKeyViolation } from '../db/sql/errors.js';
 import type { DB } from '../db/types.js';
 import { AppError } from '../helpers/appError.js';
@@ -264,7 +265,11 @@ export const updateChangeSet = async (
   return getChangeSet(context, id);
 };
 
-/** Keeps the set as history and deletes its drafts; a scheduled set's job finds it discarded and stops. */
+/**
+ * Keeps the set as history and deletes its drafts; a scheduled set's job finds it discarded and stops. A set
+ * pulled from an environment gives its promotion key up (the upstream set can be pulled again) and its staged
+ * media files are purged. Its items that would have created their entry at ship created nothing.
+ */
 export const discardChangeSet = async (
   context: ContentServiceContext,
   id: string,
@@ -278,6 +283,11 @@ export const discardChangeSet = async (
       trx,
     );
     await schemaDraftsRepository.deleteForSet(id, trx);
+    if (row.promotion_key !== null) {
+      await changeSetsRepository.clearPromotionKey(id, trx);
+    }
+    // The media files it brought were never asset rows: they are purged.
+    await discardStagedMedia(trx, row);
     await writeOutboxEvent(trx, {
       type: CHANGE_SET_EVENTS.discarded,
       aggregateType: 'change_set',

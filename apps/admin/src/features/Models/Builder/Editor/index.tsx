@@ -26,6 +26,7 @@ import { ActionFooter } from '../ActionFooter';
 import { ChangeProgress } from '../ChangeProgress';
 import { ContractFixSheet } from '../ContractFixSheet';
 import { DefinitionNamesContext } from '../definitionNames';
+import { Home } from '../DefinitionPanel/Home';
 import { Scope } from '../DefinitionPanel/Scope';
 import { FieldList } from '../FieldList';
 import { FieldPanel } from '../FieldPanel';
@@ -149,18 +150,36 @@ export const Editor = ({ category, id, detail }: EditorProps) => {
   // The active definition resolved the same way, so a re-parent's sentences can name inherited fields.
   const resolvedBase = base && isModel ? (models.resolve(base.id) ?? base) : base;
 
+  const { home } = detail;
+  // Shared entries (plan shared-content, D10): only a shared collection or single type holds entries to home.
+  const homeable = isModel && detail.scope === 'network' && isModelDefinition(draft);
   const scopeSection = multiSite ? (
-    <Scope
-      category={category}
-      id={id}
-      label={draft.label}
-      scope={detail.scope}
-      blocked={dirty || changeRunning || flow.applying}
-      locked={locked}
-      onConflict={() => setScopeConflict(true)}
-      parentLabel={parentLabel}
-      kindCount={descendantCount}
-    />
+    <>
+      <Scope
+        category={category}
+        id={id}
+        label={draft.label}
+        scope={detail.scope}
+        blocked={dirty || changeRunning || flow.applying}
+        locked={locked}
+        onConflict={() => setScopeConflict(true)}
+        parentLabel={parentLabel}
+        kindCount={descendantCount}
+        homeName={home?.name}
+      />
+      {homeable ? (
+        <Home
+          id={id}
+          label={draft.label}
+          home={home}
+          blocked={dirty || changeRunning || flow.applying}
+          locked={locked}
+          onConflict={() => setScopeConflict(true)}
+          parentLabel={parentLabel}
+          kindCount={descendantCount}
+        />
+      ) : null}
+    </>
   ) : null;
 
   const saveActions = {

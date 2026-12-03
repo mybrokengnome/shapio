@@ -9,14 +9,19 @@ import type { SchemaDefinition } from '../types/definitions.js';
  * - changed on both → refuse and show the diff, like a rejected non-fast-forward push.
  *
  * Deletions need `prune`. Identical content on both sides is never a conflict.
+ *
+ * The base may carry its hash alone (`version` absent): a change set pulled from another instance knows the
+ * definition it was based on by content only, since versions are per instance (plan promotion §7). The
+ * target then counts as unchanged since the base only when its content equals it.
  */
 export type SyncSide = { version: number; hash: string };
+export type SyncBase = { version?: number; hash: string };
 export type SyncLocal = { definition: SchemaDefinition; hash: string };
 export type SyncRemote = SyncSide & { definition: SchemaDefinition };
 
 export type SyncInput = {
   local?: SyncLocal;
-  base?: SyncSide;
+  base?: SyncBase;
   remote?: SyncRemote;
   prune: boolean;
 };
@@ -34,12 +39,12 @@ export type SyncDecision =
   | { action: 'delete'; expectedVersion: number }
   | { action: 'conflict'; reason: SyncConflictReason };
 
-const unchangedSinceBase = (remote: SyncSide, base: SyncSide) =>
-  remote.version === base.version || remote.hash === base.hash;
+const unchangedSinceBase = (remote: SyncSide, base: SyncBase) =>
+  (base.version !== undefined && remote.version === base.version) || remote.hash === base.hash;
 
 const decideForLocal = (
   local: SyncLocal,
-  base: SyncSide | undefined,
+  base: SyncBase | undefined,
   remote: SyncRemote | undefined,
 ): SyncDecision => {
   if (base && local.hash === base.hash) {

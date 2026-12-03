@@ -1,7 +1,9 @@
 import type { Transaction } from 'kysely';
+import type { EntryOwnership } from '../content/compiler/policy.js';
 import { publishingDisabled, unknownLocale } from '../content/errors.js';
 import { writeLocaleFor } from '../content/locales.js';
 import { resolveModelById, modelNotFound, type ContentModel } from '../content/model.js';
+import type { PromotionItem } from '../content/promotion/format.js';
 import {
   syncEntryUniqueValues,
   touchEntry,
@@ -17,6 +19,8 @@ import * as entriesRepository from '../repositories/entries.js';
 import * as entryHeadsRepository from '../repositories/entryHeads.js';
 import type { HeadRecord } from '../repositories/entryHeads.js';
 import { createSeqAllocator, type SeqAllocator, type SnapshotMeta } from '../repositories/publications.js';
+import type { SchemaSnapshot } from '../schema/snapshot.js';
+import { auditChangeSet } from '../services/changeSets.js';
 import {
   assertEntryVisible,
   auditEntry,
@@ -26,9 +30,18 @@ import {
 } from '../services/contentAccess.js';
 import {
   publishLocalesInTransaction,
+  publishPromotionInTransaction,
   publishRevisionInTransaction,
   type PublishTransaction,
 } from '../services/contentPublishing.js';
+import { createReadableFieldsOf } from '../services/entryReadAccess.js';
+import {
+  findGuardFailures,
+  loadPreShipState,
+  promotionTargetMoved,
+  type GuardFailure,
+  type GuardTarget,
+} from './promotionGuard.js';
 
 /**
  * Publishes and unpublishes several (entry, locale) items in ONE transaction with ONE publication sequence
@@ -52,6 +65,11 @@ export type PublicationItem = {
   sourceRevisionId?: string | null;
   /** Strict ships: the draft head version the reviewer saw; a moved draft stops the batch (409). */
   expectedDraftVersion?: number;
+  /**
+   * A pulled change set's item (plan promotion §5): publishes (or unpublishes) after the guard, with the data
+   * it carries instead of a draft or revision. `changeSetId`: the set, whose timeline notes a kept draft.
+   */
+  promotion?: { item: PromotionItem; changeSetId: string };
 };
 
 export type PublicationResult = {
@@ -65,9 +83,14 @@ export type PublicationResult = {
    */
   snapshot: number | null;
   revisionId: string | null;
+  /** A pulled item's publish whose locale kept its draft (it held other content than what was live). */
+  draftKept?: boolean;
 };
 
-/** Which item stopped the batch, and why. Thrown after the transaction rolled back. */
+/**
+ * Which item stopped the batch, and why. Thrown after the transaction rolled back. An empty `ref` names no item
+ * (the failing item is on an entry the caller may not read in full): `details.ref` is then left out.
+ */
 export class PublicationItemError extends AppError {
   readonly ref: string;
 
@@ -77,7 +100,10 @@ export class PublicationItemError extends AppError {
       cause instanceof AppError ? cause.statusCode : 500,
       cause instanceof AppError ? cause.code : 'PUBLICATION_FAILED',
       message,
-      { ref, ...(cause instanceof AppError && cause.details !== undefined ? { cause: cause.details } : {}) },
+      {
+        ...(ref ? { ref } : {}),
+        ...(cause instanceof AppError && cause.details !== undefined ? { cause: cause.details } : {}),
+      },
       { cause },
     );
     this.name = 'PublicationItemError';
@@ -245,7 +271,7 @@ const publishRevisionItems = async (
 const publishEntryItems = async (context: ContentServiceContext, step: EntryStep, entryId: string) => {
   const { write, items, heads } = step;
   const targets = items
-    .filter((item) => item.action === 'publish')
+    .filter((item) => item.action === 'publish' && !item.promotion)
     .map((item) => ({
       item,
       locale: localeOf(context, write.model, item, heads, item.sourceRevisionId ? 'published' : 'draft'),
@@ -298,6 +324,61 @@ const publishEntryItems = async (context: ContentServiceContext, step: EntryStep
       fromDraft[0];
     throw new PublicationItemError(failing?.item.ref ?? entryId, error);
   }
+};
+
+/**
+ * The locale a pulled item writes: its own for a localized model; for a non-localized one the locale the
+ * entry's heads are in, or the default locale for an entry the pull created (no heads yet).
+ */
+const promotionLocaleOf = (
+  context: ContentServiceContext,
+  model: ContentModel,
+  item: PublicationItem,
+  heads: readonly HeadRecord[],
+): string =>
+  model.definition.localized
+    ? writeLocaleFor(context.snapshot, model.definition, item.locale)
+    : (heads.find((head) => head.entry_id === item.entryId)?.locale ??
+      writeLocaleFor(context.snapshot, model.definition, undefined));
+
+/** Pulled items that publish (their guard passed before any item of the batch was written). */
+const publishPromotionItems = async (context: ContentServiceContext, step: EntryStep, entryId: string) => {
+  const results: PublicationResult[] = [];
+  for (const item of step.items) {
+    if (item.action !== 'publish' || !item.promotion) {
+      continue;
+    }
+    const locale = promotionLocaleOf(context, step.write.model, item, step.heads);
+    try {
+      const published = await publishPromotionInTransaction(
+        publishTransactionOf(context, step),
+        entryId,
+        locale,
+        item.promotion.item,
+        step.heads,
+      );
+      if (published.draftKept) {
+        await auditChangeSet(
+          step.write.trx,
+          context,
+          item.promotion.changeSetId,
+          'change_set.item_draft_kept',
+          {
+            itemId: item.ref,
+            entryId,
+            locale,
+          },
+        );
+      }
+      results.push({
+        ...resultOf(item, entryId, locale, published),
+        ...(published.draftKept ? { draftKept: true } : {}),
+      });
+    } catch (error) {
+      throw error instanceof PublicationItemError ? error : new PublicationItemError(item.ref, error);
+    }
+  }
+  return results;
 };
 
 const unpublishEntryItems = async (context: ContentServiceContext, step: EntryStep, entryId: string) => {
@@ -358,6 +439,7 @@ const processEntry = async (
   const step = { write, items, heads, seq };
   const results = [
     ...(await publishEntryItems(context, step, entryId)),
+    ...(await publishPromotionItems(context, step, entryId)),
     ...(await unpublishEntryItems(context, step, entryId)),
   ];
   await syncEntryUniqueValues(write, entryId);
@@ -365,15 +447,116 @@ const processEntry = async (
   for (const action of ['publish', 'unpublish'] as const) {
     const done = results.filter((result) => result.action === action);
     if (done.length > 0) {
+      const kept = done.filter((result) => result.draftKept).map((result) => result.locale);
       await auditEntry(trx, context, model, `content.${action}`, entryId, {
         locales: done.map((result) => result.locale),
         snapshot: done.find((result) => result.snapshot !== null)?.snapshot ?? null,
         revisions: done.flatMap((result) => (result.revisionId ? [result.revisionId] : [])),
         via,
+        ...(kept.length > 0 ? { draftKept: kept } : {}),
       });
     }
   }
   return results;
+};
+
+export type BatchOptions = {
+  /**
+   * The schema active before this transaction, when the caller activated schema in it (a change set ships
+   * after its schema flip): the pulled items' guard hashes the content live before the ship with the models
+   * it was stored under. Defaults to `context.snapshot`.
+   */
+  preShipSnapshot?: SchemaSnapshot;
+};
+
+type BatchEntries = { ids: readonly string[]; byId: ReadonlyMap<string, PublicationItem[]> };
+
+type PromotionPublicationItem = PublicationItem & { promotion: NonNullable<PublicationItem['promotion']> };
+
+const isPromotion = (item: PublicationItem): item is PromotionPublicationItem => item.promotion !== undefined;
+
+/**
+ * The pulled items' guard (plan promotion §5.1), before anything of the batch is written: each item's expected
+ * state must be this instance's state before the ship, or the whole batch stops (409 PROMOTION_TARGET_MOVED,
+ * listing every failing item). Locks every entry of the batch first, in ID order (the order `processEntry`
+ * locks them in again), so nothing moves between the check and the publish.
+ */
+const guardPromotions = async (
+  context: ContentServiceContext,
+  trx: Transaction<DB>,
+  batch: { entries: BatchEntries; models: ReadonlyMap<string, ResolvedModel>; seq: SeqAllocator },
+  options: BatchOptions,
+) => {
+  const promoted = batch.entries.ids.flatMap((id) => (batch.entries.byId.get(id) ?? []).filter(isPromotion));
+  if (promoted.length === 0) {
+    return;
+  }
+  // Taken already only when this transaction's schema activation rolled live heads' log rows (a conversion).
+  const activatedSeq = batch.seq.taken();
+  const heads: HeadRecord[] = [];
+  const rows = new Map<string, EntryOwnership>();
+  for (const entryId of batch.entries.ids) {
+    const row = await entriesRepository.lockLive(
+      entryId,
+      batch.entries.byId.get(entryId)?.[0]?.modelId ?? '',
+      context.site.id,
+      trx,
+    );
+    if (row) {
+      rows.set(entryId, row);
+    }
+    heads.push(...(await entryHeadsRepository.lockForEntry(entryId, trx)));
+  }
+  const state = await loadPreShipState(trx, {
+    siteId: context.site.id,
+    entryIds: [...new Set(promoted.map((item) => item.entryId))],
+    activatedSeq,
+  });
+  const before = options.preShipSnapshot ?? context.snapshot;
+  const targets = promoted.map((item): GuardTarget => {
+    const { model } = batch.models.get(item.modelId) as ResolvedModel;
+    const locale = promotionLocaleOf(context, model, item, heads);
+    return {
+      ref: item.ref,
+      entryId: item.entryId,
+      locale,
+      promotion: item.promotion.item,
+      current: state.get(`${item.entryId}:${locale}`) ?? null,
+      model: resolveModelById(before, item.modelId) ?? model,
+    };
+  });
+  const failures = findGuardFailures(targets);
+  if (failures.length > 0) {
+    const shown = await readableFailures(context, trx, failures, { rows, targets });
+    // Only an item the shipper may read in full is named (security review L-A): the error, the set's stored
+    // error, its failed item, the audit row and the outbox event all take it from here.
+    throw new PublicationItemError(
+      shown[0]?.itemId ?? '',
+      promotionTargetMoved(shown, failures.length - shown.length),
+    );
+  }
+};
+
+/** The guard failures on entries the shipper may read in full (every field, row condition included). */
+const readableFailures = async (
+  context: ContentServiceContext,
+  trx: Transaction<DB>,
+  failures: readonly GuardFailure[],
+  { rows, targets }: { rows: ReadonlyMap<string, EntryOwnership>; targets: readonly GuardTarget[] },
+) => {
+  const readableFieldsOf = createReadableFieldsOf(context, trx);
+  const models = new Map(targets.map((target) => [target.ref, target.model]));
+  const shown: GuardFailure[] = [];
+  for (const failure of failures) {
+    const model = models.get(failure.itemId) as ContentModel | undefined;
+    const fields = model
+      ? await readableFieldsOf(model, model.definition.id, rows.get(failure.entryId) ?? null)
+      : [];
+    if (model && fields.length === model.definition.fields.length) {
+      shown.push(failure);
+    }
+  }
+  return shown;
 };
 
 /**
@@ -387,6 +570,7 @@ export const runPublicationBatchInTransaction = async (
   items: readonly PublicationItem[],
   via: string,
   seq: SeqAllocator,
+  options: BatchOptions = {},
 ): Promise<PublicationResult[]> => {
   const models = await resolveModels(context, trx, items);
   await guardModelVersions(
@@ -399,8 +583,10 @@ export const runPublicationBatchInTransaction = async (
   for (const item of items) {
     byEntry.set(item.entryId, [...(byEntry.get(item.entryId) ?? []), item]);
   }
+  const entries: BatchEntries = { ids: [...byEntry.keys()].sort(), byId: byEntry };
+  await guardPromotions(context, trx, { entries, models, seq }, options);
   const results: PublicationResult[] = [];
-  for (const entryId of [...byEntry.keys()].sort()) {
+  for (const entryId of entries.ids) {
     const entryItems = byEntry.get(entryId) ?? [];
     const resolved = models.get(entryItems[0]?.modelId ?? '') as ResolvedModel;
     results.push(

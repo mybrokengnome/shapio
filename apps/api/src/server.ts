@@ -24,7 +24,7 @@ import {
   createContentHealthJobHandlers,
   ensureHealthSweepScheduled,
 } from './jobs/contentHealth.js';
-import { createJobHandlers } from './jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from './jobs/handlers/index.js';
 import { createRetentionJobHandlers, ensureRetentionScheduled } from './jobs/retention.js';
 import { createWorker, type Worker } from './jobs/worker.js';
 import { createLogger } from './logger.js';
@@ -104,9 +104,14 @@ export const createConfiguredWorker = async (
       ...createAdminEmailJobHandlers(email),
       ...createAppUserEmailJobHandlers({ ...email, appAuth: config.appAuth }),
       ...createSchemaJobHandlers({ db, ports: createContentPorts(db) }),
+      ...createSharedEntriesJobHandlers({ db }),
       ...createMediaJobHandlers({ db, storage }),
       ...createTransferJobHandlers({ db, storage }),
-      ...createPublishingJobHandlers(publishing),
+      ...createPublishingJobHandlers(publishing, {
+        storage,
+        maxUploadBytes: config.storage.maxUploadBytes,
+        allowedTypes: config.storage.allowedTypes,
+      }),
       ...extensions.jobHandlers,
       ...createRetentionJobHandlers(db, {
         days: config.retention.days,

@@ -58,6 +58,9 @@ export type DraftWrite = {
   reason: RevisionReason;
 };
 
+/** Who a revision names as its author (`content_revisions.author_type`, `author_id`). */
+export type RevisionAuthor = { type: string; id: string | null };
+
 const insertRevision = (
   context: WriteContext,
   input: {
@@ -66,9 +69,11 @@ const insertRevision = (
     data: ContentData;
     reason: RevisionReason;
     parentRevisionId: string | null;
+    /** Defaults to the context's actor. */
+    author?: RevisionAuthor;
   },
 ) => {
-  const author = actorColumns(context.actor);
+  const author = input.author ?? actorColumns(context.actor);
   return contentRevisionsRepository.insert(
     {
       entryId: input.entryId,
@@ -220,6 +225,70 @@ export const publishRevision = async (
   });
   await movePublishedHead(context, { ...input, revisionId: revision.id });
   return revision.id;
+};
+
+/**
+ * Publishes data that no draft or earlier revision of this entry holds (a pulled change set's item, plan
+ * promotion §5): a new `publish` revision, parent the published revision it replaces (none for a first
+ * publish), authored by `author`, and the published head moved to it. The data must be validated already.
+ * Returns the revision ID.
+ */
+export const publishData = async (
+  context: WriteContext,
+  input: {
+    entryId: string;
+    locale: string;
+    data: ContentData;
+    published: HeadRecord | undefined;
+    seq: number;
+    author: RevisionAuthor;
+  },
+): Promise<string> => {
+  const revision = await insertRevision(context, {
+    entryId: input.entryId,
+    locale: input.locale,
+    data: input.data,
+    reason: 'publish',
+    parentRevisionId: input.published?.revision_id ?? null,
+    author: input.author,
+  });
+  await movePublishedHead(context, { ...input, revisionId: revision.id });
+  return revision.id;
+};
+
+/**
+ * Points a locale's draft head at an existing revision with exactly its data (no new revision): the draft of a
+ * pulled item follows the revision it published, so the locale reads `published`. Inserts the head when the
+ * locale has no draft yet (an entry created by a pull).
+ */
+export const pointDraftAt = async (
+  context: WriteContext,
+  input: {
+    entryId: string;
+    locale: string;
+    revisionId: string;
+    data: ContentData;
+    previous: HeadRecord | undefined;
+  },
+): Promise<void> => {
+  const head = {
+    entryId: input.entryId,
+    modelId: context.model.definition.id,
+    locale: input.locale,
+    state: 'draft' as const,
+    revisionId: input.revisionId,
+    data: input.data,
+    autosavedAt: null,
+    now: context.now,
+  };
+  await (input.previous
+    ? entryHeadsRepository.update(head, context.trx)
+    : entryHeadsRepository.insert(head, context.trx));
+  await syncHeadDerivations(
+    context,
+    { entryId: input.entryId, locale: input.locale, state: 'draft' },
+    input.data,
+  );
 };
 
 /** Takes one locale offline (its edges go with the head). */

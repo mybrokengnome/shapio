@@ -93,7 +93,7 @@ export const usePublishing = ({
           onConflict(error);
           return true;
         }
-        reportError(error, 'publishing an entry');
+        reportError(error, 'publishing an entry', () => void publish());
         return false;
       }
     });
@@ -124,7 +124,7 @@ export const usePublishing = ({
           onConflict(error);
           return;
         }
-        reportError(error, 'publishing other locales');
+        reportError(error, 'publishing other locales', () => void publishOthers(others));
       }
     });
   };
@@ -138,7 +138,7 @@ export const usePublishing = ({
         onEntry(await unpublishMutation.mutateAsync({ id: entryId, locales }));
         toast.success(t('content.form.unpublishedToast'));
       } catch (error) {
-        reportError(error, 'unpublishing an entry');
+        reportError(error, 'unpublishing an entry', () => void unpublish());
       }
     });
 

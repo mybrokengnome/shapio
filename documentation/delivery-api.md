@@ -59,7 +59,7 @@ Server 0.8.2 or later; `Shapio-Site` and `?site=` work on every version.
 Naming a different workspace than the token's is refused with `403 SITE_MISMATCH`, never redirected, and so is a
 request whose header and query parameter disagree (or that sends both spellings with different keys). An unknown
 key is `404 SITE_NOT_FOUND`. Entries of another workspace read as not found, and relations never cross
-workspaces.
+workspaces, except to shared entries (below).
 
 ```sh
 curl "$SHAPIO_URL/api/content/articles?workspace=marketing"
@@ -68,6 +68,18 @@ curl "$SHAPIO_URL/api/content/articles?workspace=marketing"
 Anonymous reads get what the app roles bound to the request workspace's `public` audience grant. The primary
 workspace binds the built-in **public** role; a new workspace binds none, so it serves nothing anonymously until
 you bind one ([Workspaces](workspaces.md#app-users-and-anonymous-access)).
+
+**Shared entries.** A content type can have a [home workspace](workspaces.md#shared-entries): its entries live
+there and every workspace reads them. From any other workspace, its list, single-entry, and populate reads serve
+the home's **published** entries, under the reading workspace's own token, roles, and field visibility; drafts
+are never served outside the home, even to a token that reads drafts. A relation to a shared entry the home has
+not published reads as `null`. A write can add a link to a shared entry only while it is published; a link
+already stored stays valid after the home unpublishes it. Writes to shared entries from another workspace are
+refused with `403 SHARED_ENTRY_HOME_ONLY`.
+
+```sh
+curl "$SHAPIO_URL/api/content/posts?workspace=blog&populate=author" -H "Authorization: Bearer $BLOG_TOKEN"
+```
 
 `GET /api/workspace` returns the request's workspace as delivery sees it: its key and name, and the website's
 SEO defaults (`GET /api/site` answers the same).
@@ -353,7 +365,9 @@ curl -H "Authorization: Bearer $SHAPIO_DELIVERY_TOKEN" "$SHAPIO_URL/api/content/
 ```
 
 A static site build should read the current snapshot once at the start and pass it with every request: then
-a publish in the middle of the build cannot produce a site that mixes two moments. Without `snapshot`, which
+a publish in the middle of the build cannot produce a site that mixes two moments. Snapshot numbers are per
+workspace; a workspace that reads [shared entries](workspaces.md#snapshots-and-shared-entries) takes a new
+number when they change in their home, and each of its numbers keeps serving the same shared entries. Without `snapshot`, which
 related entries a response shows is checked against what is live when it is answered, so an entry published a
 moment after `meta.snapshot` may already appear; an unpublished one never does. The
 [example site](example-site.md) does exactly this, and Shapio's deployment triggers carry the snapshot to build.

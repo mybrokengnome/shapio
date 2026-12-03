@@ -23,6 +23,8 @@ import type {
   SchemaSettings,
   SchemaSummary,
   SetDefaultLocaleResult,
+  SetHomeInput,
+  SetHomeOutcome,
   UpdateDefinitionInput,
   UpdateLocaleInput,
   UpdateSchemaSettingsInput,
@@ -78,7 +80,16 @@ export const createDefinitionApi = (request: RequestFn, category: DefinitionCate
 
 /** Schema-wide endpoints: the version summary, planned-change status, the read-only lock, locales. */
 export const createSchemaApi = (request: RequestFn) => ({
-  models: createDefinitionApi(request, 'model'),
+  models: {
+    ...createDefinitionApi(request, 'model'),
+    /**
+     * Sets, moves, or clears (`siteId: null`) the home workspace of a shared content type's entries. Needs
+     * schema rights on every workspace, as a scope change. 409 `HOME_IN_USE` while entries elsewhere hold it
+     * back; 400 `HOME_NOT_ALLOWED` on a kind, a component, or an interface.
+     */
+    setHome: (id: string, body: SetHomeInput) =>
+      request<SetHomeOutcome>(`${withId(ADMIN_PATHS.models, id)}/home`, { method: 'PUT', body }),
+  },
   components: createDefinitionApi(request, 'component'),
   interfaces: createDefinitionApi(request, 'interface'),
   schema: {

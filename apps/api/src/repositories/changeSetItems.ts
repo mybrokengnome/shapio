@@ -1,4 +1,5 @@
 import type { ExpressionBuilder, Kysely, Selectable, Transaction } from 'kysely';
+import type { PromotionItem } from '../content/promotion/format.js';
 import { db } from '../db/index.js';
 import { jsonObject } from '../db/sql/json.js';
 import { rowLessThan } from '../db/sql/rows.js';
@@ -97,6 +98,61 @@ export const insertEntryItems = async (
     )
     .execute();
 };
+
+/**
+ * One entry item of a pulled set (plan promotion): `source_revision_id` stays null, `promotion` holds the rest.
+ * `entryId` is null for an entry the ship creates (`promotion.newEntryId` names it).
+ */
+export type NewPromotionItem = {
+  entryId: string | null;
+  modelId: string;
+  locale: string;
+  action: 'publish' | 'unpublish';
+  promotion: PromotionItem;
+};
+
+/** A pulled set's entry items, in bundle order, after any already in the set. */
+export const insertPromotionItems = async (
+  changeSetId: string,
+  items: readonly NewPromotionItem[],
+  trx: Executor = db,
+) => {
+  if (items.length === 0) {
+    return;
+  }
+  const first = await trx
+    .selectFrom('change_set_items')
+    .select((eb) => eb.fn.coalesce(eb(eb.fn.max('position'), '+', eb.lit(1)), eb.lit(0)).as('next'))
+    .where('change_set_id', '=', changeSetId)
+    .executeTakeFirst();
+  const start = Number(first?.next ?? 0);
+  await trx
+    .insertInto('change_set_items')
+    .values(
+      items.map((item, index) => ({
+        change_set_id: changeSetId,
+        site_id: setSiteOf(changeSetId),
+        kind: 'entry',
+        position: start + index,
+        entry_id: item.entryId,
+        model_id: item.modelId,
+        locale: item.locale,
+        action: item.action,
+        source_revision_id: null,
+        promotion: JSON.stringify(item.promotion),
+      })),
+    )
+    .execute();
+};
+
+/** Names the entry the ship just created on the items that create it (`refs`: item IDs). */
+export const fillEntryId = (itemIds: readonly string[], entryId: string, trx: Executor = db) =>
+  trx
+    .updateTable('change_set_items')
+    .set({ entry_id: entryId })
+    .where('id', 'in', itemIds)
+    .where('entry_id', 'is', null)
+    .execute();
 
 export const insertSchemaItem = (changeSetId: string, schemaDraftId: string, trx: Executor = db) =>
   trx
@@ -276,7 +332,16 @@ export const listFingerprintFieldsForSets = (changeSetIds: readonly string[], ex
     ? Promise.resolve([])
     : executor
         .selectFrom('change_set_items')
-        .select(['id', 'change_set_id', 'kind', 'action', 'source_revision_id', 'entry_id', 'locale'])
+        .select([
+          'id',
+          'change_set_id',
+          'kind',
+          'action',
+          'source_revision_id',
+          'entry_id',
+          'locale',
+          'promotion',
+        ])
         .where('change_set_id', 'in', changeSetIds)
         .execute();
 

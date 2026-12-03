@@ -45,6 +45,8 @@ export const ADMIN_PATHS = {
   deploymentConnections: '/api/admin/deployments/connections',
   deploymentConnectionSummaries: '/api/admin/deployments/connection-summaries',
   deploymentRuns: '/api/admin/deployments/runs',
+  environments: '/api/admin/environments',
+  promotions: '/api/admin/promotions',
   preview: '/api/admin/preview',
   previewTokens: '/api/admin/preview/tokens',
 } as const;

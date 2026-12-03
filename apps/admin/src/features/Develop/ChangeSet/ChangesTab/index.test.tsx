@@ -47,6 +47,8 @@ const SHIPPED_SET: ChangeSet = {
     approvedBy: null,
     approvedAt: null,
   },
+  promotedFrom: null,
+  stagedMediaBytes: null,
   items: [],
   shippedBy: { type: 'admin', id: 'a2', name: 'Grace Shipper' },
 };
@@ -64,6 +66,9 @@ const reviewOf = (changeSet: ChangeSet): ChangeSetReview => ({
       action: 'publish',
       sourceRevisionId: null,
       draftVersion: null,
+      pulled: false,
+      newEntry: false,
+      overwrites: false,
       liveState: 'published',
       fields: [
         {

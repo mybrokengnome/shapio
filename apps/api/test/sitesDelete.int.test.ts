@@ -244,6 +244,42 @@ describe('deleting a site with deleted content', () => {
     expect(audit).toHaveLength(1);
   });
 
+  it('purges a deleted entry with a long revision history (MySQL checks the parent key row by row)', async () => {
+    const siteId = await createSite('history');
+    const entry = await createEntry('history', 'tag', { name: 'v1' });
+    let version = entry.version;
+    for (const name of ['v2', 'v3', 'v4']) {
+      const updated = expectStatus(
+        await network.request({
+          method: 'PUT',
+          url: `/api/admin/content/tag/${entry.id}`,
+          payload: { expectedVersion: version, data: { name } },
+          headers: { [SITE_HEADER]: 'history' },
+        }),
+        200,
+      ).json<EntryBody>();
+      version = updated.version;
+      expectStatus(await on('history').post(`/api/admin/content/tag/${entry.id}/publish`, {}), 200);
+    }
+    const revisions = () =>
+      database.current.db
+        .selectFrom('content_revisions')
+        .select(['id', 'parent_revision_id'])
+        .where('entry_id', '=', entry.id)
+        .execute();
+    const history = await revisions();
+    // A chain several generations deep: every revision but the first names a parent.
+    expect(history.length).toBeGreaterThanOrEqual(4);
+    expect(history.filter((row) => row.parent_revision_id !== null).length).toBeGreaterThanOrEqual(3);
+    await deleteEntry('history', 'tag', entry.id);
+
+    expect((await deleteSite(siteId)).statusCode).toBe(204);
+    expect(await revisions()).toEqual([]);
+    expect(
+      await database.current.db.selectFrom('entries').select('id').where('id', '=', entry.id).execute(),
+    ).toEqual([]);
+  });
+
   it('keeps refusing a site with a live entry, and never deletes the primary site', async () => {
     const siteId = await createSite('busy');
     const kept = await createEntry('busy', 'tag', { name: 'Kept' });

@@ -1,4 +1,18 @@
-import { categoryOfKind, effectiveTitleField, type DefinitionCategory } from '@shapio/schema';
+import {
+  categoryOfKind,
+  effectiveTitleField,
+  type DefinitionCategory,
+  type FieldDefinition,
+} from '@shapio/schema';
+import { resolveModelById } from '../content/model.js';
+import {
+  readPromotedFrom,
+  readPromotionItem,
+  readStagedMedia,
+  type PromotedFrom,
+} from '../content/promotion/format.js';
+import { createsEntryAtShip, itemEntryIdOf } from '../content/promotion/items.js';
+import { stagedBytesOf } from '../content/promotion/stagedMedia.js';
 import type { Database } from '../db/index.js';
 import { AppError } from '../helpers/appError.js';
 import type { PermissionEvaluator, Principal } from '../permissions/types.js';
@@ -6,6 +20,7 @@ import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
 import type { ChangeSetItemRow, EntryHeadRow } from '../repositories/changeSetItems.js';
 import * as changeSetsRepository from '../repositories/changeSets.js';
 import type { ChangeSetRow } from '../repositories/changeSets.js';
+import * as entriesRepository from '../repositories/entries.js';
 import * as publicationSnapshotsRepository from '../repositories/publicationSnapshots.js';
 import * as schemaChangeJobsRepository from '../repositories/schemaChangeJobs.js';
 import * as schemaDraftsRepository from '../repositories/schemaDrafts.js';
@@ -19,6 +34,7 @@ import {
   type ChangeSetApprovalSummaryView,
   type ChangeSetApprovalView,
 } from './changeSetApprovalViews.js';
+import { createReadableFieldsOf } from './entryReadAccess.js';
 
 /**
  * Change set views (the shapes in routes/admin/changeSets/schemas.ts) and the errors every change-set
@@ -41,6 +57,11 @@ export type EntryItemView = {
   sourceRevisionId: string | null;
   status: 'pending' | 'done' | 'failed';
   error: string | null;
+  /**
+   * A pulled item whose entry does not exist here yet: the ship creates it (with `entryId`). Until then
+   * there is no entry to open; the title comes from what the item publishes.
+   */
+  newEntry: boolean;
 };
 
 export type SchemaOperation = 'create' | 'update' | 'delete';
@@ -84,6 +105,13 @@ export type ChangeSetSummaryView = {
   updatedAt: Date;
   version: number;
   approval: ChangeSetApprovalSummaryView;
+  /**
+   * Where a pulled set came from: its origin and every hop since, oldest first; the direct upstream's hop (the
+   * last of `via`, or the origin) names the environment it was pulled through. Null for a set made here.
+   */
+  promotedFrom: PromotedFrom | null;
+  /** Bytes of the media files a pulled set keeps staged until it ships or is discarded; null when it keeps none. */
+  stagedMediaBytes: number | null;
 };
 
 export type ChangeSetView = Omit<ChangeSetSummaryView, 'approval'> & {
@@ -165,6 +193,8 @@ export const toSummary = (
   updatedAt: row.updated_at,
   version: row.version,
   approval,
+  promotedFrom: row.promoted_from === null ? null : readPromotedFrom(row.promoted_from),
+  stagedMediaBytes: row.promotion_media === null ? null : stagedBytesOf(readStagedMedia(row.promotion_media)),
 });
 
 type NamedRow = Pick<ChangeSetRow, 'created_by' | 'created_by_token'> &
@@ -213,28 +243,62 @@ export const titleOf = (
   return null;
 };
 
+/**
+ * The entry's title when the reader may read its title field on that entry (`fields`, from
+ * `./entryReadAccess.ts`); null otherwise (security review H3, correctness review 9).
+ */
+export const readableTitleOf = (
+  snapshot: SchemaSnapshot,
+  modelId: string,
+  heads: ReadonlyArray<Pick<EntryHeadRow, 'locale' | 'state' | 'data'>>,
+  locale: string,
+  fields: ReadonlyArray<{ id: string }>,
+): string | null => {
+  const definition = snapshot.resolve(modelId);
+  const field = definition ? effectiveTitleField(definition) : undefined;
+  if (!field || !fields.some((readable) => readable.id === field.id)) {
+    return null;
+  }
+  return titleOf(snapshot, modelId, heads, locale);
+};
+
+/** The heads an item's title is read from: the entry's, or what a pulled item publishes for one not here yet. */
+const titleHeadsOf = (item: ChangeSetItemRow, heads: readonly EntryHeadRow[]) => {
+  if (!createsEntryAtShip(item)) {
+    return heads.filter((head) => head.entry_id === item.entry_id);
+  }
+  const { data } = readPromotionItem(item.promotion);
+  return data ? [{ locale: item.locale ?? '', state: 'draft', data }] : [];
+};
+
 const toEntryItem = (
   snapshot: SchemaSnapshot,
   item: ChangeSetItemRow,
   heads: readonly EntryHeadRow[],
+  draftKeys: ReadonlyMap<string, string>,
+  readable: ReadonlyArray<{ id: string }>,
 ): EntryItemView => ({
   id: item.id,
   kind: 'entry',
   position: item.position,
-  entryId: item.entry_id ?? '',
+  entryId: itemEntryIdOf(item),
   modelId: item.model_id ?? '',
-  modelKey: snapshot.byId.get(item.model_id ?? '')?.definition.apiKey ?? null,
-  title: titleOf(
+  // A model the set itself creates is not active yet: its API ID comes from the set's draft.
+  modelKey:
+    snapshot.byId.get(item.model_id ?? '')?.definition.apiKey ?? draftKeys.get(item.model_id ?? '') ?? null,
+  title: readableTitleOf(
     snapshot,
     item.model_id ?? '',
-    heads.filter((head) => head.entry_id === item.entry_id),
+    titleHeadsOf(item, heads),
     item.locale ?? '',
+    readable,
   ),
   locale: item.locale ?? '',
   action: item.action as EntryItemView['action'],
   sourceRevisionId: item.source_revision_id,
   status: item.status as EntryItemView['status'],
   error: item.error,
+  newEntry: createsEntryAtShip(item),
 });
 
 const toSchemaItem = (
@@ -276,6 +340,31 @@ export const findChangeSet = async (context: ChangeSetReadContext, id: string): 
   return row;
 };
 
+/** The fields the reader may read on each entry item's entry, by item ID (titles show only through them). */
+const readableFieldsOfItems = async (
+  context: ChangeSetReadContext,
+  items: readonly ChangeSetItemRow[],
+  entryIds: readonly string[],
+) => {
+  const owners = new Map(
+    (await entriesRepository.findByIds(entryIds, context.db)).map((entry) => [entry.id, entry]),
+  );
+  const readableFieldsOf = createReadableFieldsOf(context);
+  const readable = new Map<string, readonly FieldDefinition[]>();
+  for (const item of items.filter((candidate) => candidate.kind === 'entry')) {
+    const modelId = item.model_id ?? '';
+    readable.set(
+      item.id,
+      await readableFieldsOf(
+        resolveModelById(context.snapshot, modelId),
+        modelId,
+        owners.get(item.entry_id ?? '') ?? null,
+      ),
+    );
+  }
+  return readable;
+};
+
 /** Loads a set with its items (titles from the entries' heads, schema items from their drafts). */
 export const loadChangeSetView = async (
   context: ChangeSetReadContext,
@@ -295,13 +384,13 @@ export const loadChangeSetView = async (
         ])
       : [],
   );
-  const heads = await changeSetItemsRepository.findHeadsForEntries(
-    [...new Set(items.flatMap((item) => (item.entry_id ? [item.entry_id] : [])))],
-    database,
-  );
+  const entryIds = [...new Set(items.flatMap((item) => (item.entry_id ? [item.entry_id] : [])))];
+  const heads = await changeSetItemsRepository.findHeadsForEntries(entryIds, database);
+  const readable = await readableFieldsOfItems(context, items, entryIds);
+  const draftKeys = new Map([...drafts.values()].map((draft) => [draft.definition_id, draft.api_key]));
   const views = items.flatMap((item): Array<EntryItemView | SchemaItemView> => {
     if (item.kind === 'entry') {
-      return [toEntryItem(snapshot, item, heads)];
+      return [toEntryItem(snapshot, item, heads, draftKeys, readable.get(item.id) ?? [])];
     }
     const draft = drafts.get(item.schema_draft_id ?? '');
     return draft ? [toSchemaItem(item, draft, outcomes.get(draft.definition_id))] : [];

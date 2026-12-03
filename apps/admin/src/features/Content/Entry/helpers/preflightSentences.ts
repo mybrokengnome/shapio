@@ -1,6 +1,8 @@
 import type { ContentIssue, PreflightCheck, PreflightRule } from '@shapio/client';
 import type { FieldDefinition } from '@shapio/schema';
 import { describeIssue } from '@/fields/helpers/issues';
+import { homeRelationIssueOf } from '@/fields/helpers/linkedEntryHome';
+import type { SharedEntryHome } from '@/hooks/useSharedEntryHomes';
 
 /** One sentence per rule (`entry.preflight.rules.*`), built from the check's params by the admin. */
 export const PREFLIGHT_RULE_KEYS = {
@@ -32,6 +34,8 @@ type SentenceContext = {
   localeLabel: (code: string) => string;
   /** Whole-entry checks (other locales) read differently from this locale's. */
   entryLevel: boolean;
+  /** Where a relation target's shared entries live, when another workspace (their links must be published there). */
+  homeOf?: (modelId: string | undefined) => SharedEntryHome | undefined;
 };
 
 const param = (check: PreflightCheck, name: string) => {
@@ -52,7 +56,12 @@ export const sentenceOf = (check: PreflightCheck, context: SentenceContext): Sen
     const issue: ContentIssue = { path: check.path ?? '', code: check.code ?? '', message: '' };
     return {
       key: PREFLIGHT_RULE_KEYS.invalid,
-      values: { field, problem: describeIssue(issue, context.field) },
+      values: {
+        field,
+        problem:
+          (context.homeOf && homeRelationIssueOf(issue, context.field, context.homeOf)) ??
+          describeIssue(issue, context.field),
+      },
     };
   }
   if (check.rule === 'staleDraft' || check.rule === 'unpublishedChanges') {

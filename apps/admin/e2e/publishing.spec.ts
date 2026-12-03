@@ -56,7 +56,12 @@ test('Deployments is in the sidebar and opens on its connections, then Scheduled
     .getByRole('link', { name: 'Deployments' })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Deployments' })).toBeVisible();
-  await expect(subNav().getByRole('link')).toHaveText(['Connections', 'Scheduled', 'Webhooks']);
+  await expect(subNav().getByRole('link')).toHaveText([
+    'Connections',
+    'Scheduled',
+    'Webhooks',
+    'Environments',
+  ]);
   await expectTab('Connections');
   await subNav().getByRole('link', { name: 'Scheduled' }).click();
   await expectTab('Scheduled');

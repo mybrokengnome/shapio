@@ -51,6 +51,29 @@ export const update = (
     .returningAll()
     .executeTakeFirst();
 
+/**
+ * The local set holding an upstream set's promotion key (plan promotion: one local set per upstream set), any
+ * status; a discarded set has given its key up (`clearPromotionKey`).
+ */
+export const findByPromotionKey = (siteId: string, promotionKey: string, executor: Executor = db) =>
+  executor
+    .selectFrom('change_sets')
+    .selectAll()
+    .where('site_id', '=', siteId)
+    .where('promotion_key', '=', promotionKey)
+    .executeTakeFirst();
+
+/** Frees a discarded arrived set's promotion key, so the upstream set can be pulled again. No version bump. */
+export const clearPromotionKey = (id: string, trx: Executor = db) =>
+  trx.updateTable('change_sets').set({ promotion_key: null }).where('id', '=', id).executeTakeFirst();
+
+/**
+ * Sets or empties the media a pulled set keeps until it ships (`promotion_media`). No version bump: the ship
+ * and a discard empty it, neither is an edit of the set.
+ */
+export const setPromotionMedia = (id: string, media: string | null, trx: Executor = db) =>
+  trx.updateTable('change_sets').set({ promotion_media: media }).where('id', '=', id).executeTakeFirst();
+
 /** Approval states of a set (plan approval). */
 export type ApprovalStatus = 'none' | 'requested' | 'approved' | 'changes_requested';
 

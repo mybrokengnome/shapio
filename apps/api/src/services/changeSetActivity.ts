@@ -1,10 +1,13 @@
+import { resolveModelById } from '../content/model.js';
 import type { TimelineEvent } from '../deployments/status.js';
 import { AppError } from '../helpers/appError.js';
 import * as auditLogRepository from '../repositories/auditLog.js';
 import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
 import * as deploymentRunsRepository from '../repositories/deploymentRuns.js';
-import { findChangeSet, titleOf, type ChangeSetActorView } from './changeSetViews.js';
+import * as entriesRepository from '../repositories/entries.js';
+import { findChangeSet, readableTitleOf, type ChangeSetActorView } from './changeSetViews.js';
 import type { ContentServiceContext } from './contentAccess.js';
+import { createReadableFieldsOf } from './entryReadAccess.js';
 
 /**
  * A change set's timeline (from its audit rows and its deployment run) and the drafts not yet in any set
@@ -17,8 +20,11 @@ export type TimelineEventView = {
   message: string | null;
   snapshot: number | null;
   deploymentRunId: string | null;
-  /** `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship. */
-  item: { entryId: string; locale: string; fromVersion: number; toVersion: number } | null;
+  /**
+   * `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship.
+   * `item.draftKept`: the entry whose draft stayed when a pulled item published (plan promotion; no versions).
+   */
+  item: { entryId: string; locale: string; fromVersion: number | null; toVersion: number | null } | null;
   /** Approval rows: the round, the stage and, for a sign-off, k of required. */
   approval: {
     round: number | null;
@@ -42,6 +48,7 @@ const KIND_BY_ACTION: Readonly<Record<string, string>> = {
   'change_set.shipping': 'shipping',
   'change_set.discard': 'discarded',
   'change_set.item_changed_after_review': 'item.changedAfterReview',
+  'change_set.item_draft_kept': 'item.draftKept',
   'change_set.approval_request': 'approval.requested',
   'change_set.approval_sign': 'approval.signed',
   'change_set.approval_stage_complete': 'approval.stageCompleted',
@@ -62,6 +69,17 @@ const changedItemOf = (metadata: Record<string, unknown>): TimelineEventView['it
         toVersion: metadata.toVersion,
       }
     : null;
+
+/** The entry and locale of an `item.draftKept` row. */
+const keptItemOf = (metadata: Record<string, unknown>): TimelineEventView['item'] =>
+  typeof metadata.entryId === 'string' && typeof metadata.locale === 'string'
+    ? { entryId: metadata.entryId, locale: metadata.locale, fromVersion: null, toVersion: null }
+    : null;
+
+const ITEM_OF: Readonly<Record<string, (metadata: Record<string, unknown>) => TimelineEventView['item']>> = {
+  'change_set.item_changed_after_review': changedItemOf,
+  'change_set.item_draft_kept': keptItemOf,
+};
 
 const numberOr = (value: unknown) => (typeof value === 'number' ? value : null);
 
@@ -138,7 +156,7 @@ export const getTimeline = async (
       message: messageOf(metadata),
       snapshot: typeof metadata.snapshot === 'number' ? metadata.snapshot : null,
       deploymentRunId: typeof metadata.deploymentRunId === 'string' ? metadata.deploymentRunId : null,
-      item: event.action === 'change_set.item_changed_after_review' ? changedItemOf(metadata) : null,
+      item: ITEM_OF[event.action]?.(metadata) ?? null,
       approval: approvalOf(event.action, metadata),
     };
   });
@@ -195,24 +213,42 @@ export const listUnassigned = async (
     const policy = await context.permissions.evaluate(context.actor, { action: 'publish', modelId });
     publishable.set(modelId, policy.allowed);
   }
+  const visible = page.filter((row) => publishable.get(row.model_id));
+  const owners = new Map(
+    (await entriesRepository.findByIds([...new Set(visible.map((row) => row.entry_id))], context.db)).map(
+      (entry) => [entry.id, entry],
+    ),
+  );
+  const readableFieldsOf = createReadableFieldsOf(context);
+  const titles = new Map<string, string | null>();
+  for (const row of visible) {
+    const fields = await readableFieldsOf(
+      resolveModelById(context.snapshot, row.model_id),
+      row.model_id,
+      owners.get(row.entry_id) ?? null,
+    );
+    titles.set(
+      `${row.entry_id}:${row.locale}`,
+      readableTitleOf(
+        context.snapshot,
+        row.model_id,
+        heads.filter((head) => head.entry_id === row.entry_id),
+        row.locale,
+        fields,
+      ),
+    );
+  }
   const last = page.at(-1);
   return {
-    items: page
-      .filter((row) => publishable.get(row.model_id))
-      .map((row) => ({
-        entryId: row.entry_id,
-        modelId: row.model_id,
-        modelKey: context.snapshot.byId.get(row.model_id)?.definition.apiKey ?? null,
-        title: titleOf(
-          context.snapshot,
-          row.model_id,
-          heads.filter((head) => head.entry_id === row.entry_id),
-          row.locale,
-        ),
-        locale: row.locale,
-        status: row.status,
-        updatedAt: row.updated_at,
-      })),
+    items: visible.map((row) => ({
+      entryId: row.entry_id,
+      modelId: row.model_id,
+      modelKey: context.snapshot.byId.get(row.model_id)?.definition.apiKey ?? null,
+      title: titles.get(`${row.entry_id}:${row.locale}`) ?? null,
+      locale: row.locale,
+      status: row.status,
+      updatedAt: row.updated_at,
+    })),
     nextCursor:
       rows.length > limit && last
         ? Buffer.from(

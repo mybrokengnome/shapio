@@ -19,6 +19,15 @@ import { LensEffectSchema, OlderClientsSchema } from '../usage/schemas.js';
 const closed = { additionalProperties: false } as const;
 const ExpectedVersion = Type.Integer({ minimum: 1 });
 
+/**
+ * The home workspace of a shared content type's entries (plan shared-content, D1): every workspace reads and
+ * links to them there. Null: each workspace has its own entries. A kind shows its root's.
+ */
+const HomeSchema = Type.Union([
+  Type.Object({ siteId: Type.String(), key: Type.String(), name: Type.String() }),
+  Type.Null(),
+]);
+
 /** Route schemas for one definition category (models: collections + singletons; components; interfaces). */
 export const definitionRouteSchemas = (category: DefinitionCategory) => {
   const definition = definitionInputFor(category);
@@ -49,6 +58,7 @@ export const definitionRouteSchemas = (category: DefinitionCategory) => {
                   Type.Object({ id: Type.String(), status: Type.String() }),
                   Type.Null(),
                 ]),
+                home: HomeSchema,
               }),
             ]),
           ),
@@ -60,7 +70,7 @@ export const definitionRouteSchemas = (category: DefinitionCategory) => {
       response: {
         200: Type.Intersect([
           ActiveDefinitionSchema,
-          Type.Object({ pendingChange: Type.Union([ChangeJobSchema, Type.Null()]) }),
+          Type.Object({ pendingChange: Type.Union([ChangeJobSchema, Type.Null()]), home: HomeSchema }),
         ]),
       },
     },
@@ -109,6 +119,27 @@ export const definitionRouteSchemas = (category: DefinitionCategory) => {
           definitionId: Type.String(),
           scope: DefinitionScopeSchema,
           siteId: Type.Union([Type.String(), Type.Null()]),
+          version: Type.Integer(),
+          schemaVersion: Type.Integer(),
+        }),
+      },
+    },
+    changeHome: {
+      params: IdParamsSchema,
+      body: Type.Object(
+        {
+          /** The workspace (ID) whose entries every workspace reads; null clears the home. */
+          siteId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
+          /** The definition's active version (409 when it moved). */
+          version: ExpectedVersion,
+        },
+        closed,
+      ),
+      response: {
+        200: Type.Object({
+          status: Type.Union([Type.Literal('activated'), Type.Literal('unchanged')]),
+          definitionId: Type.String(),
+          home: HomeSchema,
           version: Type.Integer(),
           schemaVersion: Type.Integer(),
         }),

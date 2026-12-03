@@ -6,6 +6,7 @@ import { digestStream } from '../../media/checksum.js';
 import { isValidStorageKey, visibilityOfKey } from '../../media/keys.js';
 import type { MediaStorage } from '../../media/types.js';
 import * as transferImportRepository from '../../repositories/transferImport.js';
+import { OTHER_WORKSPACE_DETAIL } from './classify.js';
 import type { MediaAssetRecord } from './format.js';
 
 /**
@@ -61,15 +62,27 @@ export const importMediaBatch = async (
   siteId: string,
   assets: readonly MediaAssetRecord[],
 ): Promise<MediaBatchResult> => {
-  const existing = new Set(
-    (await transferImportRepository.findAssets(assets.map((asset) => asset.id))).map((row) => row.id),
+  const existing = new Map(
+    (await transferImportRepository.findAssets(assets.map((asset) => asset.id))).map((row) => [
+      row.id,
+      row.site_id,
+    ]),
   );
-  const folders = await transferImportRepository.findFolderIds(
-    assets.flatMap((asset) => (asset.folderId ? [asset.folderId] : [])),
-  );
+  // This site's folders only: an asset never lands in another site's folder.
+  const folders = (
+    await transferImportRepository.findFolders(
+      siteId,
+      assets.flatMap((asset) => (asset.folderId ? [asset.folderId] : [])),
+    )
+  ).ids;
   const result: MediaBatchResult = { added: 0, unchanged: 0, errors: [] };
   for (const asset of assets) {
-    if (existing.has(asset.id)) {
+    const holder = existing.get(asset.id);
+    if (holder !== undefined && holder !== siteId) {
+      result.errors.push({ id: asset.id, code: 'OTHER_WORKSPACE', message: OTHER_WORKSPACE_DETAIL });
+      continue;
+    }
+    if (holder !== undefined) {
       result.unchanged += 1;
       continue;
     }

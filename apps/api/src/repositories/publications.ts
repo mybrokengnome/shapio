@@ -1,7 +1,11 @@
 import type { Kysely, Transaction } from 'kysely';
+import { JOB_PRIORITY } from '../constants/jobPriorities.js';
+import { SHARED_ENTRIES_FAN_OUT_JOB, sharedEntriesFanOutJobKey } from '../constants/sharedEntries.js';
 import { db } from '../db/index.js';
 import type { DB } from '../db/types.js';
 import { entrySiteOf } from './entries.js';
+import * as jobsRepository from './jobs.js';
+import * as sharedEntriesRepository from './sharedEntries.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
@@ -15,7 +19,9 @@ export type SnapshotSource =
   | 'schema'
   | 'conversion'
   | 'import'
-  | 'kind_change';
+  | 'kind_change'
+  // A home workspace's shared entries changed (plan shared-content, D3): taken by the fan-out job.
+  | 'shared';
 
 export type SnapshotMeta = {
   source: SnapshotSource;
@@ -25,13 +31,102 @@ export type SnapshotMeta = {
 };
 
 /**
+ * Queues the fan-out of a home (plan shared-content, D3), at most one pending job per home: the key names the
+ * home number every reader is linked to now, and a run links to the home's latest committed number, so every
+ * number taken until that run finishes shares the job. A run that finishes behind a number taken meanwhile
+ * queues the next one itself (`services/sharedEntriesFanOut.ts`). Normal priority: scheduled publications and
+ * change-set ships of every workspace go first.
+ */
+export const queueFanOutJob = async (trx: Transaction<DB>, homeSiteId: string, linkedSeq: number) => {
+  const job = {
+    type: SHARED_ENTRIES_FAN_OUT_JOB,
+    payload: JSON.stringify({ homeSiteId }),
+    priority: JOB_PRIORITY.normal,
+  };
+  const key = sharedEntriesFanOutJobKey(homeSiteId, linkedSeq);
+  if (await jobsRepository.insertIdempotent({ ...job, idempotency_key: key }, trx)) {
+    return;
+  }
+  // The key's job is pending or running (it covers this number, or its run queues the next), or it finished
+  // long ago for an earlier period of this home at the same number: then this number needs a job of its own.
+  const existing = await jobsRepository.findByIdempotencyKey(key, trx);
+  if (!existing || (existing.status !== 'pending' && existing.status !== 'running')) {
+    await jobsRepository.insertIdempotent({ ...job, idempotency_key: null }, trx);
+  }
+};
+
+/** Each of these workspaces' committed last number (a plain read, no lock). */
+const committedSeqs = async (siteIds: readonly string[], trx: Transaction<DB>) =>
+  new Map(
+    (
+      await trx
+        .selectFrom('publication_state')
+        .select(['site_id', 'last_seq'])
+        .where('site_id', 'in', [...siteIds])
+        .execute()
+    ).map((row) => [row.site_id, Number(row.last_seq)]),
+  );
+
+/**
+ * Shared entries (plan shared-content, D3), on every number a workspace takes:
+ * - on a home, the number is noted on its fan-out state and the fan-out is queued;
+ * - for every home the workspace has no link to yet, the number links it at the home's committed number, so a
+ *   pinned read at any number the workspace takes after a home appeared finds the home's entries (a new
+ *   workspace, one whose own publish comes before its first fan-out, one imported or restored into).
+ * Only plain reads unless the workspace is a home, so publishers elsewhere take no lock on the fan-out state.
+ */
+const noteSharedEntries = async (trx: Transaction<DB>, siteId: string, seq: number) => {
+  const homes = await sharedEntriesRepository.listFanOutHomes(trx);
+  if (homes.length === 0) {
+    return;
+  }
+  if (
+    homes.some((home) => home.homeSiteId === siteId) &&
+    (await sharedEntriesRepository.requestFanOut(trx, siteId, seq))
+  ) {
+    const state = await sharedEntriesRepository.findFanOutState(siteId, trx);
+    await queueFanOutJob(trx, siteId, state?.linkedSeq ?? 0);
+  }
+  const others = homes.filter((home) => home.homeSiteId !== siteId);
+  const linked = await sharedEntriesRepository.findLatestLinkVersions(
+    siteId,
+    others.map((home) => home.homeSiteId),
+    trx,
+  );
+  // Unlinked: never linked, or last linked before the activation that made it a home again (or of another
+  // type), so its pins would map to an earlier homed period until the fan-out reaches this workspace.
+  const missing = others
+    .filter((home) => {
+      if (!linked.has(home.homeSiteId)) {
+        return true;
+      }
+      const version = linked.get(home.homeSiteId);
+      return (
+        home.homedVersion !== null &&
+        (version === null || version === undefined || version < home.homedVersion)
+      );
+    })
+    .map((home) => home.homeSiteId);
+  if (missing.length === 0) {
+    return;
+  }
+  const homeSeqs = await committedSeqs(missing, trx);
+  for (const homeSiteId of missing) {
+    await sharedEntriesRepository.insertLink(
+      { siteId, seq, homeSiteId, homeSeq: homeSeqs.get(homeSiteId) ?? 0 },
+      trx,
+    );
+  }
+};
+
+/**
  * The publication sequence and log behind `?snapshot=N` (ADR 0001). The sequence is one row incremented
  * inside each publishing transaction: its row lock orders publications by commit, so a reader that sees N
  * also sees every publication before N. Take it as late as possible in the transaction (it serializes every
  * publication instance-wide until commit), and never ahead of the transaction that uses it.
  *
  * Every number also gets a `publication_snapshots` ledger row (why, who, the schema version live with it),
- * written in the same transaction.
+ * written in the same transaction, and the number is noted for shared entries (`noteSharedEntries`).
  */
 export const nextSeq = async (trx: Transaction<DB>, siteId: string, meta: SnapshotMeta): Promise<number> => {
   // One sequence per site (sites plan §H): publishing on one site never waits for another's.
@@ -54,6 +149,7 @@ export const nextSeq = async (trx: Transaction<DB>, siteId: string, meta: Snapsh
       actor_id: meta.actor?.id ?? null,
     }))
     .execute();
+  await noteSharedEntries(trx, siteId, seq);
   return seq;
 };
 
@@ -93,6 +189,37 @@ export const currentSeq = async (siteId: string, executor: Executor = db): Promi
     .where('site_id', '=', siteId)
     .executeTakeFirstOrThrow();
   return Number(row.last_seq);
+};
+
+/**
+ * Which of `modelIds` had a live period of the site open or close in `(from, to]`: the models whose published
+ * content changed between the two numbers (the shared-entries fan-out asks this of a home). Served by the
+ * log's `(site_id, model_id, from_seq)` and `(site_id, to_seq)` indexes.
+ */
+export const findModelsChangedBetween = async (
+  siteId: string,
+  modelIds: readonly string[],
+  from: number,
+  to: number,
+  executor: Executor = db,
+): Promise<string[]> => {
+  if (modelIds.length === 0 || to <= from) {
+    return [];
+  }
+  const rows = await executor
+    .selectFrom('publication_log')
+    .select('model_id')
+    .distinct()
+    .where('site_id', '=', siteId)
+    .where('model_id', 'in', [...new Set(modelIds)])
+    .where((eb) =>
+      eb.or([
+        eb.and([eb('from_seq', '>', String(from)), eb('from_seq', '<=', String(to))]),
+        eb.and([eb('to_seq', '>', String(from)), eb('to_seq', '<=', String(to))]),
+      ]),
+    )
+    .execute();
+  return rows.map((row) => row.model_id);
 };
 
 /** Ends the live period of (entry, locale) at `seq`, if one is open. */

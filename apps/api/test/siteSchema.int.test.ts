@@ -413,7 +413,13 @@ describe('per-site schema', () => {
       await database.current.db.transaction().execute(async (trx) => {
         await guardModelVersions(trx, [model], siteB.id);
         await entriesRepository.insert(
-          { siteId: siteB.id, modelId: model.definition.id, ownerAppUserId: null, createdByAdminId: null },
+          {
+            siteId: siteB.id,
+            modelId: model.definition.id,
+            rootModelId: model.definition.id,
+            ownerAppUserId: null,
+            createdByAdminId: null,
+          },
           trx,
         );
         // The scope change starts while this writer holds the model's shared lock (as another request, not
@@ -438,7 +444,13 @@ describe('per-site schema', () => {
       // Even past the guard, the insert itself refuses a model outside the site's view.
       await expect(
         entriesRepository.insert(
-          { siteId: siteB.id, modelId: late.definition.id, ownerAppUserId: null, createdByAdminId: null },
+          {
+            siteId: siteB.id,
+            modelId: late.definition.id,
+            rootModelId: late.definition.id,
+            ownerAppUserId: null,
+            createdByAdminId: null,
+          },
           database.current.db,
         ),
       ).rejects.toThrow();

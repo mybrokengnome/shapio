@@ -5,8 +5,10 @@ import { createAssistApi } from './assist.js';
 import { createChangeSetsApi } from './changeSets.js';
 import { createContentApi } from './content.js';
 import { createEditingApi } from './editing.js';
+import { createEnvironmentsApi } from './environments.js';
 import { createMediaApi } from './media.js';
 import { ADMIN_PATHS, withId } from './paths.js';
+import { createPromotionsApi } from './promotions.js';
 import { createPublishingApi } from './publishing.js';
 import { toQueryString } from './query.js';
 import { createSchemaApi } from './schema.js';
@@ -122,6 +124,8 @@ export const createAdminApi = (request: RequestFn) => ({
   ...createSitesApi(request),
   ...createApprovalApi(request),
   ...createAssistApi(request),
+  ...createEnvironmentsApi(request),
+  ...createPromotionsApi(request),
 });
 
 export type AdminApi = ReturnType<typeof createAdminApi>;
@@ -137,10 +141,19 @@ export * from './changeSetTypes.js';
 export * from './usageTypes.js';
 export * from './sitesTypes.js';
 export * from './approvalTypes.js';
+export * from './promotionTypes.js';
+export * from './eventTypes.js';
 export { APPROVAL_PATHS } from './approval.js';
 export { SITE_HEADER, SITES_PATHS, WORKSPACE_HEADER } from './sites.js';
 export { toContentQueryString } from './contentQuery.js';
 export { buildUploadForm, resolveUploadUrl } from './media.js';
 export { HEALTH_RULES } from './editingTypes.js';
 export { ASSIST_PATHS } from './assist.js';
+export {
+  isDefinitionOverwritable,
+  isOverwritable,
+  selectOverwrites,
+  type OverwritePick,
+  type OverwriteSelection,
+} from './promotionPlan.js';
 export { CONTENT_OPS_RULES } from './assistTypes.js';

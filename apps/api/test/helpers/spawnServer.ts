@@ -16,12 +16,18 @@ export const spawnServer = async (env: Record<string, string>): Promise<SpawnedS
     LOG_LEVEL: 'info',
     ...env,
   });
-  const line = await spawned.waitForLog((l) => typeof l.msg === 'string' && LISTENING.test(l.msg), {
-    description: "'Server listening at …' (it never started listening)",
-  });
-  const url = LISTENING.exec(line.msg ?? '')?.[1];
-  if (!url) {
-    throw new Error('Could not determine the server address');
+  try {
+    const line = await spawned.waitForLog((l) => typeof l.msg === 'string' && LISTENING.test(l.msg), {
+      description: "'Server listening at …' (it never started listening)",
+    });
+    const url = LISTENING.exec(line.msg ?? '')?.[1];
+    if (!url) {
+      throw new Error('Could not determine the server address');
+    }
+    return { ...spawned, url };
+  } catch (error) {
+    // A server that never got ready is not handed back, so nobody else would stop it.
+    await spawned.stop('SIGKILL').catch(() => undefined);
+    throw error;
   }
-  return { ...spawned, url };
 };

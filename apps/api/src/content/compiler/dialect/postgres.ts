@@ -4,7 +4,7 @@ import { modelIdMatches } from './modelMatch.js';
 import type {
   ContentSqlDialect,
   ReferenceIds,
-  SnapshotSource,
+  SnapshotArm,
   ListElement,
   TextMatchOperator,
   ValueCast,
@@ -118,10 +118,10 @@ export const filterContainment: Containment = containmentOn(FILTER_DATA);
 /** Against the whole `data`, served by `entry_heads_data_gin` (an upgraded instance until the switch). */
 export const documentContainment: Containment = containmentOn(DATA);
 
-/** Published revisions of a model (or a family) as of a publication sequence (`snapshotCte`, relation targets). */
+/** Published revisions of a model (or a family) of one workspace as of its sequence (a `snapshotCte` arm, relation targets). */
 // Revisions have no `filter_data`; their `data` stands in for it, which every containment the compiler emits
 // answers the same as `shapio_scalar_fields(data)` (and costs nothing: no index serves a snapshot anyway).
-const snapshotRows = ({ siteId, modelIds, seq }: Omit<SnapshotSource, 'name'>): RawBuilder<unknown> => sql`
+const snapshotRows = ({ siteId, modelIds, seq }: SnapshotArm): RawBuilder<unknown> => sql`
     select pl.entry_id, pl.site_id, pl.model_id, pl.locale, 'published'::text as state, r.data,
       r.data as filter_data, 0 as version,
       r.id as revision_id, pl.published_at as updated_at, null::timestamptz as autosaved_at,
@@ -193,7 +193,11 @@ const postgresDialectWith = (containment: Containment): ContentSqlDialect => ({
 
   localeRank: (chain, column) => sql`array_position(${[...chain]}::text[], ${column})`,
   sortDirection: (direction) => (direction === 'desc' ? sql`desc` : sql`asc`),
-  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${snapshotRows(source)}
+  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${sql.join(
+    source.arms.map(snapshotRows),
+    sql`
+    union all`,
+  )}
   ) `,
   snapshotRows,
   referenceIds,

@@ -67,7 +67,7 @@ const FEATURED = [
 ];
 
 /** Only the client calls these tests make; anything else would throw. */
-const fakeClient = (extra: unknown[] = []) => {
+const fakeClient = (extra: unknown[] = [], homes: unknown[] = []) => {
   const putSchemaDraft = vi.fn(async (_set: string, definitionId: string) => ({
     id: 'd1',
     definitionId,
@@ -95,6 +95,9 @@ const fakeClient = (extra: unknown[] = []) => {
             ...extra,
           ],
         }),
+      },
+      models: {
+        list: async () => homes,
       },
       changeSets: {
         get: async () => ({ id: 'cs1', items: [] }),
@@ -271,6 +274,18 @@ describe('the Shapio MCP server', () => {
       category: 'model',
       definition: { implements: [FEATURABLE_ID], fields: [{ settings: { target: '*' } }] },
     });
+  });
+
+  it('lists the home workspace of a type whose entries are shared entries', async () => {
+    const homes = [{ definition: { id: AUTHOR_ID }, home: { siteId: 's1', key: 'main', name: 'Main' } }];
+    const mcp = await connect(false, fakeClient(FAMILY, homes).client);
+    const { definitions } = textOf(await mcp.callTool({ name: 'schema_list', arguments: {} })) as {
+      definitions: Array<Record<string, unknown>>;
+    };
+    expect(definitions.find((definition) => definition.apiKey === 'author')).toMatchObject({
+      home: { key: 'main', name: 'Main' },
+    });
+    expect(definitions.find((definition) => definition.apiKey === 'post')).not.toHaveProperty('home');
   });
 
   it('turns API refusals into tool errors with the code', async () => {

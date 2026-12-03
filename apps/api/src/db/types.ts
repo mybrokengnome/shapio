@@ -268,6 +268,7 @@ export interface ChangeSetItems {
   locale: string | null;
   model_id: string | null;
   position: number;
+  promotion: Json | null;
   schema_draft_id: string | null;
   ship_state: Json | null;
   site_id: string;
@@ -296,6 +297,9 @@ export interface ChangeSets {
   description: Generated<string>;
   error: Json | null;
   id: Generated<string>;
+  promoted_from: Json | null;
+  promotion_key: string | null;
+  promotion_media: Json | null;
   restore_of_seq: Int8 | null;
   restore_report: Generated<Json>;
   schedule_job_id: string | null;
@@ -436,6 +440,23 @@ export interface EntryHeads {
   site_id: string;
   state: string;
   updated_at: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface Environments {
+  allow_private_network: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  enabled: Generated<boolean>;
+  id: Generated<string>;
+  name: string;
+  position: Generated<number>;
+  secret_env_refs: Generated<Json>;
+  secrets_encrypted: string;
+  site_id: string;
+  updated_at: Generated<Timestamp>;
+  upstream_site_key: string;
+  url: string;
   version: Generated<number>;
 }
 
@@ -582,6 +603,7 @@ export interface Models {
   api_key: string;
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
+  home_site_id: string | null;
   id: string;
   kind: string;
   site_id: string | null;
@@ -627,6 +649,27 @@ export interface PreviewTokens {
   site_id: string;
   token_hash: string;
   token_prefix: string;
+}
+
+export interface Promotions {
+  change_set_id: string | null;
+  created_at: Generated<Timestamp>;
+  environment_id: string | null;
+  environment_name: string;
+  error: Json | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  job_id: string | null;
+  media_written: Generated<Json>;
+  overwrite: Generated<Json>;
+  plan: Json | null;
+  requested_by: string | null;
+  requested_by_token: string | null;
+  site_id: string;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  upstream_change_set_id: string;
+  upstream_title: string;
 }
 
 export interface PublicationLog {
@@ -688,6 +731,7 @@ export interface ScheduledPublications {
 export interface SchemaActivations {
   backfilled: Generated<boolean>;
   created_at: Generated<Timestamp>;
+  home_site_id: string | null;
   model_id: string;
   revision_id: string | null;
   schema_version: number;
@@ -758,6 +802,23 @@ export interface SetupTokens {
   token_hash: string;
   updated_at: Generated<Timestamp>;
   used_at: Timestamp | null;
+}
+
+export interface SharedContentLinks {
+  created_at: Generated<Timestamp>;
+  home_seq: Int8;
+  home_site_id: string;
+  seq: Int8;
+  site_id: string;
+}
+
+export interface SharedFanoutState {
+  force: Generated<boolean>;
+  home_site_id: string;
+  homed_version: number | null;
+  linked_seq: Generated<Int8>;
+  requested_seq: Generated<Int8>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface SiteAppRoles {
@@ -879,6 +940,7 @@ export interface DB {
   email_confirmations: EmailConfirmations;
   entries: Entries;
   entry_heads: EntryHeads;
+  environments: Environments;
   extension_hook_runs: ExtensionHookRuns;
   field_reads: FieldReads;
   jobs: Jobs;
@@ -893,6 +955,7 @@ export interface DB {
   outbox_events: OutboxEvents;
   password_resets: PasswordResets;
   preview_tokens: PreviewTokens;
+  promotions: Promotions;
   publication_log: PublicationLog;
   publication_snapshots: PublicationSnapshots;
   publication_state: PublicationState;
@@ -904,6 +967,8 @@ export interface DB {
   schema_revisions: SchemaRevisions;
   schema_settings: SchemaSettings;
   setup_tokens: SetupTokens;
+  shared_content_links: SharedContentLinks;
+  shared_fanout_state: SharedFanoutState;
   site_app_roles: SiteAppRoles;
   sites: Sites;
   system_settings: SystemSettings;

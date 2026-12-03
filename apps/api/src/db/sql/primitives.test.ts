@@ -1,7 +1,7 @@
 import { Kysely, PostgresDialect, SqliteDialect, sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import { withDialect } from '../dialect.js';
-import { isForeignKeyViolation, isUniqueViolation } from './errors.js';
+import { isDeadlock, isForeignKeyViolation, isLockConflict, isUniqueViolation } from './errors.js';
 import { emptyJsonArray, jsonAgg, jsonArrayAppend, jsonObject } from './json.js';
 import { rowLessThan } from './rows.js';
 import { concat, containsInsensitive, endsWith, pathSegment, startsWith } from './text.js';
@@ -147,6 +147,19 @@ describe('error classification', () => {
     expect(isForeignKeyViolation({ code: '23503', constraint: 'fk' }, 'fk')).toBe(true);
     expect(isUniqueViolation(null)).toBe(false);
     expect(isUniqueViolation(new Error('boom'))).toBe(false);
+  });
+
+  it('recognizes a lost lock conflict on every dialect, and nothing else', () => {
+    for (const code of ['40P01', '55P03', 'ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT', 'SQLITE_BUSY']) {
+      expect(isLockConflict({ code })).toBe(true);
+    }
+    expect(isLockConflict({ code: '23505' })).toBe(false);
+    expect(isLockConflict(new Error('deadlock'))).toBe(false);
+    expect(isLockConflict(null)).toBe(false);
+    expect(isDeadlock({ code: '40P01' })).toBe(true);
+    expect(isDeadlock({ code: 'ER_LOCK_DEADLOCK' })).toBe(true);
+    expect(isDeadlock({ code: 'ER_LOCK_WAIT_TIMEOUT' })).toBe(false);
+    expect(isDeadlock({ code: '55P03' })).toBe(false);
   });
 });
 

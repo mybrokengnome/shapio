@@ -7,7 +7,7 @@ import { buildApp } from '../../src/app.js';
 import type { ContentHooks } from '../../src/content/hooks.js';
 import type { Database } from '../../src/db/index.js';
 import { createUrlBuilder } from '../../src/helpers/publicUrl.js';
-import { createJobHandlers } from '../../src/jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from '../../src/jobs/handlers/index.js';
 import { createWorker, type Worker } from '../../src/jobs/worker.js';
 import { createPublishingJobEnvironment } from '../../src/publishing/jobEnvironment.js';
 import { createPublishingJobHandlers, PUBLISHING_OUTBOX_SUBSCRIBERS } from '../../src/publishing/jobs.js';
@@ -92,9 +92,10 @@ export const createPublishingWorker = ({
   });
   return createWorker({
     db,
-    handlers: createJobHandlers(
-      createPublishingJobHandlers(createPublishingJobEnvironment(runtime, hooks ? { hooks } : {})),
-    ),
+    handlers: createJobHandlers([
+      ...createPublishingJobHandlers(createPublishingJobEnvironment(runtime, hooks ? { hooks } : {})),
+      ...createSharedEntriesJobHandlers({ db }),
+    ]),
     subscribers: PUBLISHING_OUTBOX_SUBSCRIBERS,
     workerId: `test-${randomUUID()}`,
     concurrency: 4,

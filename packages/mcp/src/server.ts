@@ -9,6 +9,7 @@ import { registerChangeSetTools } from './tools/changeSets.js';
 import { registerContentTools } from './tools/content.js';
 import { registerInsightTools } from './tools/insights.js';
 import { registerMediaTools } from './tools/media.js';
+import { registerPromotionTools } from './tools/promotions.js';
 import { registerSchemaTools } from './tools/schema.js';
 import { registerSnapshotTools } from './tools/snapshots.js';
 
@@ -40,6 +41,7 @@ export const createShapioMcpServer = (
   registerInsightTools(context);
   registerChangeSetTools(context);
   registerSnapshotTools(context);
+  registerPromotionTools(context);
   registerResources(context);
   registerPrompts(context);
   return server;

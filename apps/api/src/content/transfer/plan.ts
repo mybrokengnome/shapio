@@ -10,7 +10,12 @@ import * as webhooksRepository from '../../repositories/webhooks.js';
 import type { SchemaServiceContext } from '../../services/schemaAccess.js';
 import { applySchema, type SyncResultItem } from '../../services/schemaSync.js';
 import { bundleItemIdCheckFor } from './bundleItemIds.js';
-import { classifyEntry, type EntryClassification } from './classify.js';
+import {
+  classifyEntry,
+  OTHER_WORKSPACE_DETAIL,
+  revisionIdsOf,
+  type EntryClassification,
+} from './classify.js';
 import type {
   AppRoleRecord,
   AppUserRecord,
@@ -94,10 +99,17 @@ export type ImportDiff = {
     droppedGrants: DroppedGrants[];
   };
   appUsers: { added: number; unchanged: number; conflicts: Conflict[]; conflictCount: number };
-  webhooks: { added: string[]; unchanged: string[] };
-  deploymentConnections: { added: string[]; unchanged: string[]; needSecrets: string[] };
+  /** `conflicts`, here and on connections and folders: IDs another workspace holds (`otherWorkspace`). */
+  webhooks: { added: string[]; unchanged: string[]; conflicts: Conflict[] };
+  deploymentConnections: {
+    added: string[];
+    unchanged: string[];
+    needSecrets: string[];
+    conflicts: Conflict[];
+  };
   media: {
-    folders: { added: number; unchanged: number };
+    /** Conflicts list folder IDs the bundle names (its folders, their parents, its assets' folders). */
+    folders: { added: number; unchanged: number; conflicts: Conflict[]; conflictCount: number };
     added: number;
     unchanged: number;
     conflicts: Conflict[];
@@ -142,6 +154,8 @@ type Accumulator = {
   diff: Pick<ImportDiff, 'appUsers' | 'media' | 'entries'>;
   entryIds: Set<string>;
   assetIds: Set<string>;
+  /** Folders the bundle's assets are in. */
+  assetFolderIds: Set<string>;
 };
 
 const newAccumulator = (): Accumulator => ({
@@ -159,7 +173,7 @@ const newAccumulator = (): Accumulator => ({
   diff: {
     appUsers: { added: 0, unchanged: 0, conflicts: [], conflictCount: 0 },
     media: {
-      folders: { added: 0, unchanged: 0 },
+      folders: { added: 0, unchanged: 0, conflicts: [], conflictCount: 0 },
       added: 0,
       unchanged: 0,
       conflicts: [],
@@ -170,37 +184,43 @@ const newAccumulator = (): Accumulator => ({
   },
   entryIds: new Set(),
   assetIds: new Set(),
+  assetFolderIds: new Set(),
 });
 
-const planUsers = async (acc: Accumulator, users: readonly AppUserRecord[]) => {
+const planUsers = async (acc: Accumulator, siteId: string, users: readonly AppUserRecord[]) => {
   const existing = await transferImportRepository.findAppUsers(
+    siteId,
     users.map((user) => user.id),
     users.map((user) => user.email),
   );
+  const conflict = (id: string, reason: string, detail: string) => {
+    acc.diff.appUsers.conflictCount += 1;
+    pushLimited(acc.diff.appUsers.conflicts, { id, reason, detail });
+  };
   for (const user of users) {
     const holder = existing.emails.get(user.email.toLowerCase());
-    if (existing.ids.has(user.id)) {
+    if (existing.otherSiteIds.has(user.id)) {
+      conflict(user.id, 'otherWorkspace', OTHER_WORKSPACE_DETAIL);
+    } else if (existing.ids.has(user.id)) {
       acc.diff.appUsers.unchanged += 1;
     } else if (holder && holder !== user.id) {
-      acc.diff.appUsers.conflictCount += 1;
-      pushLimited(acc.diff.appUsers.conflicts, {
-        id: user.id,
-        reason: 'emailTaken',
-        detail: `${user.email} belongs to another account on the target`,
-      });
+      conflict(user.id, 'emailTaken', `${user.email} belongs to another account on the target`);
     } else {
       acc.diff.appUsers.added += 1;
     }
   }
 };
 
-const planAssets = async (acc: Accumulator, assets: readonly MediaAssetRecord[]) => {
+const planAssets = async (acc: Accumulator, siteId: string, assets: readonly MediaAssetRecord[]) => {
   const existing = new Map(
     (await transferImportRepository.findAssets(assets.map((asset) => asset.id))).map((row) => [row.id, row]),
   );
   const media = acc.diff.media;
   for (const asset of assets) {
     acc.assetIds.add(asset.id);
+    if (asset.folderId) {
+      acc.assetFolderIds.add(asset.folderId);
+    }
     const target = existing.get(asset.id);
     const conflict = (reason: string, detail: string) => {
       media.conflictCount += 1;
@@ -215,6 +235,9 @@ const planAssets = async (acc: Accumulator, assets: readonly MediaAssetRecord[])
         sizeBytes: asset.sizeBytes,
         mimeType: asset.mimeType,
       });
+    } else if (target.site_id !== siteId) {
+      // Before any other check: the other workspace's asset (deleted or replaced) is not this import's to see.
+      conflict('otherWorkspace', OTHER_WORKSPACE_DETAIL);
     } else if (target.deleted_at !== null) {
       conflict('deletedOnTarget', `${asset.filename} was deleted on the target`);
     } else if (
@@ -230,25 +253,39 @@ const planAssets = async (acc: Accumulator, assets: readonly MediaAssetRecord[])
 
 type PlannedEntry = { entry: EntryRecord; classification: EntryClassification };
 
-/** Classifies entries against the target in one query per batch. Shared by the plan and the import job. */
-export const classifyEntries = async (entries: readonly EntryRecord[]): Promise<PlannedEntry[]> => {
+/**
+ * Classifies entries against the target site in a few queries per batch (`importEntry` re-checks each one).
+ * `homeOf`: the target's home workspace of each model; an entry of a type homed elsewhere is `sharedEntryHome`.
+ */
+export const classifyEntries = async (
+  siteId: string,
+  entries: readonly EntryRecord[],
+  homeOf?: (modelId: string) => string | null,
+): Promise<PlannedEntry[]> => {
   const ids = entries.map((entry) => entry.id);
   const targets = new Map((await transferImportRepository.findEntries(ids)).map((row) => [row.id, row]));
   const heads = Map.groupBy(await transferImportRepository.findHeads(ids), (head) => head.entry_id);
+  const revisionEntries = await transferImportRepository.findRevisionEntries(entries.flatMap(revisionIdsOf));
   return entries.map((entry) => ({
     entry,
-    classification: classifyEntry(entry, targets.get(entry.id), heads.get(entry.id) ?? []),
+    classification: classifyEntry(entry, targets.get(entry.id), heads.get(entry.id) ?? [], {
+      siteId,
+      revisionEntries,
+      ...(homeOf ? { homeOf } : {}),
+    }),
   }));
 };
 
 const planEntries = async (
   acc: Accumulator,
+  siteId: string,
   entries: readonly EntryRecord[],
   modelKey: (modelId: string) => string | undefined,
   knownLocale: (code: string) => boolean,
+  homeOf: (modelId: string) => string | null,
 ) => {
   const totals = acc.diff.entries;
-  for (const { entry, classification } of await classifyEntries(entries)) {
+  for (const { entry, classification } of await classifyEntries(siteId, entries, homeOf)) {
     acc.entryIds.add(entry.id);
     acc.config.entryModelIds.add(entry.modelId);
     const model = modelKey(entry.modelId);
@@ -288,6 +325,14 @@ const planEntries = async (
   }
 };
 
+/** The import's target site: transfer routes are site routes, so the context is that site's view. */
+const siteOf = (context: SchemaServiceContext): string => {
+  if (context.snapshot.siteId === null) {
+    throw new Error('An import plan needs the target workspace’s view of the schema');
+  }
+  return context.snapshot.siteId;
+};
+
 /** Reads the bundle once: small records are kept, users, assets and entries are classified in batches. */
 const scanBundle = async (context: SchemaServiceContext, input: Readable, acc: Accumulator) => {
   const users: AppUserRecord[] = [];
@@ -301,13 +346,21 @@ const scanBundle = async (context: SchemaServiceContext, input: Readable, acc: A
   const checkItemIds = bundleItemIdCheckFor(context.snapshot);
   const flush = async (force: boolean) => {
     if (users.length >= BATCH || (force && users.length > 0)) {
-      await planUsers(acc, users.splice(0));
+      await planUsers(acc, siteOf(context), users.splice(0));
     }
     if (assets.length >= BATCH || (force && assets.length > 0)) {
-      await planAssets(acc, assets.splice(0));
+      await planAssets(acc, siteOf(context), assets.splice(0));
     }
     if (entries.length >= BATCH / 2 || (force && entries.length > 0)) {
-      await planEntries(acc, entries.splice(0), modelKey, knownLocale);
+      // Homes are this instance's (an import never sets one), so the target's schema decides them.
+      await planEntries(
+        acc,
+        siteOf(context),
+        entries.splice(0),
+        modelKey,
+        knownLocale,
+        context.snapshot.homeOf,
+      );
     }
   };
   for await (const { record } of readBundle(input)) {
@@ -544,25 +597,76 @@ const loadTargetRoles = async (repository: {
   return { roles, grants: await repository.listPermissionsForRoles(roles.map((role) => role.id)) };
 };
 
+/** Whether a publishing row of this ID belongs to another site (a network webhook, `site_id` null, is everyone's). */
+const ofOtherSite = (row: { site_id: string | null } | undefined, siteId: string) =>
+  row !== undefined && row.site_id !== null && row.site_id !== siteId;
+
+const otherWorkspace = (id: string): Conflict => ({
+  id,
+  reason: 'otherWorkspace',
+  detail: OTHER_WORKSPACE_DETAIL,
+});
+
 const planPublishing = async (
+  siteId: string,
   config: Pick<BundleConfig, 'webhooks' | 'connections'>,
 ): Promise<Pick<ImportDiff, 'webhooks' | 'deploymentConnections'>> => {
-  const webhooks: ImportDiff['webhooks'] = { added: [], unchanged: [] };
+  const webhooks: ImportDiff['webhooks'] = { added: [], unchanged: [], conflicts: [] };
   for (const webhook of config.webhooks) {
-    ((await webhooksRepository.findById(webhook.id)) ? webhooks.unchanged : webhooks.added).push(
-      webhook.name,
-    );
-  }
-  const connections: ImportDiff['deploymentConnections'] = { added: [], unchanged: [], needSecrets: [] };
-  for (const connection of config.connections) {
-    if (await deploymentConnectionsRepository.findById(connection.id)) {
-      connections.unchanged.push(connection.name);
-      continue;
+    const existing = await webhooksRepository.findById(webhook.id);
+    if (ofOtherSite(existing, siteId)) {
+      webhooks.conflicts.push(otherWorkspace(webhook.id));
+    } else {
+      (existing ? webhooks.unchanged : webhooks.added).push(webhook.name);
     }
-    connections.added.push(connection.name);
-    connections.needSecrets.push(connection.name);
+  }
+  const connections: ImportDiff['deploymentConnections'] = {
+    added: [],
+    unchanged: [],
+    needSecrets: [],
+    conflicts: [],
+  };
+  for (const connection of config.connections) {
+    const existing = await deploymentConnectionsRepository.findById(connection.id);
+    if (ofOtherSite(existing, siteId)) {
+      connections.conflicts.push(otherWorkspace(connection.id));
+    } else if (existing) {
+      connections.unchanged.push(connection.name);
+    } else {
+      connections.added.push(connection.name);
+      connections.needSecrets.push(connection.name);
+    }
   }
   return { webhooks, deploymentConnections: connections };
+};
+
+/**
+ * The bundle's folders against the target site. A folder ID another site holds is a conflict, whether the
+ * bundle defines that folder or only points at it (a folder's parent, an asset's folder): nothing imported
+ * may land in another site's folder.
+ */
+const planFolders = async (
+  acc: Accumulator,
+  siteId: string,
+  folders: readonly MediaFolderRecord[],
+): Promise<ImportDiff['media']['folders']> => {
+  const named = new Set(folders.map((folder) => folder.id));
+  const referenced = [
+    ...named,
+    ...folders.flatMap((folder) => (folder.parentId ? [folder.parentId] : [])),
+    ...acc.assetFolderIds,
+  ];
+  const existing = await transferImportRepository.findFolders(siteId, referenced);
+  const diff: ImportDiff['media']['folders'] = { added: 0, unchanged: 0, conflicts: [], conflictCount: 0 };
+  for (const id of new Set(referenced)) {
+    if (existing.otherSiteIds.has(id)) {
+      diff.conflictCount += 1;
+      pushLimited(diff.conflicts, otherWorkspace(id));
+    } else if (named.has(id)) {
+      diff[existing.ids.has(id) ? 'unchanged' : 'added'] += 1;
+    }
+  }
+  return diff;
 };
 
 /** Live target entries (of the bundle's models) and assets the bundle does not have. */
@@ -593,14 +697,6 @@ const planPrune = async (acc: Accumulator, siteId: string) => {
   return { entries, assets };
 };
 
-/** The import's target site: transfer routes are site routes, so the context is that site's view. */
-const siteOf = (context: SchemaServiceContext): string => {
-  if (context.snapshot.siteId === null) {
-    throw new Error('An import plan needs the target workspace’s view of the schema');
-  }
-  return context.snapshot.siteId;
-};
-
 export const planImport = async (
   context: SchemaServiceContext,
   input: Readable,
@@ -626,13 +722,7 @@ export const planImport = async (
       bundleModelIds,
     ),
   };
-  const existingFolders = await transferImportRepository.findFolderIds(
-    config.folders.map((folder) => folder.id),
-  );
-  acc.diff.media.folders = {
-    added: config.folders.filter((folder) => !existingFolders.has(folder.id)).length,
-    unchanged: existingFolders.size,
-  };
+  acc.diff.media.folders = await planFolders(acc, siteOf(context), config.folders);
   const diff: ImportDiff = {
     bundle: {
       exportedAt: header.exportedAt,
@@ -646,7 +736,7 @@ export const planImport = async (
     appRoles: await planRoles(config.appRoles, appRoles.dropped),
     deliveryRoles: await planDeliveryRoles(config.deliveryRoles, deliveryRoles.dropped),
     ...acc.diff,
-    ...(await planPublishing(config)),
+    ...(await planPublishing(siteOf(context), config)),
     prune: options.prune ? await planPrune(acc, siteOf(context)) : null,
     conflicts: 0,
   };
@@ -655,6 +745,9 @@ export const planImport = async (
     diff.schema.conflicts.length +
     diff.deliveryRoles.conflicts.length +
     diff.appUsers.conflictCount +
+    diff.webhooks.conflicts.length +
+    diff.deploymentConnections.conflicts.length +
+    diff.media.folders.conflictCount +
     diff.media.conflictCount +
     diff.entries.conflictCount;
   return { diff, config };

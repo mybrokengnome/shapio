@@ -4,6 +4,100 @@ All notable changes to Shapio are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Pull change sets between instances.** A workspace can pull a change set shipped on another Shapio instance
+  (dev → staging → production), schema and content together. The receiving instance pulls with a read-only
+  token for the upstream; nothing is ever pushed. See [Environments](documentation/environments.md).
+  - **Deployments → Environments** adds an upstream: its URL, workspace, and read token, typed in (stored
+    encrypted) or read from a `SHAPIO_UPSTREAM_TOKEN_<NAME>` variable, which the server sends only to the URL in
+    `SHAPIO_UPSTREAM_URL_<NAME>` and lets only the workspace in `SHAPIO_UPSTREAM_WORKSPACE_<NAME>` use. **Test** checks that it answers, runs the same
+    major and minor version, and that the token reads that workspace and can do nothing else.
+  - **Develop → Changes → Incoming** lists the upstream's shipped change sets. A dry run shows what pulling one
+    would add, change, and remove here, every conflict with a field-by-field diff, and any rights you lack. Choose
+    **Overwrite on this workspace** for entries published here since, and **Use the upstream's version** for a
+    content type the set's entries need that differs here. Content types and components the entries need come
+    along.
+  - The set arrives as an open change set with a "Pulled from" banner, and goes through this workspace's own
+    review, approval, and ship. The ship refuses with `409 PROMOTION_TARGET_MOVED` when a pulled entry changed
+    here since the pull, keeps drafts with unpublished edits (`draftKept`), and creates new entries with the
+    upstream's IDs. Media files are staged privately and become assets at ship. Chains keep their provenance.
+  - New permission **Let other instances pull shipped change sets** (`changes.export`), held by Owner and Admin.
+    Give an upstream token a role with only this permission.
+  - CLI: `shapio environments list | add | test | remove`, `shapio incoming <environment>`, and
+    `shapio pull <environment> <change set> [--dry-run] [--overwrite …] [--use-upstream …] [--ship]`.
+  - MCP tools `environments_list`, `environments_incoming`, `change_sets_pull` (a dry run unless confirmed;
+    never ships), and `change_sets_pull_status`. `@shapio/client`: `admin.environments.*` and
+    `admin.promotions.*`.
+  - Webhook event `change_set.pulled`. Settings `PROMOTION_MAX_BUNDLE_BYTES` (default 32 MiB),
+    `PROMOTION_RATE_LIMIT_MAX` (default 30 per minute), `PROMOTION_DRY_RUN_TIMEOUT_MS` (default 60 seconds), and
+    `PROMOTION_STAGED_MAX_BYTES` (default 1 GiB of staged files per workspace).
+- **Shared entries.** A content type shared with all workspaces can have a **home workspace**. Its entries live
+  there and are written only there; every other workspace reads the published ones through its own delivery
+  API and GraphQL and can link to them, under its own roles and field visibility. One set of authors can serve
+  every blog on an instance. See [Shared entries](documentation/workspaces.md#shared-entries).
+  - Set it in the content type builder (**Shared entries**: _Shared from_ a workspace), or with
+    `PUT /api/admin/models/:id/home` (`admin.models.setHome`). Refused while other workspaces have entries of
+    the type (`409 HOME_IN_USE`), or, when clearing, while their published entries link to it.
+  - Other workspaces show the type marked **From** its home, read-only, with **Open in** the home.
+  - When the home's shared entries change, every other workspace takes a new snapshot number that records the
+    home's snapshot, so pinned builds stay exact, and gets the webhook event `shared_entries.changed`.
+    Deployment connections that build on publish build. The changes API lists those entries.
+  - Deleting a shared entry is refused while published entries in other workspaces link to it; they are
+    counted, never listed. `GET /api/admin/content/:modelKey/:id/referrers` (`admin.content.referrers`) answers
+    who links before you try.
+  - New errors: `SHARED_ENTRY_HOME_ONLY`, `HOME_NOT_ALLOWED`, `HOME_IN_USE`, `HOME_FORBIDDEN`.
+
+### Changed
+
+- A workspace created while any content type has a home workspace starts at snapshot 1, which reads the shared
+  entries, instead of 0.
+- `409 SITE_NOT_EMPTY` also counts `homes`: a workspace cannot be deleted while it is the home of a content type.
+- `409 ENTRY_REFERENCED` carries `otherWorkspaces` (a count of published links from other workspaces).
+- Restoring a snapshot lists shared entries of another workspace as not restorable there (`sharedEntry`).
+- A content import into a workspace that is not a content type's home refuses its shared entries
+  (`sharedEntryHome`), even when the type gets its home while the import runs. Import the home workspace first.
+- A change set or schema apply can move a content type into or out of a family that has a home workspace only
+  while the type has no entries (`403 HOME_FORBIDDEN` otherwise). Homes are never in schema files, change sets,
+  pulls, or export bundles.
+- Another workspace can add a link to a shared entry only while it is published; links already stored stay
+  valid after the home unpublishes it. Its OpenAPI document lists only the read routes of such a type.
+- A content save can be answered `409 LOCK_CONFLICT` ("Someone else was saving at the same time. Try again.")
+  when it collides with another; the server retries a deadlock once itself unless an extension's `before*`
+  hook already ran.
+
+### Security
+
+- A credential whose roles hold only `changes.export` can reach only the export routes
+  (`/api/admin/promotion-export/*`) and the health and version endpoints, plus its own session and sign-out for
+  a signed-in person; every other route answers `403`.
+  Export routes are rate limited per token.
+- An environment's read token is never returned, logged, or put in a job payload. A token reference must name a
+  `SHAPIO_UPSTREAM_TOKEN_<NAME>` variable whose `SHAPIO_UPSTREAM_URL_<NAME>` is the environment's URL and whose
+  `SHAPIO_UPSTREAM_WORKSPACE_<NAME>` is the workspace's key, so an admin who manages environments cannot send it
+  to another server, and another workspace cannot use it. Deployment secrets can never reference
+  those variables.
+- Pulls accept only `https` (plain `http` only to an allowed private address), never follow redirects, and cap
+  every response's size, depth, and time. Pulled files are typed from their bytes. Pulling needs read and write grants on every
+  field of each content type the set touches. The dry run says nothing about entries of content types you may
+  not read in full, shows definitions only to people who may read them, and shows nothing but counts and
+  refusals to people who lack a right the pull needs. A bundle that repeats an entry or definition is invalid. Overwrite choices are pinned with an opaque value,
+  never a hash of your content, and a refused ship lists only the entries the shipper may read (the others as a
+  count). The upstream's own error text is never shown, and a pull's stored summary holds IDs and statuses only.
+
+### Fixed
+
+- A content import could change another workspace's entries, app users, media folders, webhooks, and deployment
+  connections when their IDs matched. Those IDs are now `otherWorkspace` conflicts, and nothing is imported.
+- Deleting a workspace, or removing a locale, failed on MySQL when a trashed entry had several revisions.
+- On MySQL, whole numbers beyond 2^53 inside JSON field values were read back as strings.
+- The change set review showed entry titles and field values to people whose read rights did not include those
+  entries.
+- Outbound requests (webhooks, deployments, pulls) treated some IPv6 spellings of private addresses
+  (IPv4-mapped, IPv4-translated, and NAT64 forms) as public. They are now refused unless allowed.
+
 ## [0.9.0] - 2026-11-12
 
 ### Added

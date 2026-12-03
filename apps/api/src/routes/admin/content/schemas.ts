@@ -133,3 +133,33 @@ export const changeKindSchema = {
     }),
   },
 };
+
+/** Who links to an entry (plan shared-content, D6): the `ENTRY_REFERENCED` details, for confirmations. */
+export const getReferrersSchema = {
+  params: EntryParamsSchema,
+  response: {
+    200: Type.Object({
+      /** Entries of this workspace linking here that the caller may read (up to 50). */
+      referrers: Type.Array(
+        Type.Object({
+          entryId: Type.String(),
+          modelId: Type.String(),
+          locale: Type.String(),
+          state: Type.String(),
+        }),
+      ),
+      /** Entries of other workspaces linking here: a count; per workspace only for every-workspace callers. */
+      otherWorkspaces: Type.Object({
+        entries: Type.Integer({ minimum: 0 }),
+        workspaces: Type.Optional(
+          Type.Array(
+            Type.Object({
+              workspace: Type.Object({ key: Type.String(), name: Type.String() }),
+              entries: Type.Integer({ minimum: 0 }),
+            }),
+          ),
+        ),
+      }),
+    }),
+  },
+};

@@ -7,11 +7,21 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 type SnapshotDeploymentRun = { id: string; connectionId: string; status: string };
 
+/** A home the number links (`shared_content_links`); `key` and `name` are null once the home was deleted. */
+export type SnapshotHomeLink = {
+  id: string;
+  key: string | null;
+  name: string | null;
+  seq: number | string;
+};
+
 /**
  * The publication snapshot ledger of one site (written by `publications.nextSeq`; numbers are per site,
  * sites plan §H): one row per sequence number, with the number of the site's (entry, locale) publications
  * that started or ended at it and the site's deployment runs pinned to it. The admin or token that took it
- * is named as the audit log names it (`auditLog.listEvents`); a deleted one has no name.
+ * is named as the audit log names it (`auditLog.listEvents`); a deleted one has no name. A number that
+ * links home workspaces of shared entries (`shared_content_links`: the fan-out's `shared` numbers, and a
+ * workspace's first number after a home appeared) carries each home and the home number it reads at.
  */
 const listQuery = (siteId: string, executor: Executor) =>
   executor
@@ -36,6 +46,32 @@ const listQuery = (siteId: string, executor: Executor) =>
       's.actor_type',
       's.actor_id',
       's.created_at',
+      (eb) =>
+        eb.fn
+          .coalesce(
+            eb
+              .selectFrom('shared_content_links as link')
+              .leftJoin('sites as home', 'home.id', 'link.home_site_id')
+              .select((sub) =>
+                jsonAgg<SnapshotHomeLink>(
+                  jsonObject(
+                    {
+                      id: sub.ref('link.home_site_id'),
+                      key: sub.ref('home.key'),
+                      name: sub.ref('home.name'),
+                      seq: sub.ref('link.home_seq'),
+                    },
+                    'json',
+                  ),
+                  [{ column: 'link.home_site_id' }],
+                  'json',
+                ).as('homes'),
+              )
+              .whereRef('link.site_id', '=', 's.site_id')
+              .whereRef('link.seq', '=', 's.seq'),
+            emptyJsonArray<SnapshotHomeLink>('json'),
+          )
+          .as('homes'),
       (eb) =>
         eb
           .selectFrom('publication_log as pl')

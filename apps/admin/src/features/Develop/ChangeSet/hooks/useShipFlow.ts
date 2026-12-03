@@ -1,4 +1,10 @@
-import type { ChangeSet, ChangeSetReview } from '@shapio/client';
+import {
+  PROMOTION_ERROR_CODES,
+  ShapioApiError,
+  type ChangeSet,
+  type ChangeSetReview,
+  type PromotionTargetMovedDetails,
+} from '@shapio/client';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +12,7 @@ import { toast } from 'sonner';
 import { useScheduleChangeSet, useShipChangeSet, useUpdateChangeSet } from '@/api/changeSets';
 import { hasErrorCode } from '@/api/errors';
 import { EDITABLE_STATUSES } from '../../Changes/constants';
+import { targetMovedOf } from '../helpers/targetMoved';
 
 /**
  * Shipping a reviewed set (plan developer-face §5): breaking and destructive changes must be acknowledged,
@@ -25,6 +32,8 @@ export const useShipFlow = (set: ChangeSet, review: UseQueryResult<ChangeSetRevi
   const [acknowledgedBreaking, setAcknowledgedBreaking] = useState(false);
   const [acknowledgedDestructive, setAcknowledgedDestructive] = useState(false);
   const [refusedStale, setRefusedStale] = useState(false);
+  /** Pulled items whose entries changed here since the pull (as the refusal names them); the set stays open. */
+  const [targetMoved, setTargetMoved] = useState<PromotionTargetMovedDetails | null>(null);
   /** The failure the admin already refreshed after (its `updatedAt`), so it stops reading as stale. */
   const [refreshedFailure, setRefreshedFailure] = useState<string | null>(null);
   // A ship with prerequisites runs in the background and checks the drafts at the end: a moved draft
@@ -56,12 +65,17 @@ export const useShipFlow = (set: ChangeSet, review: UseQueryResult<ChangeSetRevi
 
   /** Runs a write that checks what the review saw; a stale answer turns into the banner instead of an error. */
   const strict = async (write: () => Promise<unknown>) => {
+    setTargetMoved(null);
     try {
       await write();
     } catch (error) {
       // CHANGE_SET_STALE (a draft moved) or a stale set version: both mean "changed since you looked".
       if (isStale(error)) {
         setRefusedStale(true);
+        return;
+      }
+      if (hasErrorCode(error, PROMOTION_ERROR_CODES.targetMoved)) {
+        setTargetMoved(targetMovedOf(error instanceof ShapioApiError ? error.details : undefined));
         return;
       }
       throw error;
@@ -128,6 +142,7 @@ export const useShipFlow = (set: ChangeSet, review: UseQueryResult<ChangeSetRevi
     resetSchedule: schedule.reset,
     scheduling: schedule.isPending,
     stale,
+    targetMoved,
     refresh: async () => {
       // The banner goes only once the new review is in: it resets the acknowledgements when it lands.
       await review.refetch();

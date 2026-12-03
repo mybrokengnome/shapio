@@ -1,6 +1,7 @@
 import type { ReviewEntryItem } from '@shapio/client';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineConfirm } from '@/components/InlineConfirm';
 import { Panel } from '@/components/Panel';
@@ -18,29 +19,52 @@ const LIVE_STATE_DISPLAY = {
   missing: { labelKey: 'changes.review.liveStates.missing', tone: 'danger' },
 } as const;
 
-/** Today's live value against what ships, what a shipped set changed, or nothing (not recorded). */
-export type EntryDiff = 'live' | 'shipped' | 'none';
+/**
+ * Today's live value against what ships, what a shipped set changed, nothing (not recorded), or this
+ * workspace's published value against what a pull would bring (a dry run).
+ */
+export type EntryDiff = 'live' | 'shipped' | 'none' | 'incoming';
 
 const COLUMN_KEYS = {
   live: { before: 'changes.review.before', after: 'changes.review.after' },
   shipped: { before: 'changes.review.beforeShip', after: 'changes.review.shippedValue' },
+  incoming: { before: 'incoming.entries.onThisWorkspace', after: 'incoming.entries.pulledValue' },
 } as const;
 
+/** What the card shows of an entry item; the live state only matters for a `live` diff. */
+export type EntryDiffItem = Pick<
+  ReviewEntryItem,
+  'entryId' | 'modelKey' | 'title' | 'locale' | 'action' | 'fields' | 'issues'
+> & { liveState?: ReviewEntryItem['liveState'] };
+
 type EntryDiffCardProps = {
-  item: ReviewEntryItem;
+  item: EntryDiffItem;
   diff: EntryDiff;
   /** Removes the item after an inline confirmation; undefined when the set can't change. */
   onRemove: (() => Promise<unknown>) | undefined;
+  /** Chips and labels before the locale (a pulled item's origin, a dry run's outcome). */
+  badges?: ReactNode;
+  /** Under the diff: notes and choices about the item (a dry run's conflict and overwrite choice). */
+  children?: ReactNode;
+  /** False when the entry has no page to open (a pulled entry that arrives with the ship). Default true. */
+  openable?: boolean;
 };
 
 /**
  * An entry item as field-level before (live) and after (what ships) rows, for one locale; for a shipped set,
  * what it was before the ship and what shipped (no live-state chip: the action badge says what happened).
  */
-export const EntryDiffCard = ({ item, diff, onRemove }: EntryDiffCardProps) => {
+export const EntryDiffCard = ({
+  item,
+  diff,
+  onRemove,
+  badges,
+  children,
+  openable = true,
+}: EntryDiffCardProps) => {
   const { t } = useTranslation();
   const title = item.title ?? item.entryId;
-  const live = LIVE_STATE_DISPLAY[item.liveState];
+  const live = diff === 'live' && item.liveState ? LIVE_STATE_DISPLAY[item.liveState] : null;
   return (
     <Panel
       title={title}
@@ -48,12 +72,13 @@ export const EntryDiffCard = ({ item, diff, onRemove }: EntryDiffCardProps) => {
       flush
       actions={
         <div className="flex flex-wrap items-center gap-2">
+          {badges}
           <Badge variant="outline" className="font-mono">
             {item.locale}
           </Badge>
           <Badge variant="secondary">{t(PUBLICATION_ACTION_LABELS[item.action])}</Badge>
-          {diff === 'live' ? <StatusChip tone={live.tone} label={t(live.labelKey)} size="sm" /> : null}
-          {item.modelKey ? (
+          {live ? <StatusChip tone={live.tone} label={t(live.labelKey)} size="sm" /> : null}
+          {openable && item.modelKey ? (
             <Button variant="ghost" size="sm" asChild>
               <Link
                 to="/content/$modelKey/$entryId"
@@ -122,6 +147,7 @@ export const EntryDiffCard = ({ item, diff, onRemove }: EntryDiffCardProps) => {
           ))}
         </ul>
       ) : null}
+      {children}
     </Panel>
   );
 };

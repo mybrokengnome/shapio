@@ -15,6 +15,7 @@ import { SNAPSHOT_SOURCE_KEYS } from '../../helpers/display';
 import { PinPopover } from '../../PinPopover';
 import { RestoreButton } from '../../RestoreButton';
 import { SNAPSHOT_TABS, type SnapshotTab } from '../../searchSchema';
+import { SharedSource } from '../../SharedSource';
 import { Timeline } from '../../Timeline';
 import { ChangeList } from '../ChangeList';
 
@@ -64,7 +65,15 @@ export const View = ({ snapshot }: ViewProps) => {
               {snapshot.seq === current ? <StatusChip tone="success" label={t('snapshots.live')} /> : null}
             </>
           }
-          meta={meta}
+          meta={
+            snapshot.homes.length > 0 ? (
+              <>
+                {meta} · <SharedSource snapshot={snapshot} />
+              </>
+            ) : (
+              meta
+            )
+          }
           actions={
             <>
               <PinPopover seq={snapshot.seq} />

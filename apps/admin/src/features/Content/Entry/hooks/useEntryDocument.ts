@@ -14,6 +14,7 @@ import { useEntryPermissions } from './useEntryPermissions';
 import { useEntrySaver } from './useEntrySaver';
 import { useEntrySetup } from './useEntrySetup';
 import { usePublishing } from './usePublishing';
+import { useRefreshSharedEntryLabels } from './useRefreshSharedEntryLabels';
 import { useRemoteDraftChange } from './useRemoteDraftChange';
 
 type EntryDocumentOptions = {
@@ -65,6 +66,7 @@ export const useEntryDocument = ({
   const hasLocalizedValues = useStore(store, (state) =>
     model.fields.some((field) => field.localized && !isEmptyValue(state.values[field.apiKey])),
   );
+  const { refreshSharedEntryLabels } = useRefreshSharedEntryLabels();
   const saver = useEntrySaver({
     model,
     components: schema.components,
@@ -74,8 +76,11 @@ export const useEntryDocument = ({
     versionRef,
     onAsset: setup.onAsset,
     onConflict: (error) => setConflict(error.code),
-    onSaved: (saved) => {
+    onSaved: (saved, kind) => {
       setEntry(saved);
+      if (kind === 'save') {
+        void refreshSharedEntryLabels();
+      }
       if (mode.kind === 'newLocale') {
         onReload(null);
       }

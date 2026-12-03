@@ -35,9 +35,17 @@ export type ActiveDefinition = {
   activatedAt: string;
 };
 
-/** A list item: the active definition and the change still running for it, if any. */
+/**
+ * The home workspace of a shared content type's entries: every workspace reads its published entries and links
+ * to them, and they are edited only there. Null: each workspace has its own entries. A kind shows its root's;
+ * components and interfaces always show null.
+ */
+export type DefinitionHome = { siteId: string; key: string; name: string } | null;
+
+/** A list item: the active definition, the change still running for it (if any), and its home workspace. */
 export type DefinitionListItem = ActiveDefinition & {
   pendingChange: { id: string; status: SchemaChangeStatus } | null;
+  home: DefinitionHome;
 };
 
 export type SchemaChangeStatus = 'pending' | 'running' | 'activated' | 'failed' | 'canceled';
@@ -77,7 +85,10 @@ export type SchemaChangeJob = {
   finishedAt: string | null;
 };
 
-export type DefinitionDetail = ActiveDefinition & { pendingChange: SchemaChangeJob | null };
+export type DefinitionDetail = ActiveDefinition & {
+  pendingChange: SchemaChangeJob | null;
+  home: DefinitionHome;
+};
 
 /** A prerequisite or follow-up step of a plan (see apps/api/src/schema/planner/steps.ts). */
 export type PlanStep = { kind: string; fieldId?: string; modelId?: string; ownerId?: string } & Record<
@@ -171,6 +182,22 @@ export type ChangeScopeOutcome = {
   definitionId: string;
   scope: DefinitionScope;
   siteId: string | null;
+  version: number;
+  schemaVersion: number;
+};
+
+/** `PUT /api/admin/models/:id/home`: a shared collection or singleton at the root of its family. */
+export type SetHomeInput = {
+  /** The workspace (ID) whose entries every workspace reads; null clears the home. */
+  siteId: string | null;
+  /** The definition's active version (409 when it moved). */
+  version: number;
+};
+
+export type SetHomeOutcome = {
+  status: 'activated' | 'unchanged';
+  definitionId: string;
+  home: DefinitionHome;
   version: number;
   schemaVersion: number;
 };

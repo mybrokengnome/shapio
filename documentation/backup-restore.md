@@ -9,8 +9,8 @@ the job queue) and its **media files** (local `MEDIA_PATH`, or an S3/R2 bucket).
 first. Also keep your project files (`shapio.config.ts`, `extensions/`) in version control, back up `.env`
 somewhere safe (never commit it: it holds `SESSION_SECRET` and the database password).
 
-Keep `SESSION_SECRET` with the backup if you set one: webhook secrets, deploy hook URLs and provider tokens are
-stored encrypted with a key derived from it, and app-user sessions and signed media URLs depend on it (without
+Keep `SESSION_SECRET` with the backup if you set one: webhook secrets, deploy hook URLs, provider tokens, and
+[environments'](environments.md) read tokens are stored encrypted with a key derived from it, and app-user sessions and signed media URLs depend on it (without
 `SESSION_SECRET`, the secret is generated once and kept in the database, so the database backup carries it).
 
 ## Back up
@@ -108,7 +108,8 @@ Never in a bundle: admin accounts, sessions, API tokens (create new delivery and
 target; the imported delivery roles are there to bind them to), webhook and deployment secrets. Webhooks and
 deployment connections are exported without their secrets (only `${ENV:…}` references travel) and are imported
 **disabled**: enter their secrets and enable them. Imported webhooks get a new signing secret, which import
-prints once.
+prints once. [Environments](environments.md) and the record of past pulls are not in a bundle either: add the
+environments again on the target.
 
 > **An import never changes an existing model.** If the target has a model or component in another form
 > than the bundle, the import is refused, with that model listed as a conflict. Reconcile the schema first,
@@ -142,14 +143,28 @@ Entries: 6 added, 0 updated, 0 unchanged, 0 conflicting
 No conflicts.
 ```
 
-Everything is matched by stable ID:
+Everything is matched by stable ID, within the workspace you import into:
 
+- **Other workspaces**: an ID that another workspace of the target instance already uses (an entry, media asset,
+  folder, app user, webhook, or deployment connection) is an `otherWorkspace` **conflict**. The plan says only
+  that the ID is in use, nothing about the other workspace, and nothing of it is ever changed.
 - **Models**: missing ones are created with their IDs (live, through the same planner as the admin); identical
   ones are skipped. A model the target has in a different form is a **conflict**: an import never changes an
   existing model. Reconcile the schemas first with [`shapio schema pull`/`apply`](schema-sync.md).
 - **Entries**: missing ones are _added_. One whose draft and published versions are all versions the bundle
   knows (in its history, without newer autosaved edits) is _updated_ to the bundle's state. One the target has
-  edited since, that belongs to another model, or that was deleted on the target is a **conflict**.
+  edited since, that belongs to another model, or that was deleted on the target is a **conflict**, and so is a
+  revision ID that another entry already has (`revisionCollision`).
+- **Shared entries** (a content type with a [home workspace](workspaces.md#shared-entries)): they belong to
+  their home's bundle, and only an import into the type's home on the target imports them. In a bundle for
+  any other workspace, each is a `sharedEntryHome` **conflict** ("Shared entries are edited in their home
+  workspace"), listed before anything is written; the answer depends on the content type only. An export of a
+  workspace that reads shared entries holds its links to them by ID, never the entries themselves. On import,
+  those links are checked against the target instance's home: a linked entry that does not exist there is
+  reported like any missing link target (`RELATION_TARGET_MISSING` on the linking entry) and that entry is not
+  imported. Homes are per instance and an import never sets one: on a fresh instance, import the home
+  workspace's bundle, set the type's home, then import the reading workspaces. A definition record carries
+  `home` (the home workspace's key) for information only.
 - **Delivery roles**: matched by key; missing ones are created and changed ones updated to the bundle's
   grants on the bundle's models. A role's grants on the target's other models stay as they are, so importing
   one workspace never changes what a role may read on another. A key the target uses for an admin role is a
@@ -157,8 +172,8 @@ Everything is matched by stable ID:
   nor the target has is left out, and the plan lists it; a role left with no grants is not created.
 - **Media**: missing assets are added after their file is checked against the manifest's checksum and size; an
   asset the target replaced or deleted is a conflict.
-- **App users** (with `--include-users`): missing accounts are added; an email another account already uses is
-  a conflict.
+- **App users** (with `--include-users`): missing accounts are added; an email another account of the workspace
+  already uses is a conflict.
 
 **Any conflict refuses the whole import before anything is written**, like a rejected `schema apply`; the
 plan lists each one. Importing the same bundle again finds everything unchanged and does nothing.

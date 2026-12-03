@@ -17,6 +17,7 @@ import type {
   RevisionDetail,
   RevisionSummary,
   UpdateEntryInput,
+  EntryReferrers,
 } from './contentTypes.js';
 import { ADMIN_PATHS, withId } from './paths.js';
 import { toQueryString } from './query.js';
@@ -43,8 +44,17 @@ export const createContentApi = (request: RequestFn) => ({
     /** Saves a patch of one locale's draft; `autosave` skips `required` and creates no revision. */
     update: (modelKey: string, id: string, body: UpdateEntryInput) =>
       request<AdminEntry>(entryPath(modelKey, id), { method: 'PUT', body }),
-    /** 409 ENTRY_REFERENCED with `details.referrers` while other entries point at it. */
+    /**
+     * 409 ENTRY_REFERENCED (`EntryReferencedDetails`) while other entries point at it, those of other
+     * workspaces counted in `otherWorkspaces`.
+     */
     remove: (modelKey: string, id: string) => request<void>(entryPath(modelKey, id), { method: 'DELETE' }),
+    /**
+     * Who links to the entry (for unpublish and delete confirmations): this workspace's linking entries the
+     * caller may read (up to 50), and other workspaces' as a count (`ENTRY_REFERENCED` details).
+     */
+    referrers: (modelKey: string, id: string) =>
+      request<EntryReferrers>(`${entryPath(modelKey, id)}/referrers`),
     duplicate: (modelKey: string, id: string) =>
       request<AdminEntry>(`${entryPath(modelKey, id)}/duplicate`, { method: 'POST' }),
     /** With `expectedVersion`/`expectedVersions`, 409 CONTENT_VERSION_CONFLICT when a draft moved since. */
