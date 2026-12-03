@@ -7,7 +7,7 @@ import type {
   EnvironmentTestResult,
   IncomingPage,
   IncomingQuery,
-  PromotionPlan,
+  PromotionDryRun,
   UpdateEnvironmentInput,
 } from './promotionTypes.js';
 import { toQueryString } from './query.js';
@@ -37,6 +37,6 @@ export const createEnvironmentsApi = (request: RequestFn) => ({
       request<IncomingPage>(`${environmentPath(id)}/incoming${toQueryString(query)}`),
     /** The plan of pulling one upstream set (conflicts, rights, and what the ship will ask); writes nothing. */
     dryRun: (id: string, body: DryRunInput) =>
-      request<PromotionPlan>(`${environmentPath(id)}/dry-run`, { method: 'POST', body }),
+      request<PromotionDryRun>(`${environmentPath(id)}/dry-run`, { method: 'POST', body }),
   },
 });

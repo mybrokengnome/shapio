@@ -85,3 +85,33 @@ export const isUndefinedColumn = (error: unknown, column?: string): boolean => {
   const message: unknown = (error as { message?: unknown }).message;
   return column === undefined || (typeof message === 'string' && message.includes(column));
 };
+
+/** PostgreSQL SQLSTATE for deadlock_detected. */
+const DEADLOCK_DETECTED = '40P01';
+/** MySQL (mysql2) code for a deadlock. */
+const MYSQL_DEADLOCK = 'ER_LOCK_DEADLOCK';
+
+/**
+ * Whether `error` is a deadlock the database broke by rolling this transaction back: nothing it did was kept,
+ * so the same transaction can run again at once (unlike a lock wait that timed out, which would wait again).
+ */
+export const isDeadlock = (error: unknown): boolean => {
+  const code = fieldsOf(error)?.code;
+  return code === DEADLOCK_DETECTED || code === MYSQL_DEADLOCK;
+};
+
+/** MySQL (mysql2) and SQLite codes for a deadlock or a lock wait that gave up. */
+const OTHER_LOCK_CONFLICTS = new Set(['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT', 'SQLITE_BUSY']);
+
+/**
+ * Whether `error` is a transaction that lost a lock conflict: a deadlock the database broke by rolling this one
+ * back, or a lock wait that timed out. Nothing was written; the same request can be sent again.
+ */
+export const isLockConflict = (error: unknown): boolean => {
+  const code = fieldsOf(error)?.code;
+  return (
+    code === DEADLOCK_DETECTED ||
+    code === LOCK_NOT_AVAILABLE ||
+    (typeof code === 'string' && OTHER_LOCK_CONFLICTS.has(code))
+  );
+};

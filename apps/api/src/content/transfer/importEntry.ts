@@ -10,15 +10,17 @@ import * as transferImportRepository from '../../repositories/transferImport.js'
 import type { TargetHeadRow } from '../../repositories/transferImport.js';
 import type { SchemaSnapshot } from '../../schema/snapshot.js';
 import * as mediaReferencesService from '../../services/mediaReferences.js';
+import { schemaChanged } from '../errors.js';
+import { homedElsewhere } from '../homes.js';
 import { componentLookupOf } from '../itemIds.js';
 import { resolveModelById, type ContentModel } from '../model.js';
 import { buildValidator } from '../validator/index.js';
 import { contentInvalid } from '../validator/issues.js';
 import { syncEntryUniqueValues, syncHeadDerivations, type WriteContext } from '../write/heads.js';
-import { assertTargets } from '../write/references.js';
+import { findTargetIssues, relationTargetIdsOf } from '../write/references.js';
 import { runEntryWrite } from '../write/transaction.js';
 import { assertBundleItemIds } from './bundleItemIds.js';
-import { classifyEntry, homedElsewhere, revisionIdsOf, SHARED_ENTRY_HOME_DETAIL } from './classify.js';
+import { classifyEntry, importedFamilyOf, revisionIdsOf, SHARED_ENTRY_HOME_DETAIL } from './classify.js';
 import type { EntryRecord, HeadRecordInBundle } from './format.js';
 
 /**
@@ -179,7 +181,7 @@ export const importEntry = async (
   }
   // Shared entries are imported into their home only (plan shared-content D9): refused before any row is
   // written, so no entry row of a homed type ever lands in another workspace.
-  if (homedElsewhere(snapshot.homeOf, entry.modelId, context.siteId)) {
+  if (homedElsewhere(snapshot, context.siteId, entry.modelId)) {
     throw entryConflict(entry.id, 'sharedEntryHome', SHARED_ENTRY_HOME_DETAIL);
   }
   // Item IDs are taken as the bundle states them, or the entry is refused (never renewed by position).
@@ -191,7 +193,22 @@ export const importEntry = async (
     let target = await transferImportRepository.lockEntry(entry.id, trx);
     if (!target) {
       // Normally created by the job's entries pass (with its owner); this covers a single-entry retry.
-      await transferImportRepository.insertEntries(context.siteId, [{ ...entry, ownerAppUserId: null }], trx);
+      const refused = await transferImportRepository.insertEntries(
+        context.siteId,
+        [{ ...entry, ...importedFamilyOf(snapshot, entry.modelId), ownerAppUserId: null }],
+        trx,
+      );
+      // A home or scope set since this snapshot was read: the database's answer wins.
+      // The family changed since this snapshot: the job reads the schema again and retries the entry.
+      if (refused.moved.has(entry.id)) {
+        throw schemaChanged();
+      }
+      if (refused.homedElsewhere.has(entry.id)) {
+        throw entryConflict(entry.id, 'sharedEntryHome', SHARED_ENTRY_HOME_DETAIL);
+      }
+      if (refused.outOfScope.has(entry.id)) {
+        throw unknownModel(entry);
+      }
       target = await transferImportRepository.lockEntry(entry.id, trx);
     }
     const heads = await transferImportRepository.lockHeads(entry.id, trx);
@@ -207,7 +224,7 @@ export const importEntry = async (
     if (classification.kind === 'unchanged') {
       return 'unchanged';
     }
-    await assertTargets(
+    const targetIssues = await findTargetIssues(
       trx,
       {
         relations: validated.flatMap(({ outcome }) => outcome.relations),
@@ -215,8 +232,17 @@ export const importEntry = async (
         // A link to a shared entry is valid when the entry is in its home here (plan shared-content D8, D9).
         homeOf: snapshot.homeOf,
       },
-      context.siteId,
+      {
+        siteId: context.siteId,
+        lock: true,
+        // As a normal write: a link the entry here does not hold yet must point at a shared entry with a
+        // published version; one it already holds stays valid. Refused links read as missing targets.
+        existingTargets: new Set(heads.flatMap((head) => [...relationTargetIdsOf(model, head.data)])),
+      },
     );
+    if (targetIssues.length > 0) {
+      throw contentInvalid(targetIssues);
+    }
     await writeRevisions(trx, model, entry, revisionEntries);
     const existing = new Map(heads.map((head) => [headKey(head), head]));
     const step: PublicationStep = { siteId: context.siteId, seq: undefined };

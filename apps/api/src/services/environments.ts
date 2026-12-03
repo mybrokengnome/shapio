@@ -24,6 +24,9 @@ import {
   parseEnvReference,
   secretEnvMissing,
   upstreamTokenEnvNotAllowed,
+  upstreamTokenEnvUnbound,
+  upstreamUrlEnvOf,
+  upstreamWorkspaceEnvOf,
 } from '../publishing/secretRefs.js';
 import * as environmentsRepository from '../repositories/environments.js';
 import type { EnvironmentRow } from '../repositories/environments.js';
@@ -49,7 +52,10 @@ export type EnvironmentView = {
   hasSecret: boolean;
   /** The token is read from this environment variable (`${ENV:NAME}`), never stored. */
   secretEnvRef: string | null;
-  /** The stored token cannot be decrypted (SESSION_SECRET changed): enter it again. */
+  /**
+   * The token cannot be used now: a stored one cannot be decrypted (SESSION_SECRET changed), or the server
+   * variable an env reference names is unset or not bound to this URL (SHAPIO_UPSTREAM_URL_<NAME>).
+   */
   secretUnreadable: boolean;
   allowPrivateNetwork: boolean;
   enabled: boolean;
@@ -77,10 +83,32 @@ const notFound = (id: string) => new AppError(404, 'ENVIRONMENT_NOT_FOUND', `No 
 const invalid = (message: string, field: string) =>
   new AppError(400, 'INVALID_ENVIRONMENT', message, { field });
 
-const toView = (runtime: PublishingRuntime, row: EnvironmentRow): EnvironmentView => {
+/**
+ * Whether a token read from a server variable can be used now: the variable is set and bound to the row's URL
+ * and workspace.
+ * The secret box plays no part (a changed SESSION_SECRET leaves an env reference readable).
+ */
+const envTokenReadable = (runtime: PublishingRuntime, variable: string, binding: TokenBinding): boolean => {
+  const value = runtime.env[variable];
+  if (!isUpstreamTokenEnv(variable) || value === undefined || value === '') {
+    return false;
+  }
+  try {
+    assertTokenBound(runtime, variable, binding);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const toView = (runtime: PublishingRuntime, site: SiteRef, row: EnvironmentRow): EnvironmentView => {
   const literal = decryptIfReadable(runtime.secrets, row.secrets_encrypted);
   const stored = literal === undefined ? undefined : (JSON.parse(literal) as Record<string, unknown>)[TOKEN];
   const envRef = envRefsOf(row.secret_env_refs)[TOKEN] ?? null;
+  const unreadable =
+    envRef === null
+      ? literal === undefined
+      : !envTokenReadable(runtime, envRef, { url: row.url, siteKey: site.key });
   return {
     id: row.id,
     name: row.name,
@@ -89,7 +117,7 @@ const toView = (runtime: PublishingRuntime, row: EnvironmentRow): EnvironmentVie
     upstreamSiteKey: row.upstream_site_key,
     hasSecret: envRef !== null || (typeof stored === 'string' && stored !== ''),
     secretEnvRef: envRef,
-    secretUnreadable: literal === undefined,
+    secretUnreadable: unreadable,
     allowPrivateNetwork: row.allow_private_network,
     enabled: row.enabled,
     createdBy: row.created_by,
@@ -109,10 +137,10 @@ export const findEnvironment = async (runtime: PublishingRuntime, site: SiteRef,
 };
 
 export const listEnvironments = async (runtime: PublishingRuntime, site: SiteRef) =>
-  (await environmentsRepository.list(site.id, runtime.db)).map((row) => toView(runtime, row));
+  (await environmentsRepository.list(site.id, runtime.db)).map((row) => toView(runtime, site, row));
 
 export const getEnvironment = async (runtime: PublishingRuntime, site: SiteRef, id: string) =>
-  toView(runtime, await findEnvironment(runtime, site, id));
+  toView(runtime, site, await findEnvironment(runtime, site, id));
 
 const insecure = () =>
   new AppError(
@@ -122,6 +150,36 @@ const insecure = () =>
       'with "Allow private network" on.',
     { field: 'url' },
   );
+
+/** A URL as environments store it (normalized), or undefined when it is not an http(s) URL without credentials. */
+const normalizedUrlOf = (value: string): string | undefined => {
+  try {
+    return normalizeUpstreamUrl(parseDestination(value.trim()).toString());
+  } catch {
+    return undefined;
+  }
+};
+
+/** Where a token is about to be used: the environment's stored URL and the key of its workspace here. */
+type TokenBinding = { url: string; siteKey: string };
+
+/**
+ * A token variable may only be sent to the URL the operator bound it to (`SHAPIO_UPSTREAM_URL_<NAME>`, security
+ * review N1), by the workspace the operator bound it to (`SHAPIO_UPSTREAM_WORKSPACE_<NAME>`, review M1). Checked
+ * when an environment is saved, tested and used; one answer whichever part fails.
+ */
+const assertTokenBound = (runtime: PublishingRuntime, variable: string, binding: TokenBinding) => {
+  const boundUrl = runtime.env[upstreamUrlEnvOf(variable)];
+  const boundSite = runtime.env[upstreamWorkspaceEnvOf(variable)]?.trim();
+  if (
+    boundUrl === undefined ||
+    normalizedUrlOf(boundUrl) !== binding.url ||
+    !boundSite ||
+    boundSite !== binding.siteKey
+  ) {
+    throw upstreamTokenEnvUnbound(variable);
+  }
+};
 
 /**
  * The URL as stored (normalized), checked: http(s) without credentials, not this instance, https unless it
@@ -177,13 +235,19 @@ export const checkEnvironmentUrl = async (
 /** The stored token (`literal`) and reference (`refs`) after an input; empty input keeps what is stored. */
 type StoredToken = { literal: Record<string, string>; refs: Record<string, string> };
 
-const mergeToken = (current: EnvironmentRow | undefined, token: string): StoredToken | undefined => {
+const mergeToken = (
+  runtime: PublishingRuntime,
+  current: EnvironmentRow | undefined,
+  token: string,
+  binding: TokenBinding,
+): StoredToken | undefined => {
   const value = token.trim();
   const variable = value ? parseEnvReference(value) : undefined;
   if (variable && !isUpstreamTokenEnv(variable)) {
     throw upstreamTokenEnvNotAllowed(variable);
   }
   if (variable) {
+    assertTokenBound(runtime, variable, binding);
     return { literal: {}, refs: { [TOKEN]: variable } };
   }
   if (value) {
@@ -205,7 +269,10 @@ export const createEnvironment = async (
 ): Promise<EnvironmentView> => {
   const allowPrivateNetwork = input.allowPrivateNetwork ?? false;
   const url = await checkEnvironmentUrl(runtime, context.site, { ...input, allowPrivateNetwork });
-  const secrets = mergeToken(undefined, input.token) as StoredToken;
+  const secrets = mergeToken(runtime, undefined, input.token, {
+    url,
+    siteKey: context.site.key,
+  }) as StoredToken;
   const row = await runtime.db
     .transaction()
     .execute(async (trx) => {
@@ -235,7 +302,7 @@ export const createEnvironment = async (
     .catch((error: unknown) => {
       throw isUniqueViolation(error) ? nameTaken() : error;
     });
-  return toView(runtime, row);
+  return toView(runtime, context.site, row);
 };
 
 export const updateEnvironment = async (
@@ -260,7 +327,13 @@ export const updateEnvironment = async (
       'token',
     );
   }
-  const secrets = input.token !== undefined ? mergeToken(current, input.token) : undefined;
+  const binding = { url, siteKey: context.site.key };
+  const secrets = input.token !== undefined ? mergeToken(runtime, current, input.token, binding) : undefined;
+  // A stored reference that stays must still be bound to the URL and workspace (the operator may change them).
+  const keptRef = secrets === undefined ? envRefsOf(current.secret_env_refs)[TOKEN] : undefined;
+  if (keptRef !== undefined && isUpstreamTokenEnv(keptRef)) {
+    assertTokenBound(runtime, keptRef, binding);
+  }
   const row = await runtime.db
     .transaction()
     .execute(async (trx) => {
@@ -306,7 +379,7 @@ export const updateEnvironment = async (
     .catch((error: unknown) => {
       throw isUniqueViolation(error) ? nameTaken() : error;
     });
-  return toView(runtime, row);
+  return toView(runtime, context.site, row);
 };
 
 export const deleteEnvironment = async (
@@ -336,13 +409,17 @@ export const deleteEnvironment = async (
   });
 };
 
-/** The read token: stored, or from its `SHAPIO_UPSTREAM_TOKEN_*` variable (any other reference is refused). */
-const tokenOf = (runtime: PublishingRuntime, row: EnvironmentRow): string | undefined => {
+/**
+ * The read token: stored, or from its `SHAPIO_UPSTREAM_TOKEN_<NAME>` variable when `SHAPIO_UPSTREAM_URL_<NAME>`
+ * and `SHAPIO_UPSTREAM_WORKSPACE_<NAME>` bind it to this environment's URL and workspace (else it is refused).
+ */
+const tokenOf = (runtime: PublishingRuntime, site: SiteRef, row: EnvironmentRow): string | undefined => {
   const variable = envRefsOf(row.secret_env_refs)[TOKEN];
   if (variable !== undefined) {
     if (!isUpstreamTokenEnv(variable)) {
       throw upstreamTokenEnvNotAllowed(variable);
     }
+    assertTokenBound(runtime, variable, { url: row.url, siteKey: site.key });
     const value = runtime.env[variable];
     if (value === undefined || value === '') {
       throw secretEnvMissing(TOKEN, variable);
@@ -357,10 +434,11 @@ const tokenOf = (runtime: PublishingRuntime, row: EnvironmentRow): string | unde
 /** The connection a request or job reads the upstream through; throws when the token cannot be read. */
 export const upstreamConnectionOf = (
   runtime: PublishingRuntime,
+  site: SiteRef,
   row: EnvironmentRow,
   signal?: AbortSignal,
 ): UpstreamConnection => {
-  const token = tokenOf(runtime, row);
+  const token = tokenOf(runtime, site, row);
   if (!token) {
     throw new AppError(
       409,
@@ -388,7 +466,7 @@ export const connectionFor = async (runtime: PublishingRuntime, site: SiteRef, i
       `The environment "${row.name}" is turned off`,
     );
   }
-  return { row, connection: upstreamConnectionOf(runtime, row) };
+  return { row, connection: upstreamConnectionOf(runtime, site, row) };
 };
 
 export type EnvironmentCheck = {
@@ -408,10 +486,12 @@ export type EnvironmentTestResult = {
 
 const failedCheck = (error: unknown): EnvironmentCheck => {
   const code = error instanceof AppError ? error.code : null;
+  const check =
+    error instanceof AppError ? (error.details as { check?: unknown } | undefined)?.check : undefined;
   const name =
-    code === PROMOTION_ERRORS.versionMismatch
+    code === PROMOTION_ERRORS.versionMismatch || check === 'version'
       ? 'version'
-      : code === PROMOTION_ERRORS.upstreamFailed && String((error as Error).message).includes('workspace')
+      : check === 'workspace'
         ? 'workspace'
         : 'reach';
   return {
@@ -431,7 +511,7 @@ export const testEnvironment = async (
 ): Promise<EnvironmentTestResult> => {
   const row = await findEnvironment(runtime, site, id);
   try {
-    const upstream = await checkUpstream(upstreamConnectionOf(runtime, row));
+    const upstream = await checkUpstream(upstreamConnectionOf(runtime, site, row));
     const checks: EnvironmentCheck[] = [
       { name: 'reach', ok: true, level: 'error', code: null, message: 'The upstream answered' },
       {

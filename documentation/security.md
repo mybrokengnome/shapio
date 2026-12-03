@@ -43,6 +43,11 @@ see [SECURITY.md](../SECURITY.md).
 - Workspace tokens, app-user tokens and preview tokens act on their own [workspace](workspaces.md) only; naming
   another workspace is
   refused (`403 SITE_MISMATCH`), never redirected.
+- A credential whose roles hold only `changes.export` (the read token another instance uses to
+  [pull change sets](environments.md#security)) reaches the export routes (`/api/admin/promotion-export/*`) and
+  the health and version endpoints, and gets `403` everywhere else. A person signed in with such an account can
+  also read their own session (`GET /api/admin/auth/me`) and sign out. It reads shipped change sets and the
+  media files they use, never drafts or settings, and writes nothing. Export routes are rate limited per token.
 
 ## Permissions
 
@@ -56,8 +61,10 @@ see [SECURITY.md](../SECURITY.md).
 - The server enforces everything (validation, permissions, schema consistency); the admin UI is never the only
   check.
 - [Workspaces](workspaces.md) are a tenancy boundary in every query: another workspace's entries, assets, change
-  sets and tokens read as not found, and relations and media never cross workspaces. A role held on one workspace
-  never grants network permissions (schema, users, roles, audit, workspaces).
+  sets and tokens read as not found, and relations and media never cross workspaces. The one exception is
+  [shared entries](workspaces.md#shared-entries): every workspace reads the **published** entries of a content
+  type from its home workspace, under its own roles and field visibility, and only the home can write them. A
+  role held on one workspace never grants network permissions (schema, users, roles, audit, workspaces).
 - Delivery never returns drafts, unpublished relation targets, private media without a signed URL, or fields
   the caller may not read. Filtering, sorting or searching on a field you may not read is refused, so queries
   cannot be used to guess hidden values.
@@ -76,20 +83,27 @@ see [SECURITY.md](../SECURITY.md).
 Webhooks, deploy hooks and provider APIs never reach private, loopback or link-local addresses (cloud metadata
 endpoints included): the host name is resolved, every address checked, and the request sent to the address
 that was checked, so DNS tricks cannot redirect it. The only exception is an address listed in
-`OUTBOUND_PRIVATE_NETWORK_ALLOWLIST` **and** the webhook or connection allows private networks. Requests time
-out after `OUTBOUND_TIMEOUT_MS`.
+`OUTBOUND_PRIVATE_NETWORK_ALLOWLIST` **and** the webhook or connection allows private networks. Every spelling
+of an address is checked, IPv6 forms that carry an IPv4 address included (IPv4-mapped, IPv4-translated, and
+NAT64). Requests time out after `OUTBOUND_TIMEOUT_MS`. Pulls from an [environment](environments.md) follow the
+same rules, require `https` except to an allowed private address, never follow redirects, cap every
+response's size and time, and never show the upstream's own error text.
 
 ## Secrets
 
 - `SESSION_SECRET` (at least 32 characters) is Shapio's signing secret. It signs preview tokens, private-media
   URLs and upload grants, derives the keys of app users' access tokens, OAuth state and refresh-token rotation,
-  and derives the key that encrypts stored secrets (webhook signing secrets, deploy hook URLs, provider tokens;
-  AES-256-GCM). Admin sessions and CSRF do not use it, and each webhook and deployment connection signs with
+  and derives the key that encrypts stored secrets (webhook signing secrets, deploy hook URLs, provider tokens,
+  environments' read tokens; AES-256-GCM). Admin sessions and CSRF do not use it, and each webhook and deployment connection signs with
   its own secret. If you leave it unset, Shapio generates one and keeps it in the database. Changing it signs
   every app user out, invalidates outstanding signed media URLs and preview links, and means re-entering
   stored secrets.
 - Deployment secrets can be `${ENV:VARIABLE_NAME}` references, so only the variable's name is stored. Only
-  variables starting with `SHAPIO_SECRET_` or listed in `SECRET_ENV_ALLOWLIST` can be referenced.
+  variables starting with `SHAPIO_SECRET_` or listed in `SECRET_ENV_ALLOWLIST` can be referenced. An
+  environment's read token can be a reference too, only to a variable `SHAPIO_UPSTREAM_TOKEN_<NAME>`, and only
+  when the operator set `SHAPIO_UPSTREAM_URL_<NAME>` to that environment's URL and
+  `SHAPIO_UPSTREAM_WORKSPACE_<NAME>` to the key of the workspace that uses it, so the token cannot be sent to
+  another server or used by another workspace; deployment secrets can never reference those variables.
 - Secrets are redacted from API responses, the jobs view and logs; passwords, tokens and cookies never reach the
   log.
 

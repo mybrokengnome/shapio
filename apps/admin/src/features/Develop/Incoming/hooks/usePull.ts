@@ -1,9 +1,7 @@
-import { ShapioApiError } from '@shapio/client';
-import type { PromotionOverwrite } from '@shapio/client';
+import { PROMOTION_ERROR_CODES, ShapioApiError, type PromotionOverwrite } from '@shapio/client';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { hasErrorCode } from '@/api/errors';
-import { PROMOTION_ERROR_CODES } from '@/api/promotionConstants';
 import { usePullChangeSet } from '@/api/promotions';
 
 /** The local set that already holds the upstream set (409 `PROMOTION_ALREADY_PULLED { changeSetId }`). */

@@ -1,10 +1,10 @@
+import type { HomeInUseDetails } from '@shapio/client';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { HomeInUse } from '@/api/sharedEntries';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 type InUseProps = {
-  inUse: HomeInUse;
+  inUse: HomeInUseDetails;
   /** Workspace names by key (the refusal names workspaces by key only). */
   nameOf: (key: string) => string | undefined;
 };

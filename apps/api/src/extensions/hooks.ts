@@ -6,6 +6,7 @@ import {
   AFTER_EVENTS,
   BEFORE_EVENTS,
   ENTRY_STATE_BY_EVENT,
+  markBeforeHookRan,
   type AfterEvent,
   type BeforeEvent,
   type ContentHooks,
@@ -134,6 +135,8 @@ const runBeforeHooks = async (
   if (matched.length === 0) {
     return;
   }
+  // Project code may act outside the transaction: this write is not retried after a deadlock (`runEntryWrite`).
+  markBeforeHookRan();
   const shared = {
     event,
     site: context.site,
@@ -208,7 +211,7 @@ const targetOfPayload = (payload: AfterHookEventPayload): ModelRef => ({
 /** Registers the project's hooks on the content hook engine. */
 export const registerProjectHooks = (engine: ContentHooks, environment: HookEnvironment) => {
   for (const event of BEFORE_EVENTS) {
-    engine.on(event, (context) => runBeforeHooks(environment, event, context));
+    engine.on(event, (context) => runBeforeHooks(environment, event, context), { dispatcher: true });
   }
   for (const event of AFTER_EVENTS) {
     engine.on(event, (context) => recordAfterHookPoint(environment, event, context));

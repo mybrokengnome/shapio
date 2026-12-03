@@ -14,6 +14,12 @@ const isErrorBody = (value: unknown): value is ShapioErrorBody => {
   );
 };
 
+/**
+ * 409: a write lost a lock wait or deadlock to another one ("Someone else was saving at the same time. Try
+ * again."). Nothing was saved; try again.
+ */
+export const LOCK_CONFLICT_CODE = 'LOCK_CONFLICT';
+
 /** Thrown for any non-2xx response. `code` is Shapio's error code, or `HTTP_<status>` if the body had none. */
 export class ShapioApiError extends Error {
   readonly status: number;

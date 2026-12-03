@@ -8,7 +8,8 @@ import { SharedSource } from '.';
 const MAIN = { id: 'h1', key: 'main', name: 'Main', snapshot: 12 };
 const DOCS = { id: 'h2', key: 'docs', name: 'Docs', snapshot: 4 };
 
-const row = (source: Snapshot['source'], homes: unknown[]) => ({ seq: 3, source, homes }) as unknown as Snapshot;
+const row = (source: Snapshot['source'], homes: unknown[]) =>
+  ({ seq: 3, source, homes }) as unknown as Snapshot;
 
 describe('SharedSource', () => {
   it('names the home whose shared entries changed', () => {
@@ -17,7 +18,11 @@ describe('SharedSource', () => {
   });
 
   it('names every home a number reads, and a deleted one plainly', () => {
-    render(<SharedSource snapshot={row('publish', [MAIN, DOCS, { id: 'h3', key: null, name: null, snapshot: 2 }])} />);
+    render(
+      <SharedSource
+        snapshot={row('publish', [MAIN, DOCS, { id: 'h3', key: null, name: null, snapshot: 2 }])}
+      />,
+    );
     expect(
       screen.getByText(
         'Reads shared entries from Main (snapshot 12), Docs (snapshot 4), and a deleted workspace (snapshot 2)',

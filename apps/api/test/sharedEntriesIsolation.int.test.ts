@@ -9,6 +9,7 @@ import { APP_ROLE_IDS } from '../src/permissions/appRoles.js';
 import * as adminRolesRepository from '../src/repositories/adminRoles.js';
 import type { SchemaSnapshot } from '../src/schema/snapshot.js';
 import { createEntry, deleteEntry } from '../src/services/contentEntries.js';
+import { publishEntry } from '../src/services/contentPublishing.js';
 import { createAdmin, login, nextTestIp, type TestSession } from './helpers/adminIdentity.js';
 import { APP_PASSWORD, bearer, setAuthenticatedGrants, type AppSessionBody } from './helpers/appUsers.js';
 import {
@@ -394,14 +395,20 @@ describe('shared entries: writes and protection', () => {
     });
   });
 
+  /** A write refused for one relation target that reads as missing. */
+  const refusedLink = async (response: LightMyRequestResponse, path: string) => {
+    expect(response.statusCode).toBe(422);
+    expect(response.json<IssuesBody>().error.details.issues).toEqual([
+      expect.objectContaining({ path, code: 'RELATION_TARGET_MISSING' }),
+    ]);
+  };
+
   describe('links from B (D8)', () => {
-    it('links to a published and a draft-only home entry, never to another workspace’s own entries', async () => {
+    const refused = refusedLink;
+
+    it('links to a published home entry, never to another workspace’s own entries', async () => {
       const post = await createOn(networkOnReader, 'post', { title: 'Linked', author: published.id });
-      const draftLinked = await createOn(networkOnReader, 'post', {
-        title: 'Draft linked',
-        author: draftOnly.id,
-        anything: published.id,
-      });
+      await createOn(networkOnReader, 'post', { title: 'Any linked', anything: published.id });
       // An update that does not send the relation keeps the home target (put back by the server).
       expectStatus(
         await networkOnReader.put(`/api/admin/content/post/${post.id}`, {
@@ -410,22 +417,53 @@ describe('shared entries: writes and protection', () => {
         }),
         200,
       );
-
-      const refused = async (data: Record<string, unknown>, path: string) => {
-        const response = await networkOnReader.post('/api/admin/content/post', { data });
-        expect(response.statusCode).toBe(422);
-        expect(response.json<IssuesBody>().error.details.issues).toEqual([
-          expect.objectContaining({ path, code: 'RELATION_TARGET_MISSING' }),
-        ]);
-      };
+      const create = (data: Record<string, unknown>) =>
+        networkOnReader.post('/api/admin/content/post', { data });
       // A non-homed entry of H, named directly or through an any-entry relation, reads as missing.
-      await refused({ title: 'Tag elsewhere', tag: homeTag.id }, '/tag');
-      await refused({ title: 'Any elsewhere', anything: homeTag.id }, '/anything');
-      await refused({ title: 'Nothing', author: randomUUID() }, '/author');
+      await refused(await create({ title: 'Tag elsewhere', tag: homeTag.id }), '/tag');
+      await refused(await create({ title: 'Any elsewhere', anything: homeTag.id }), '/anything');
+      await refused(await create({ title: 'Nothing', author: randomUUID() }), '/author');
+    });
 
-      // The draft-only target is a warning in the publish preflight, not an error.
+    it('adds a link only to a published home entry, and keeps one stored before the home unpublished it', async () => {
+      // A home entry never published reads as missing for a new link, on create and on update, exactly like
+      // an unknown ID (B cannot read it, so it cannot learn it exists).
+      const create = (data: Record<string, unknown>) =>
+        networkOnReader.post('/api/admin/content/post', { data });
+      await refused(await create({ title: 'Draft target', author: draftOnly.id }), '/author');
+      await refused(await create({ title: 'Draft target', anything: draftOnly.id }), '/anything');
+      const plain = await createOn(networkOnReader, 'post', { title: 'No link yet' });
+      await refused(
+        await networkOnReader.put(`/api/admin/content/post/${plain.id}`, {
+          expectedVersion: plain.version,
+          data: { author: draftOnly.id },
+        }),
+        '/author',
+      );
+      // The same answer as an ID that exists nowhere, the ID aside.
+      const issueOf = async (id: string) =>
+        JSON.stringify(
+          (await create({ title: 'Target', author: id })).json<IssuesBody>().error.details.issues,
+        )
+          .split(id)
+          .join('<id>');
+      expect(await issueOf(draftOnly.id)).toBe(await issueOf(randomUUID()));
+
+      // A link stored while the target was published stays valid after the home unpublishes it.
+      const target = await createOn(networkOnHome, 'author', { name: 'Unpublished later' }, true);
+      const linked = await createOn(networkOnReader, 'post', { title: 'Linked early', author: target.id });
+      expectStatus(await networkOnHome.post(`/api/admin/content/author/${target.id}/unpublish`, {}), 200);
+      const edited = expectStatus(
+        await networkOnReader.put(`/api/admin/content/post/${linked.id}`, {
+          expectedVersion: linked.version,
+          data: { title: 'Linked early, edited', author: target.id },
+        }),
+        200,
+      ).json<EntryBody>();
+      expect(edited.data).toMatchObject({ author: target.id });
+      // The unpublished target is a warning in the publish preflight, not an error, and publishing goes ahead.
       const preflight = expectStatus(
-        await networkOnReader.post(`/api/admin/content/post/${draftLinked.id}/preflight`, {}),
+        await networkOnReader.post(`/api/admin/content/post/${linked.id}/preflight`, {}),
         200,
       ).json<PreflightBody>();
       const checks = preflight.locales.flatMap((locale) => locale.checks);
@@ -433,6 +471,40 @@ describe('shared entries: writes and protection', () => {
         expect.objectContaining({ rule: 'relationUnpublished', severity: 'warning' }),
       );
       expect(checks.filter((check) => check.severity === 'error')).toEqual([]);
+      expectStatus(await networkOnReader.post(`/api/admin/content/post/${linked.id}/publish`, {}), 200);
+    });
+  });
+
+  describe('restoring a revision that links a home entry (D8)', () => {
+    it('brings back a link the home unpublished since, never one to a deleted entry', async () => {
+      const target = await createOn(networkOnHome, 'author', { name: 'Restored link' }, true);
+      const linked = await createOn(networkOnReader, 'post', { title: 'Old', author: target.id });
+      const unlinked = expectStatus(
+        await networkOnReader.put(`/api/admin/content/post/${linked.id}`, {
+          expectedVersion: linked.version,
+          data: { title: 'New', author: null },
+        }),
+        200,
+      ).json<EntryBody>();
+      expectStatus(await networkOnHome.post(`/api/admin/content/author/${target.id}/unpublish`, {}), 200);
+      const restore = (expectedVersion: number) =>
+        networkOnReader.post(`/api/admin/content/post/${linked.id}/revisions/${linked.revisionId}/restore`, {
+          expectedVersion,
+        });
+      // The revision held the link, so it counts as stored, as in a snapshot restore.
+      const restored = expectStatus(await restore(unlinked.version), 200).json<EntryBody>();
+      expect(restored.data).toMatchObject({ title: 'Old', author: target.id });
+
+      // Once the home deletes the entry (only B's draft links it), the same restore is refused.
+      const cleared = expectStatus(
+        await networkOnReader.put(`/api/admin/content/post/${linked.id}`, {
+          expectedVersion: restored.version,
+          data: { author: null },
+        }),
+        200,
+      ).json<EntryBody>();
+      expectStatus(await networkOnHome.delete(`/api/admin/content/author/${target.id}`), 204);
+      await refusedLink(await restore(cleared.version), '/author');
     });
   });
 
@@ -705,21 +777,27 @@ describe('shared entries: writes and protection', () => {
     };
 
     /**
-     * Whether a statement of this test's database waits for a lock right now. MySQL: a statement matching
-     * `mysqlStatement` still running (an advisory lock is a row of `advisory_locks` there). SQLite runs one
+     * Whether a statement of this test's database waits for a lock right now. MySQL: a statement matching one
+     * of `mysqlStatements` still running (an advisory lock is a row of `advisory_locks` there). SQLite runs one
      * write at a time, so the other side simply runs after.
      */
-    const someoneWaits = (mysqlStatement: string) => async () => {
-      if (isSqliteRun()) {
-        return true;
-      }
-      const query = isMysqlRun()
-        ? sql<{ n: number | string }>`select count(*) as n from information_schema.processlist
-            where db = database() and command = 'Query' and info like ${mysqlStatement}`
-        : sql<{ n: number | string }>`select count(*) as n from pg_stat_activity
+    const someoneWaits =
+      (...mysqlStatements: string[]) =>
+      async () => {
+        if (isSqliteRun()) {
+          return true;
+        }
+        const matches = sql.join(
+          mysqlStatements.map((statement) => sql`info like ${statement}`),
+          sql` or `,
+        );
+        const query = isMysqlRun()
+          ? sql<{ n: number | string }>`select count(*) as n from information_schema.processlist
+            where db = database() and command = 'Query' and id <> connection_id() and (${matches})`
+          : sql<{ n: number | string }>`select count(*) as n from pg_stat_activity
             where datname = current_database() and wait_event_type = 'Lock'`;
-      return Number((await query.execute(database.current.db)).rows[0]?.n ?? 0) > 0;
-    };
+        return Number((await query.execute(database.current.db)).rows[0]?.n ?? 0) > 0;
+      };
 
     it('a clear that starts while a link is being published waits for it, then is refused', async () => {
       const { homed, entry } = await homedPair('speaker');
@@ -764,7 +842,8 @@ describe('shared entries: writes and protection', () => {
       });
       await paused.atHook;
       const deleting = networkOnHome.delete(`/api/admin/content/mentor/${entry.id}`);
-      await waitFor(someoneWaits('%from `entries`%for update%'), {
+      // The delete waits for the link lock first, before it locks the entry's row.
+      await waitFor(someoneWaits('insert into advisory_locks%'), {
         description: 'the delete to wait for the link write',
       });
       paused.release();
@@ -787,9 +866,13 @@ describe('shared entries: writes and protection', () => {
         data: { title: 'Linked while deleted', target: entry.id },
         publish: true,
       });
-      await waitFor(someoneWaits('%from `entries`%for share%'), {
-        description: 'the link write to wait for the delete',
-      });
+      // On the entry's row (its draft's link) or on the link lock, whichever it reaches first.
+      await waitFor(
+        someoneWaits('insert into `relation_edges`%', '%from advisory_locks%', 'insert into advisory_locks%'),
+        {
+          description: 'the link write to wait for the delete',
+        },
+      );
       paused.release();
       await deleting;
       const refused = await linking;
@@ -797,6 +880,233 @@ describe('shared entries: writes and protection', () => {
       expect(refused.json<IssuesBody>().error.details.issues).toEqual([
         expect.objectContaining({ path: '/target', code: 'RELATION_TARGET_MISSING' }),
       ]);
+    });
+
+    it('the home edits and publishes while B publishes a link to the entry; its delete waits, then is refused', async () => {
+      const { entry } = await homedPair('coach');
+      const note = await createOn(networkOnReader, 'coachNote', { title: 'Draft link', target: entry.id });
+      // B's publish holds the link lock on the home entry (checked, not yet committed) when the hook runs.
+      // SQLite runs one write at a time: there B's publish simply goes first.
+      const paused = isSqliteRun() ? undefined : pausedAt('beforePublish');
+      const publishing = publishEntry(
+        await contextOn(reader(), paused?.hooks ?? createContentHooks()),
+        'coachNote',
+        note.id,
+        {},
+      );
+      await (paused?.atHook ?? publishing);
+      // The home's own writes of the entry never wait for B's transaction.
+      const edited = expectStatus(
+        await networkOnHome.put(`/api/admin/content/coach/${entry.id}`, {
+          expectedVersion: entry.version,
+          data: { name: 'Edited while B publishes' },
+        }),
+        200,
+      ).json<EntryBody>();
+      expect(edited.status).not.toBe('published');
+      expectStatus(await networkOnHome.post(`/api/admin/content/coach/${entry.id}/publish`, {}), 200);
+      // Its delete waits for B's link, then counts it.
+      const deleting = networkOnHome.delete(`/api/admin/content/coach/${entry.id}`);
+      await waitFor(someoneWaits('insert into advisory_locks%'), {
+        description: 'the delete to wait for the link publish',
+      });
+      paused?.release();
+      await publishing;
+      const refused = await deleting;
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json<ErrorBody>().error).toMatchObject({
+        code: 'ENTRY_REFERENCED',
+        details: { otherWorkspaces: { entries: 1 } },
+      });
+    });
+
+    it('the home edits and publishes an entry while a large ship in B that links it is still open', async () => {
+      const { entry } = await homedPair('venue');
+      const count = 40;
+      const notes: EntryBody[] = [];
+      for (let index = 0; index < count; index += 1) {
+        notes.push(await createOn(networkOnReader, 'venueNote', { title: `Gig ${index}`, target: entry.id }));
+      }
+      const set = expectStatus(
+        await networkOnReader.post('/api/admin/change-sets', { title: 'Tour' }),
+        201,
+      ).json<{ id: string; version: number }>();
+      let version = set.version;
+      for (const note of notes) {
+        version = expectStatus(
+          await networkOnReader.post(`/api/admin/change-sets/${set.id}/items`, {
+            modelKey: 'venueNote',
+            entryId: note.id,
+            action: 'publish',
+          }),
+          200,
+        ).json<{ version: number }>().version;
+      }
+      const shipping = () =>
+        networkOnReader.post(`/api/admin/change-sets/${set.id}/ship`, { expectedVersion: version });
+      /** A home write, failed if it does not finish within the bound while the ship is open. */
+      const bounded = async (write: Promise<LightMyRequestResponse>) => {
+        const started = Date.now();
+        let timer: NodeJS.Timeout | undefined;
+        const late = new Promise<'late'>((resolve) => {
+          timer = setTimeout(() => resolve('late'), 1000);
+        });
+        const answer = await Promise.race([write, late]);
+        clearTimeout(timer);
+        expect(answer, `a home write waited ${Date.now() - started} ms for B's ship`).not.toBe('late');
+        return write;
+      };
+      let shipped: LightMyRequestResponse;
+      let edited: LightMyRequestResponse;
+      let published: LightMyRequestResponse;
+      const editHome = () =>
+        networkOnHome.put(`/api/admin/content/venue/${entry.id}`, {
+          expectedVersion: entry.version,
+          data: { name: 'Edited during the ship' },
+        });
+      const publishHome = () => networkOnHome.post(`/api/admin/content/venue/${entry.id}/publish`, {});
+      if (isSqliteRun()) {
+        // SQLite runs one write at a time: the home's writes simply follow the ship.
+        shipped = await shipping();
+        edited = await editHome();
+        published = await publishHome();
+      } else {
+        // The ship has written every link but the last when it pauses, inside its one transaction.
+        const ours = new Set(notes.map((note) => note.id));
+        let seen = 0;
+        let reached!: () => void;
+        const atLast = new Promise<void>((resolve) => {
+          reached = resolve;
+        });
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const stop = testApp.app.contentHooks.on('beforePublish', async ({ entryId }) => {
+          if (ours.has(entryId) && (seen += 1) === count) {
+            reached();
+            await released;
+          }
+        });
+        try {
+          const ship = shipping();
+          await atLast;
+          try {
+            edited = await bounded(editHome());
+            published = await bounded(publishHome());
+          } finally {
+            release();
+          }
+          shipped = await ship;
+        } finally {
+          stop();
+        }
+      }
+      expectStatus(edited, 200);
+      expectStatus(published, 200);
+      expect(expectStatus(shipped, 200).json<{ status: string }>().status).toBe('shipped');
+      const links = await database.current.db
+        .selectFrom('relation_edges')
+        .select('source_entry_id')
+        .where('target_entry_id', '=', entry.id)
+        .where('state', '=', 'published')
+        .execute();
+      expect(links.length).toBe(count);
+    });
+
+    it('two homes publishing links to each other never fail with a server error', async () => {
+      // `ring` is homed in B and `bell` in H; each links to the other's entry, and both publish at once.
+      const linking = (apiKey: string) =>
+        createSharedDefinition(network, {
+          kind: 'collection',
+          apiKey,
+          label: apiKey,
+          fields: [
+            { apiKey: 'name', label: 'Name', type: 'string' },
+            {
+              apiKey: 'other',
+              label: 'Other',
+              type: 'relation',
+              settings: { target: '*', cardinality: 'one' },
+            },
+          ],
+        });
+      const ring = await linking('ring');
+      const bell = await linking('bell');
+      await runContentSchemaJobs(database.current.db);
+      expectStatus(await setHome(ring.definition.id, readerId), 200);
+      expectStatus(await setHome(bell.definition.id, PRIMARY_SITE_ID), 200);
+      const ringEntry = await createOn(networkOnReader, 'ring', { name: 'Ring' }, true);
+      const bellEntry = await createOn(networkOnHome, 'bell', { name: 'Bell' }, true);
+      // Each draft adds a link to the other's published entry; publishing writes both links.
+      for (const [site, modelKey, own, other] of [
+        [networkOnReader, 'ring', ringEntry, bellEntry],
+        [networkOnHome, 'bell', bellEntry, ringEntry],
+      ] as const) {
+        expectStatus(
+          await site.put(`/api/admin/content/${modelKey}/${own.id}`, {
+            expectedVersion: own.version,
+            data: { other: other.id },
+          }),
+          200,
+        );
+      }
+      const publishBoth = () =>
+        Promise.all([
+          networkOnReader.post(`/api/admin/content/ring/${ringEntry.id}/publish`, {}),
+          networkOnHome.post(`/api/admin/content/bell/${bellEntry.id}/publish`, {}),
+        ]);
+      let responses: LightMyRequestResponse[];
+      if (isSqliteRun()) {
+        // SQLite runs one write at a time: no interleaving to set up.
+        responses = await publishBoth();
+      } else {
+        // Both hold their own entry and have checked their link when they meet, then write the links.
+        const pausing = new Set([ringEntry.id, bellEntry.id]);
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        let arrived = 0;
+        let bothArrived!: () => void;
+        const met = new Promise<void>((resolve) => {
+          bothArrived = resolve;
+        });
+        const stop = testApp.app.contentHooks.on('beforePublish', async ({ entryId }) => {
+          if (!pausing.has(entryId)) {
+            return;
+          }
+          pausing.delete(entryId);
+          arrived += 1;
+          if (arrived === 2) {
+            bothArrived();
+          }
+          await released;
+        });
+        try {
+          const publishing = publishBoth();
+          await met;
+          release();
+          responses = await publishing;
+        } finally {
+          stop();
+        }
+      }
+      // Neither waits for the other's entry (a link takes no lock on its target's row), and should the database
+      // still break a deadlock, the server retries the write once; a loser of the retry too is a 409 to send
+      // again, never a 500.
+      const failed = responses.filter((response) => response.statusCode !== 200);
+      expect(failed.length).toBeLessThanOrEqual(1);
+      for (const response of failed) {
+        expect(response.statusCode).toBe(409);
+        expect(response.json<{ error: { code: string; message: string } }>().error).toEqual({
+          code: 'LOCK_CONFLICT',
+          message: 'Someone else was saving at the same time. Try again.',
+        });
+      }
+      if (!isMysqlRun()) {
+        expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+      }
     });
 
     it('a link validated before a clear committed is refused at write time', async () => {

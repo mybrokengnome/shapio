@@ -41,6 +41,7 @@ import { promotionKeyOf } from './hash.js';
 import { readPromotionBundle, type ParsedBundle } from './parse.js';
 import type { PromotionWork } from './plan.js';
 import { provenanceOf, type PullEnvironment } from './provenance.js';
+import { assertStagedRoom } from './stagedMedia.js';
 
 /**
  * The pull itself (plan promotion §7): the bundle fetched from the upstream and checked, the media files this
@@ -55,6 +56,7 @@ const workspaceMismatch = (expected: string, found: string) =>
     409,
     PROMOTION_ERRORS.upstreamFailed,
     `The read token belongs to the upstream workspace "${plainErrorText(found).slice(0, 64)}", not "${expected}"`,
+    { check: 'workspace' },
   );
 
 /** Checks the upstream (version, workspace) and returns its capabilities. */
@@ -227,6 +229,8 @@ export type CreateInput = {
   work: PromotionWork;
   /** The files the transferring step stored (the ship creates their asset rows). */
   staged: StagedMediaAsset[];
+  /** PROMOTION_STAGED_MAX_BYTES: checked again here, so pulls that ran side by side cannot pass it together. */
+  stagedLimit: number;
 };
 
 /** The set this pull already created (a retry after the creating step committed), if a set holds its key. */
@@ -339,6 +343,13 @@ export const createArrivedSet = async (
     const holder = await changeSetsRepository.findByPromotionKey(context.site.id, key, trx);
     let changeSetId = holder ? ownSet(holder, row.id, input.bundle.digest) : undefined;
     if (!changeSetId) {
+      // One set created per workspace at a time, so the total below counts every other pull's files.
+      await promotionPullRepository.lockStagedMediaOnSite(context.site.id, trx);
+      await assertStagedRoom(trx, {
+        siteId: context.site.id,
+        adding: input.staged.reduce((total, asset) => total + asset.sizeBytes, 0),
+        limit: input.stagedLimit,
+      });
       const { set, provenance } = await insertSet(trx, context, input, key);
       changeSetId = set.id;
       await fillSet(trx, context, input, set.id);

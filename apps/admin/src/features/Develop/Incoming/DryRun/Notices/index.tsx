@@ -1,4 +1,4 @@
-import type { PromotionPlan } from '@shapio/client';
+import type { PromotionPlan, PromotionRefusedRight } from '@shapio/client';
 import { Link } from '@tanstack/react-router';
 import { AlertTriangle, Ban, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,14 @@ import type { PlanBlockers } from '../../helpers/planState';
 
 const LINK_CLASSES = 'font-semibold text-link underline-offset-4 hover:underline';
 
+/** The refusal of a content type the caller may not read in full (`{ kind: 'model', action: 'read' }`). */
+const isReadAll = (refused: PromotionRefusedRight) => refused.kind === 'model' && refused.action === 'read';
+
 type NoticesProps = { plan: PromotionPlan; blockers: PlanBlockers };
 
 /**
- * What the dry run found that matters before pulling: rights the puller lacks, conflicts to fix here first,
+ * What the dry run found that matters before pulling: rights the puller lacks (with how many entries are of
+ * content types they can't read in full, which the plan shows nothing else of), conflicts to fix here first,
  * edits made here that only an overwrite replaces, what shipping will ask for, and open sets that touch the
  * same definitions.
  */
@@ -39,7 +43,7 @@ export const Notices = ({ plan, blockers }: NoticesProps) => {
   ];
   return (
     <>
-      {plan.permissions.refused.length > 0 ? (
+      {plan.permissions.refused.length > 0 || blockers.restricted > 0 ? (
         <Alert variant="destructive">
           <Ban aria-hidden="true" />
           <AlertTitle>{t('incoming.refused.title')}</AlertTitle>
@@ -47,9 +51,12 @@ export const Notices = ({ plan, blockers }: NoticesProps) => {
             <ul className="list-disc space-y-0.5 pl-4">
               {plan.permissions.refused.map((refused, index) => (
                 <li key={`${refused.kind}-${refused.id ?? ''}-${refused.action}-${index}`}>
-                  {refused.message}
+                  {isReadAll(refused) ? t('incoming.refused.readAll') : refused.message}
                 </li>
               ))}
+              {blockers.restricted > 0 ? (
+                <li>{t('incoming.refused.restricted', { count: blockers.restricted })}</li>
+              ) : null}
             </ul>
           </AlertDescription>
         </Alert>

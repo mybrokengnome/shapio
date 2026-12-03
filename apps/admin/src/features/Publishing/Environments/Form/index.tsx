@@ -1,4 +1,4 @@
-import type { Environment } from '@shapio/client';
+import { UPSTREAM_TOKEN_ENV_PREFIX, type Environment } from '@shapio/client';
 import type { Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormSwitchField } from '@/components/FormSwitchField';
@@ -48,6 +48,7 @@ export const Form = ({ control, stored }: FormProps) => {
         name="token"
         label={t('publishing.environments.token')}
         hint={t('publishing.environments.tokenHint')}
+        envHint={t('publishing.environments.tokenEnvHint', { prefix: UPSTREAM_TOKEN_ENV_PREFIX })}
         stored={stored?.hasSecret ?? false}
         envVar={stored?.secretEnvRef ?? null}
       />

@@ -1,5 +1,10 @@
 import { parseArgs } from 'node:util';
-import type { CreateEnvironmentInput } from '@shapio/client';
+import {
+  UPSTREAM_TOKEN_ENV_PREFIX,
+  UPSTREAM_URL_ENV_PREFIX,
+  UPSTREAM_WORKSPACE_ENV_PREFIX,
+  type CreateEnvironmentInput,
+} from '@shapio/client';
 import { UsageError } from '../../helpers/usageError.js';
 import {
   CONNECTION_FLAGS,
@@ -46,12 +51,16 @@ const ADD_USAGE =
   `[--upstream-token-env <VAR> | --upstream-token-ref <NAME>] [--allow-private-network] ${CONNECTION_USAGE}` +
   "\n  The upstream's read token (a token whose role holds only changes.export) is read from\n" +
   '  $SHAPIO_UPSTREAM_TOKEN, or the variable --upstream-token-env names, never from a flag. Or\n' +
-  '  --upstream-token-ref NAME: the pulling server reads it from its own variable NAME.';
+  `  --upstream-token-ref ${UPSTREAM_TOKEN_ENV_PREFIX}<NAME>: the pulling server reads it from its own variable\n` +
+  `  of that name. The server operator binds it: ${UPSTREAM_URL_ENV_PREFIX}<NAME> is the --upstream-url and\n` +
+  `  ${UPSTREAM_WORKSPACE_ENV_PREFIX}<NAME> the key of the workspace here that uses it (e.g.\n` +
+  `  ${UPSTREAM_TOKEN_ENV_PREFIX}STAGING, ${UPSTREAM_URL_ENV_PREFIX}STAGING, and ${UPSTREAM_WORKSPACE_ENV_PREFIX}STAGING).`;
 
 /**
  * The upstream's read token: from a variable of this shell (default SHAPIO_UPSTREAM_TOKEN), never from a flag,
  * so it stays out of the shell history; or `--upstream-token-ref NAME`, a variable of the pulling server that
- * holds it (sent as `${ENV:NAME}`, the server's allowlist applies).
+ * holds it (sent as `${ENV:NAME}`; the server reads only `SHAPIO_UPSTREAM_TOKEN_<NAME>` variables for it, each
+ * bound to the URL in `SHAPIO_UPSTREAM_URL_<NAME>` and the workspace in `SHAPIO_UPSTREAM_WORKSPACE_<NAME>`).
  */
 const upstreamToken = (
   values: { 'upstream-token-env'?: string; 'upstream-token-ref'?: string },
@@ -62,8 +71,17 @@ const upstreamToken = (
     if (values['upstream-token-env'] !== undefined) {
       throw new UsageError('Pass --upstream-token-env or --upstream-token-ref, not both');
     }
-    if (!ENV_NAME.test(ref)) {
-      throw new UsageError('--upstream-token-ref takes a variable name in capitals (e.g. STAGING_TOKEN)');
+    if (
+      !ENV_NAME.test(ref) ||
+      !ref.startsWith(UPSTREAM_TOKEN_ENV_PREFIX) ||
+      ref === UPSTREAM_TOKEN_ENV_PREFIX
+    ) {
+      throw new UsageError(
+        `--upstream-token-ref takes the name of a server variable ${UPSTREAM_TOKEN_ENV_PREFIX}<NAME> ` +
+          `(e.g. ${UPSTREAM_TOKEN_ENV_PREFIX}STAGING); the server reads an environment's token from no other ` +
+          `variable, and only when the server operator set ${UPSTREAM_URL_ENV_PREFIX}<NAME> to the environment's URL ` +
+          `and ${UPSTREAM_WORKSPACE_ENV_PREFIX}<NAME> to the key of this workspace`,
+      );
     }
     return `\${ENV:${ref}}`;
   }
@@ -72,7 +90,7 @@ const upstreamToken = (
   if (!token) {
     throw new UsageError(
       `Set ${variable} to the upstream's read token (a token whose role holds only changes.export), ` +
-        'or pass --upstream-token-ref with the name of a variable the pulling server holds it in',
+        `or pass --upstream-token-ref with the name of the pulling server's ${UPSTREAM_TOKEN_ENV_PREFIX}* variable that holds it`,
     );
   }
   return token;

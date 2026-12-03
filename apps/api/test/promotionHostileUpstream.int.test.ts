@@ -4,17 +4,22 @@ import type { ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MEDIA_PURGE_JOB } from '../src/constants/media.js';
-import { PROMOTION_MAX_PULL_AGE_MS, PROMOTION_ERRORS } from '../src/constants/promotion.js';
-import { PUBLISHING_JOBS } from '../src/constants/publishing.js';
+import { MEDIA_PROCESS_JOB, MEDIA_PURGE_JOB, MEDIA_RELOCATE_JOB } from '../src/constants/media.js';
 import {
-  readStagedMedia,
-  toPromotionLine,
-  type PromotionRecord,
-} from '../src/content/promotion/format.js';
+  PROMOTION_DRY_RUN_MAX_CONCURRENT,
+  PROMOTION_DRY_RUN_RETRY_AFTER_SECONDS,
+  PROMOTION_MAX_PULL_AGE_MS,
+  PROMOTION_ERRORS,
+} from '../src/constants/promotion.js';
+import { PUBLISHING_JOBS } from '../src/constants/publishing.js';
+import { SITE_HEADER } from '../src/constants/sites.js';
+import { readStagedMedia, toPromotionLine, type PromotionRecord } from '../src/content/promotion/format.js';
 import { createJobHandlers } from '../src/jobs/handlers/index.js';
 import { createWorker, type Worker } from '../src/jobs/worker.js';
+import { bucketContentDisposition } from '../src/media/contentDisposition.js';
 import { createMediaJobHandlers } from '../src/media/jobs.js';
+import type { MediaStorage, StorageAdapter } from '../src/media/types.js';
+import { createAdmin, login } from './helpers/adminIdentity.js';
 import {
   createDefinition,
   createRole,
@@ -51,14 +56,17 @@ import { waitFor } from './helpers/waitFor.js';
 type PlanEntry = {
   entryId: string;
   status: string;
+  upstreamEntryId?: string;
   reason: string | null;
   detail: string | null;
-  targetPin: string;
+  targetPin: string | null;
   title: string | null;
   fields: Array<{ apiKey: string; before: unknown; after: unknown }>;
 };
 type Plan = {
   ok: boolean;
+  upstream?: { changeSet: { id: string } };
+  alreadyPulled?: { changeSetId: string; status: string } | null;
   conflicts: number;
   definitions: Array<{ id: string; before: unknown; after: unknown }>;
   entries: PlanEntry[];
@@ -69,11 +77,16 @@ type Promotion = {
   id: string;
   status: string;
   changeSetId: string | null;
+  nothingToChange?: boolean;
   error: { code: string; message: string } | null;
   plan: unknown;
 };
 
 const ENV_TOKEN_VARIABLE = 'SHAPIO_UPSTREAM_TOKEN_HOSTILE_TEST';
+const ENV_URL_VARIABLE = 'SHAPIO_UPSTREAM_URL_HOSTILE_TEST';
+const ENV_WORKSPACE_VARIABLE = 'SHAPIO_UPSTREAM_WORKSPACE_HOSTILE_TEST';
+/** The key of the workspace these tests work in (the built-in one). */
+const LOCAL_WORKSPACE = 'default';
 
 describe('pulling from a hostile upstream', () => {
   const database = useTestDatabase();
@@ -207,6 +220,8 @@ describe('pulling from a hostile upstream', () => {
 
   afterAll(async () => {
     delete process.env[ENV_TOKEN_VARIABLE];
+    delete process.env[ENV_URL_VARIABLE];
+    delete process.env[ENV_WORKSPACE_VARIABLE];
     await worker?.stop(500);
     await testApp?.app.close();
     await upstream?.close();
@@ -291,6 +306,64 @@ describe('pulling from a hostile upstream', () => {
       expect(filesOf(assetId)).toEqual([]);
     });
 
+    it('writes a shipped public file under public/ with its sniffed type, as an upload is (S3 serves it inline)', async () => {
+      const png = await createPng(7, 7);
+      const assetId = randomUUID();
+      upstream.file(assetId, { status: 200, body: png });
+      const setId = serve([
+        assetRecordOf(assetId, png, { filename: 'photo.png' }),
+        entryRecord(randomUUID(), { [field('title')]: 'Photo', [field('image')]: assetId }),
+      ]);
+      const pulled = await pull(admin, setId);
+      expect(pulled.status).toBe('done');
+      const staged = (await stagedOf(pulled.changeSetId as string))?.assets[0];
+      expect(staged?.storageKey).toMatch(/^private\//);
+      expectStatus(await ship(admin, pulled.changeSetId as string), 200);
+
+      // Every write the media jobs make, as the S3 adapter would receive it.
+      const puts: Array<{ key: string; contentType: string }> = [];
+      const base = testApp.app.mediaStorage;
+      const recording = (adapter: StorageAdapter): StorageAdapter => ({
+        ...adapter,
+        put: (key, body, options) => {
+          puts.push({ key, contentType: options.contentType });
+          return adapter.put(key, body, options);
+        },
+      });
+      const storage: MediaStorage = {
+        active: recording(base.active),
+        get: (driver) => recording(base.get(driver)),
+        has: (driver) => base.has(driver),
+      };
+      const media = createWorker({
+        db: db(),
+        handlers: createJobHandlers(createMediaJobHandlers({ db: db(), storage })),
+        subscribers: [],
+        workerId: `test-${randomUUID()}`,
+        concurrency: 1,
+        pollIntervalMs: 20,
+        leaseMs: 10_000,
+        log: silentLogger,
+      });
+      try {
+        await drainJobs(media, db(), { types: [MEDIA_PROCESS_JOB, MEDIA_RELOCATE_JOB] });
+      } finally {
+        await media.stop(500);
+      }
+      const asset = await db()
+        .selectFrom('media_assets')
+        .select(['storage_key', 'mime_type'])
+        .where('id', '=', assetId)
+        .executeTakeFirstOrThrow();
+      expect(asset.storage_key).toBe((staged?.storageKey ?? '').replace(/^private\//, 'public/'));
+      expect(puts.find((put) => put.key === asset.storage_key)).toEqual({
+        key: asset.storage_key,
+        contentType: 'image/png',
+      });
+      // The S3 adapter stores an image with no attachment disposition: a browser shows it.
+      expect(bucketContentDisposition('image/png')).toBeUndefined();
+    });
+
     it('deletes the staged files when the arrived set is discarded', async () => {
       const png = await createPng(6, 6);
       const assetId = randomUUID();
@@ -340,6 +413,8 @@ describe('pulling from a hostile upstream', () => {
       expect(refused.json()).toMatchObject({ error: { code: 'SECRET_ENV_NOT_ALLOWED' } });
 
       process.env[ENV_TOKEN_VARIABLE] = UPSTREAM_TOKEN;
+      process.env[ENV_URL_VARIABLE] = upstream.url;
+      process.env[ENV_WORKSPACE_VARIABLE] = LOCAL_WORKSPACE;
       const created = expectStatus(
         await admin.post('/api/admin/environments', {
           name: 'From the environment',
@@ -441,9 +516,27 @@ describe('pulling from a hostile upstream', () => {
       });
       const shaped = await dryRun(admin, setId);
       expect(shaped.statusCode).toBe(502);
-      expect(shaped.json<{ error: { message: string } }>().error.message).toContain(
-        'The snapshot was pruned',
+      expect(shaped.json<{ error: { message: string } }>().error.message).toBe(
+        'The upstream answered with an error (status 500)',
       );
+      expect(shaped.body).not.toContain('pruned');
+      expect(shaped.body).not.toContain('SNAPSHOT_GONE');
+
+      // A known code gets this instance's own text, never the upstream's message (security review L1).
+      upstream.intercept((path, _req, res) => {
+        if (path !== '/capabilities') {
+          return false;
+        }
+        res.writeHead(403, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'db_password=hunter2' } }));
+        return true;
+      });
+      const tested = expectStatus(await admin.post(`/api/admin/environments/${environmentId}/test`, {}), 200);
+      expect(tested.body).not.toContain('hunter2');
+      expect(tested.json()).toMatchObject({
+        ok: false,
+        checks: [{ name: 'workspace', ok: false, code: PROMOTION_ERRORS.upstreamFailed }],
+      });
       upstream.intercept(undefined);
     });
 
@@ -620,9 +713,10 @@ describe('pulling from a hostile upstream', () => {
         entryRecord(fresh, { [field('title')]: 'New page', [field('secret')]: 'launch date' }),
       ]);
       const plan = await planOf(reader, setId);
-      expect(plan.permissions.refused).toEqual([]);
+      // A row condition on read is not full read: the reader may not pull, and the plan says nothing per entry.
+      expect(plan.permissions.refused).toEqual([expect.objectContaining({ kind: 'model', action: 'read' })]);
       for (const item of plan.entries) {
-        expect(item).toMatchObject({ title: null, fields: [] });
+        expect(item).toMatchObject({ status: 'restricted', title: null, fields: [], targetPin: null });
       }
       // An owner-role admin sees both.
       const full = await planOf(admin, setId);
@@ -749,6 +843,762 @@ describe('pulling from a hostile upstream', () => {
       expect(pulled.status).toBe('done');
       expectStatus(await ship(admin, pulled.changeSetId as string), 200);
       expect((await publishedHead(entryId))?.data).toMatchObject({ [field('title')]: 'Lost' });
+    });
+  });
+  describe('second security review (N1 to N4, L1, staged files)', () => {
+    it('sends a token variable only to the URL the operator bound it to, and never says what that URL is (N1)', async () => {
+      const tokenVariable = 'SHAPIO_UPSTREAM_TOKEN_N1_TEST';
+      const urlVariable = 'SHAPIO_UPSTREAM_URL_N1_TEST';
+      const workspaceVariable = 'SHAPIO_UPSTREAM_WORKSPACE_N1_TEST';
+      process.env[tokenVariable] = UPSTREAM_TOKEN;
+      process.env[workspaceVariable] = LOCAL_WORKSPACE;
+      const manager = schemaClient(
+        testApp.app,
+        await createTokenForRole(
+          db(),
+          await createRole(db(), 'admin', [
+            { action: 'deployments.manage' as GrantSpec['action'], modelId: null },
+            { action: 'changes.manage' as GrantSpec['action'], modelId: null },
+          ]),
+        ),
+      );
+      let tokenSent = false;
+      upstream.intercept((_path, req) => {
+        tokenSent ||= req.headers.authorization === `Bearer ${UPSTREAM_TOKEN}`;
+        return false;
+      });
+      const create = (url: string, name: string) =>
+        manager.post('/api/admin/environments', {
+          name,
+          url,
+          upstreamSiteKey: 'main',
+          token: `\${ENV:${tokenVariable}}`,
+          allowPrivateNetwork: true,
+        });
+      try {
+        // No binding: refused, whatever the URL (the attacker's own server here).
+        const unbound = await create('http://127.0.0.1:9', 'Attacker');
+        expect(unbound.statusCode).toBe(400);
+        expect(unbound.json()).toMatchObject({ error: { code: 'SECRET_ENV_NOT_ALLOWED' } });
+        // Bound elsewhere: the same refusal, word for word, without the bound URL.
+        process.env[urlVariable] = 'https://staging.example.test';
+        const elsewhere = await create('http://127.0.0.1:9', 'Attacker');
+        expect(elsewhere.statusCode).toBe(400);
+        expect(elsewhere.json<{ error: { message: string } }>().error.message).toBe(
+          unbound.json<{ error: { message: string } }>().error.message,
+        );
+        expect(elsewhere.body).not.toContain('staging.example.test');
+        expect(tokenSent).toBe(false);
+
+        // Bound to this URL (compared after normalization): saved, tested and used.
+        process.env[urlVariable] = `${upstream.url.toUpperCase().replace('HTTP://', 'http://')}/`;
+        const created = expectStatus(await create(upstream.url, 'Bound'), 201).json<{ id: string }>();
+        const passed = expectStatus(
+          await manager.post(`/api/admin/environments/${created.id}/test`, {}),
+          200,
+        ).json<{ ok: boolean }>();
+        expect(passed.ok).toBe(true);
+        expect(tokenSent).toBe(true);
+
+        // The operator moves the binding: the next use is refused before anything is sent.
+        process.env[urlVariable] = 'https://staging.example.test';
+        tokenSent = false;
+        const moved = expectStatus(
+          await manager.post(`/api/admin/environments/${created.id}/test`, {}),
+          200,
+        ).json<{ ok: boolean; checks: Array<{ code: string | null }> }>();
+        expect(moved.ok).toBe(false);
+        expect(moved.checks[0]?.code).toBe('SECRET_ENV_NOT_ALLOWED');
+        expect(tokenSent).toBe(false);
+        expectStatus(await admin.delete(`/api/admin/environments/${created.id}`), 204);
+      } finally {
+        upstream.intercept(undefined);
+        delete process.env[tokenVariable];
+        delete process.env[urlVariable];
+        delete process.env[workspaceVariable];
+      }
+    });
+
+    it('refuses a bundle with two records for the same entry, locale or definition (N2)', async () => {
+      const entryId = randomUUID();
+      const twice = serve([
+        entryRecord(entryId, { [field('title')]: 'guess one' }, { expectedHash: `sha256:${'a'.repeat(64)}` }),
+        entryRecord(entryId, { [field('title')]: 'guess two' }, { expectedHash: `sha256:${'b'.repeat(64)}` }),
+      ]);
+      const refused = await dryRun(admin, twice);
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json()).toMatchObject({ error: { code: PROMOTION_ERRORS.bundleInvalid } });
+
+      const record = entryRecord(randomUUID(), { [field('title')]: 'x' }) as PromotionRecord & {
+        locales: unknown[];
+      };
+      const sameLocale = serve([
+        { ...record, locales: [record.locales[0], record.locales[0]] } as PromotionRecord,
+      ]);
+      expect((await dryRun(admin, sameLocale)).json()).toMatchObject({
+        error: { code: PROMOTION_ERRORS.bundleInvalid },
+      });
+    });
+
+    it('tells a reader who may not read every field nothing that depends on the content or existence of an entry (N2)', async () => {
+      const existing = await createEntry({ title: 'Payroll', secret: 'salary 100' });
+      const reader = await clientWith([
+        { action: 'read', fieldIds: [field('title')] },
+        { action: 'update' },
+        { action: 'create' },
+      ]);
+      const guess = { [field('title')]: 'Payroll', [field('secret')]: 'salary 100' };
+      const wrongGuess = `sha256:${'a'.repeat(64)}`;
+      const onExisting = serve([entryRecord(existing, guess, { expectedHash: wrongGuess })]);
+      const absentId = randomUUID();
+      const onAbsent = serve([entryRecord(absentId, guess, { expectedHash: wrongGuess })]);
+      // The owner sees the difference (changed here, versus missing here)...
+      expect((await planOf(admin, onExisting)).entries[0]?.reason).toBe('changedOnTarget');
+      expect((await planOf(admin, onAbsent)).entries[0]?.reason).toBe('missingOnTarget');
+      // ...the restricted reader gets one opaque answer for both.
+      const strip = (plan: Plan) =>
+        plan.entries.map(({ entryId: _entryId, upstreamEntryId: _upstream, ...rest }) => rest);
+      const seenExisting = await planOf(reader, onExisting);
+      const seenAbsent = await planOf(reader, onAbsent);
+      expect(strip(seenExisting)).toEqual(strip(seenAbsent));
+      expect(seenExisting.entries[0]).toMatchObject({
+        status: 'restricted',
+        reason: null,
+        detail: null,
+        title: null,
+        targetPin: null,
+        fields: [],
+      });
+      expect(seenExisting.ok).toBe(false);
+      expect(seenExisting.permissions.refused).toEqual([
+        expect.objectContaining({ kind: 'model', action: 'read' }),
+      ]);
+      // Nor can they pull it: the pull is refused and what it keeps names no reason.
+      const pulled = await pull(reader, onExisting);
+      expect(pulled).toMatchObject({ status: 'refused', changeSetId: null });
+      expect(JSON.stringify(pulled.plan)).not.toMatch(/changedOnTarget|missingOnTarget/);
+    });
+
+    it('keeps per item only IDs and status on the pull, and shows each reader only what they may read in full (N2)', async () => {
+      const entryId = randomUUID();
+      const setId = serve([entryRecord(entryId, { [field('title')]: 'Shown to some' })]);
+      const pulled = await pull(admin, setId);
+      expect(pulled.status).toBe('done');
+      expect(pulled.plan).toMatchObject({
+        entries: [{ entryId, modelId: page.definition.id, locale: 'en', action: 'publish', status: 'added' }],
+        restrictedEntries: 0,
+      });
+      expect(JSON.stringify(pulled.plan)).not.toContain('"reason"');
+      const reader = await clientWith([{ action: 'read', fieldIds: [field('title')] }]);
+      const seen = expectStatus(
+        await reader.get(`/api/admin/promotions/${pulled.id}`),
+        200,
+      ).json<Promotion>();
+      expect(seen.plan).toMatchObject({ entries: [], restrictedEntries: 1 });
+      expectStatus(
+        await admin.post(`/api/admin/change-sets/${pulled.changeSetId as string}/discard`, {}),
+        200,
+      );
+    });
+
+    it('names in a ship refusal only entries the shipper may read, and never a content hash (N3)', async () => {
+      const entryId = await createEntry({ title: 'Guarded', secret: 'v1' });
+      const setId = serve([
+        entryRecord(
+          entryId,
+          { [field('title')]: 'Guarded, upstream' },
+          { expectedHash: `sha256:${'d'.repeat(64)}` },
+        ),
+      ]);
+      const plan = await planOf(admin, setId);
+      const overwrite = [{ entryId, locale: 'en', targetPin: plan.entries[0]?.targetPin }];
+      const pulled = await pull(admin, setId, overwrite);
+      expect(pulled.status).toBe('done');
+      // The entry moves here after the pull: the ship's guard stops.
+      const current = expectStatus(
+        await admin.get(`/api/admin/content/page/${entryId}?locale=en`),
+        200,
+      ).json<{
+        version: number;
+      }>();
+      expectStatus(
+        await admin.put(`/api/admin/content/page/${entryId}`, {
+          locale: 'en',
+          expectedVersion: current.version,
+          data: { title: 'Guarded', secret: 'v2' },
+        }),
+        200,
+      );
+      expectStatus(await admin.post(`/api/admin/content/page/${entryId}/publish`, {}), 200);
+
+      const restricted = await clientWith(
+        [
+          { action: 'read', fieldIds: [field('title')] },
+          { action: 'update' },
+          { action: 'create' },
+          { action: 'publish' },
+        ],
+        [
+          { action: 'changes.ship' as GrantSpec['action'], modelId: null },
+          { action: 'media.write' as GrantSpec['action'], modelId: null },
+        ],
+      );
+      const hidden = await ship(restricted, pulled.changeSetId as string);
+      // The set's own provenance carries the bundle's digest; the error carries no hash of content here.
+      expect(JSON.stringify(hidden.json<{ error: unknown }>().error)).not.toMatch(/sha256|Hash/);
+      expect(JSON.stringify(hidden.json<{ error: unknown }>().error)).not.toContain(entryId);
+      expect(hidden.json()).toMatchObject({
+        error: { code: PROMOTION_ERRORS.targetMoved, details: { cause: { items: [], hidden: 1 } } },
+      });
+      // Nor the set item of that entry (L-A): `ref` names only an item the shipper may read in full.
+      const itemIds = (
+        await db()
+          .selectFrom('change_set_items')
+          .select('id')
+          .where('change_set_id', '=', pulled.changeSetId as string)
+          .execute()
+      ).map((item) => item.id);
+      expect(itemIds).toHaveLength(1);
+      expect(hidden.json<{ error: { details: object } }>().error.details).not.toHaveProperty('ref');
+      expect(hidden.body).not.toContain(itemIds[0]);
+
+      const shown = await ship(admin, pulled.changeSetId as string);
+      expect(JSON.stringify(shown.json<{ error: unknown }>().error)).not.toMatch(/sha256|Hash/);
+      expect(shown.json()).toMatchObject({
+        error: {
+          code: PROMOTION_ERRORS.targetMoved,
+          details: { ref: itemIds[0], cause: { items: [{ entryId, locale: 'en' }], hidden: 0 } },
+        },
+      });
+      const stored = await db()
+        .selectFrom('change_sets')
+        .select('error')
+        .where('id', '=', pulled.changeSetId as string)
+        .executeTakeFirstOrThrow();
+      expect(JSON.stringify(stored.error)).not.toMatch(/sha256|Hash/);
+      const events = await db()
+        .selectFrom('outbox_events')
+        .select('payload')
+        .where('aggregate_id', '=', pulled.changeSetId as string)
+        .execute();
+      expect(JSON.stringify(events)).not.toMatch(/sha256:/);
+      expectStatus(
+        await admin.post(`/api/admin/change-sets/${pulled.changeSetId as string}/discard`, {}),
+        200,
+      );
+    });
+
+    it('keeps an unreadable failed item out of the stored error, the audit row and the outbox event (L-A)', async () => {
+      const entryId = await createEntry({ title: 'Scheduled', secret: 'v1' });
+      const setId = serve([
+        entryRecord(
+          entryId,
+          { [field('title')]: 'Scheduled, upstream' },
+          { expectedHash: `sha256:${'e'.repeat(64)}` },
+        ),
+      ]);
+      const plan = await planOf(admin, setId);
+      const pulled = await pull(admin, setId, [
+        { entryId, locale: 'en', targetPin: plan.entries[0]?.targetPin },
+      ]);
+      expect(pulled.status).toBe('done');
+      const changeSetId = pulled.changeSetId as string;
+      const current = expectStatus(
+        await admin.get(`/api/admin/content/page/${entryId}?locale=en`),
+        200,
+      ).json<{ version: number }>();
+      expectStatus(
+        await admin.put(`/api/admin/content/page/${entryId}`, {
+          locale: 'en',
+          expectedVersion: current.version,
+          data: { title: 'Scheduled', secret: 'v2' },
+        }),
+        200,
+      );
+      expectStatus(await admin.post(`/api/admin/content/page/${entryId}/publish`, {}), 200);
+      const item = await db()
+        .selectFrom('change_set_items')
+        .select('id')
+        .where('change_set_id', '=', changeSetId)
+        .executeTakeFirstOrThrow();
+
+      // Someone who may read only the title schedules it; the scheduled ship fails on the moved entry.
+      const restricted = await clientWith(
+        [{ action: 'read', fieldIds: [field('title')] }, { action: 'update' }, { action: 'publish' }],
+        [{ action: 'changes.ship' as GrantSpec['action'], modelId: null }],
+      );
+      expectStatus(
+        await restricted.post(`/api/admin/change-sets/${changeSetId}/schedule`, {
+          // Already due by the database's clock too (a schedule may be up to a minute in the past).
+          at: new Date(Date.now() - 30_000).toISOString(),
+          expectedVersion: (await getSet(changeSetId)).version,
+          acknowledgeBreaking: true,
+          acknowledgeDestructive: true,
+        }),
+        200,
+      );
+      await drainJobs(worker, db(), { types: [PUBLISHING_JOBS.changeSetShip] });
+      const failed = await db()
+        .selectFrom('change_sets')
+        .select(['status', 'error'])
+        .where('id', '=', changeSetId)
+        .executeTakeFirstOrThrow();
+      expect(failed.status).toBe('failed');
+      expect(JSON.stringify(failed.error)).toContain(PROMOTION_ERRORS.targetMoved);
+      const audit = await db()
+        .selectFrom('audit_events')
+        .select('metadata')
+        .where('target_id', '=', changeSetId)
+        .execute();
+      const events = await db()
+        .selectFrom('outbox_events')
+        .select('payload')
+        .where('aggregate_id', '=', changeSetId)
+        .execute();
+      const itemRow = await db()
+        .selectFrom('change_set_items')
+        .select(['status', 'error'])
+        .where('id', '=', item.id)
+        .executeTakeFirstOrThrow();
+      for (const written of [failed.error, audit, events]) {
+        expect(JSON.stringify(written)).not.toContain(item.id);
+        expect(JSON.stringify(written)).not.toContain(entryId);
+      }
+      expect(itemRow.status).not.toBe('failed');
+      expectStatus(await admin.post(`/api/admin/change-sets/${changeSetId}/discard`, {}), 200);
+    });
+
+    it('stops a dry run at PROMOTION_DRY_RUN_TIMEOUT_MS, and one caller never blocks another (N4)', async () => {
+      const limited = await createPublishingTestApp(database.current, {
+        env: {
+          MEDIA_PATH: mediaPath,
+          PROMOTION_RATE_LIMIT_MAX: '1000',
+          PROMOTION_DRY_RUN_TIMEOUT_MS: '5000',
+        },
+      });
+      const stuck = randomUUID();
+      upstream.intercept((path, _req, res) => {
+        if (path !== `/change-sets/${stuck}/bundle`) {
+          return false;
+        }
+        res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+        res.write(toPromotionLine(header(stuck)));
+        return true;
+      });
+      try {
+        const slow = schemaClient(limited.app, await createRoleToken(db()));
+        const other = schemaClient(limited.app, await createRoleToken(db()));
+        const call = (client: SchemaClient, changeSetId: string) =>
+          client.post(`/api/admin/environments/${environmentId}/dry-run`, { changeSetId });
+        const first = call(slow, stuck);
+        await waitFor(async () => upstream.seen.includes(`/change-sets/${stuck}/bundle`), {
+          description: 'the slow dry run to reach the upstream',
+        });
+        // Another caller is not blocked; the same caller is.
+        expect((await call(other, serve([]))).statusCode).toBe(200);
+        expect((await call(slow, serve([]))).json()).toMatchObject({
+          error: { code: 'PROMOTION_DRY_RUN_BUSY' },
+        });
+        const timedOut = await first;
+        expect(timedOut.statusCode).toBe(504);
+        expect(timedOut.json()).toMatchObject({ error: { code: 'PROMOTION_DRY_RUN_TIMEOUT' } });
+        // Its slot is free again once the stopped work ended.
+        await waitFor(async () => (await call(slow, serve([]))).statusCode === 200, {
+          description: 'the slow caller to dry-run again',
+        });
+      } finally {
+        upstream.intercept(undefined);
+        await limited.app.close();
+      }
+    });
+
+    it('answers an upstream rate limit on a dry run as 429 PROMOTION_UPSTREAM_BUSY with when to retry', async () => {
+      const setId = randomUUID();
+      upstream.intercept((path, _req, res) => {
+        if (path !== `/change-sets/${setId}/bundle`) {
+          return false;
+        }
+        res.writeHead(429, { 'retry-after': '17', 'content-type': 'application/json' });
+        res.end('{"error":{"code":"RATE_LIMITED","message":"slow down, secret=hunter2"}}');
+        return true;
+      });
+      try {
+        const busy = await dryRun(admin, setId);
+        expect(busy.statusCode).toBe(429);
+        expect(busy.headers['retry-after']).toBe('17');
+        expect(busy.json()).toMatchObject({
+          error: { code: PROMOTION_ERRORS.upstreamBusy, details: { status: 429, retryAfter: 17 } },
+        });
+        expect(busy.body).not.toContain('hunter2');
+      } finally {
+        upstream.intercept(undefined);
+      }
+    });
+
+    it('caps the staged media bytes of a workspace before downloading, shows them on the set, and frees them on discard', async () => {
+      const limited = await createPublishingTestApp(database.current, {
+        env: {
+          MEDIA_PATH: mediaPath,
+          PROMOTION_RATE_LIMIT_MAX: '1000',
+          PROMOTION_STAGED_MAX_BYTES: String(1024 * 1024),
+        },
+      });
+      const limitedWorker = createPullWorker(limited);
+      const client = schemaClient(limited.app, await createRoleToken(db()));
+      const pullHere = async (changeSetId: string) => {
+        const started = expectStatus(
+          await client.post('/api/admin/promotions', { environmentId, changeSetId }),
+          202,
+        ).json<Promotion>();
+        await drainJobs(limitedWorker, db(), { types: [PUBLISHING_JOBS.changeSetPull] });
+        return expectStatus(await client.get(`/api/admin/promotions/${started.id}`), 200).json<Promotion>();
+      };
+      const text = (fill: string) => Buffer.from(fill.repeat(700_000));
+      const textSet = (body: Buffer) => {
+        const assetId = randomUUID();
+        upstream.file(assetId, { status: 200, body });
+        return {
+          assetId,
+          setId: serve([assetRecordOf(assetId, body, { filename: 'notes.txt', mimeType: 'text/plain' })]),
+        };
+      };
+      try {
+        const one = textSet(text('a'));
+        const first = await pullHere(one.setId);
+        expect(first.status).toBe('done');
+        const arrived = expectStatus(
+          await client.get(`/api/admin/change-sets/${first.changeSetId as string}`),
+          200,
+        ).json<{ stagedMediaBytes: number | null }>();
+        expect(arrived.stagedMediaBytes).toBe(700_000);
+
+        const two = textSet(text('b'));
+        const refused = await pullHere(two.setId);
+        expect(refused).toMatchObject({
+          status: 'failed',
+          changeSetId: null,
+          error: { code: PROMOTION_ERRORS.stagedLimit },
+        });
+        // Refused before its file was downloaded.
+        expect(upstream.seen.some((path) => path.endsWith(`/media/${two.assetId}`))).toBe(false);
+
+        expectStatus(
+          await client.post(`/api/admin/change-sets/${first.changeSetId as string}/discard`, {}),
+          200,
+        );
+        const again = await pullHere(two.setId);
+        expect(again.status).toBe('done');
+        expectStatus(
+          await client.post(`/api/admin/change-sets/${again.changeSetId as string}/discard`, {}),
+          200,
+        );
+      } finally {
+        await limitedWorker.stop(500);
+        await limited.app.close();
+      }
+    });
+  });
+
+  describe('found in real runs', () => {
+    it('reports a token from a server variable readable after SESSION_SECRET changes, and a stored one not', async () => {
+      const tokenVariable = 'SHAPIO_UPSTREAM_TOKEN_ROTATE_TEST';
+      const urlVariable = 'SHAPIO_UPSTREAM_URL_ROTATE_TEST';
+      const workspaceVariable = 'SHAPIO_UPSTREAM_WORKSPACE_ROTATE_TEST';
+      process.env[tokenVariable] = UPSTREAM_TOKEN;
+      process.env[urlVariable] = upstream.url;
+      process.env[workspaceVariable] = LOCAL_WORKSPACE;
+      const rotated = await createPublishingTestApp(database.current, {
+        env: { MEDIA_PATH: mediaPath, PROMOTION_RATE_LIMIT_MAX: '1000', SESSION_SECRET: 'r'.repeat(48) },
+      });
+      try {
+        const create = async (name: string, token: string) =>
+          expectStatus(
+            await admin.post('/api/admin/environments', {
+              name,
+              url: upstream.url,
+              upstreamSiteKey: 'main',
+              token,
+              allowPrivateNetwork: true,
+            }),
+            201,
+          ).json<{ id: string }>().id;
+        const fromVariable = await create('From a variable', `\${ENV:${tokenVariable}}`);
+        const stored = await create('Stored', UPSTREAM_TOKEN);
+        const other = schemaClient(rotated.app, await createRoleToken(db()));
+        const viewOf = async (id: string) =>
+          expectStatus(await other.get(`/api/admin/environments/${id}`), 200).json<{
+            secretUnreadable: boolean;
+          }>();
+        expect((await viewOf(fromVariable)).secretUnreadable).toBe(false);
+        expect((await viewOf(stored)).secretUnreadable).toBe(true);
+        // Unreadable when either binding goes or names another workspace.
+        process.env[workspaceVariable] = 'elsewhere';
+        expect((await viewOf(fromVariable)).secretUnreadable).toBe(true);
+        process.env[workspaceVariable] = LOCAL_WORKSPACE;
+        expect((await viewOf(fromVariable)).secretUnreadable).toBe(false);
+        delete process.env[urlVariable];
+        expect((await viewOf(fromVariable)).secretUnreadable).toBe(true);
+        expectStatus(await admin.delete(`/api/admin/environments/${fromVariable}`), 204);
+        expectStatus(await admin.delete(`/api/admin/environments/${stored}`), 204);
+      } finally {
+        delete process.env[tokenVariable];
+        delete process.env[urlVariable];
+        delete process.env[workspaceVariable];
+        await rotated.app.close();
+      }
+    });
+
+    it('says in the dry run that a set was already pulled, with the set holding it', async () => {
+      const setId = serve([entryRecord(randomUUID(), { [field('title')]: 'Pulled once' })]);
+      expect(await planOf(admin, setId)).toMatchObject({ ok: true, alreadyPulled: null });
+      const pulled = await pull(admin, setId);
+      expect(pulled.status).toBe('done');
+      expect(await planOf(admin, setId)).toMatchObject({
+        ok: false,
+        alreadyPulled: { changeSetId: pulled.changeSetId, status: 'open' },
+      });
+      expectStatus(
+        await admin.post(`/api/admin/change-sets/${pulled.changeSetId as string}/discard`, {}),
+        200,
+      );
+      expect(await planOf(admin, setId)).toMatchObject({ alreadyPulled: null });
+    });
+
+    it('presents nothing to resolve in the dry run of a set already pulled and shipped', async () => {
+      const setId = serve([entryRecord(randomUUID(), { [field('title')]: 'Shipped once' })]);
+      const pulled = await pull(admin, setId);
+      expectStatus(await ship(admin, pulled.changeSetId as string), 200);
+      // Compared now, the shipped entry would read as changed here; the set already holds it, so no items.
+      const plan = await planOf(admin, setId);
+      expect(plan).toMatchObject({
+        ok: false,
+        conflicts: 0,
+        definitions: [],
+        entries: [],
+        media: { files: [], folders: 0, conflicts: [] },
+        permissions: { refused: [] },
+        alreadyPulled: { changeSetId: pulled.changeSetId, status: 'shipped' },
+      });
+      expect(plan).toMatchObject({ upstream: { changeSet: { id: setId } } });
+    });
+  });
+
+  describe('plan rules (correctness review, second pass)', () => {
+    it('creates no set when every item has nothing to change here, and a later pull is not blocked', async () => {
+      const entryId = await createEntry({ title: 'Already gone' }, false);
+      expect((await admin.delete(`/api/admin/content/page/${entryId}`)).statusCode).toBeLessThan(300);
+      const setId = serve([entryRecord(entryId, null, { action: 'unpublish' })]);
+      const first = await pull(admin, setId);
+      expect(first).toMatchObject({ status: 'done', changeSetId: null, nothingToChange: true, error: null });
+      const second = await pull(admin, setId);
+      expect(second).toMatchObject({ status: 'done', changeSetId: null, nothingToChange: true });
+    });
+
+    it('lets a later set through with overwrite after an earlier one was refused, and says what to do (correctness 3)', async () => {
+      const deleted = await createEntry({ title: 'Deleted here' }, false);
+      expect((await admin.delete(`/api/admin/content/page/${deleted}`)).statusCode).toBeLessThan(300);
+      const kept = await createEntry({ title: 'G here' });
+      const earlier = serve([
+        entryRecord(deleted, { [field('title')]: 'Back' }),
+        entryRecord(
+          kept,
+          { [field('title')]: 'G, first upstream edit' },
+          { expectedHash: `sha256:${'e'.repeat(64)}` },
+        ),
+      ]);
+      const refused = await pull(admin, earlier);
+      expect(refused).toMatchObject({ status: 'refused', changeSetId: null });
+      expect(refused.error?.message).toContain('Run the dry run');
+      const reasons = await planOf(admin, earlier);
+      expect(reasons.entries.find((item) => item.entryId === deleted)?.detail).toContain(
+        'duplicate it on the upstream',
+      );
+
+      // The later set expects G as the earlier set left it upstream: G here differs.
+      const later = serve([
+        entryRecord(
+          kept,
+          { [field('title')]: 'G, second upstream edit' },
+          { expectedHash: `sha256:${'f'.repeat(64)}` },
+        ),
+      ]);
+      const plan = await planOf(admin, later);
+      expect(plan.entries[0]).toMatchObject({ status: 'conflict', reason: 'changedOnTarget' });
+      expect(plan.entries[0]?.detail).toContain('choose overwrite');
+      const overwrite = [{ entryId: kept, locale: 'en', targetPin: plan.entries[0]?.targetPin }];
+      const pulled = await pull(admin, later, overwrite);
+      expect(pulled.status).toBe('done');
+      expectStatus(await ship(admin, pulled.changeSetId as string), 200);
+      expect((await publishedHead(kept))?.data).toMatchObject({
+        [field('title')]: 'G, second upstream edit',
+      });
+    });
+
+    it('names an overwrite whose pin is out of date and asks for the dry run again (pins rotate with the signing secret)', async () => {
+      const entryId = await createEntry({ title: 'Pinned' });
+      const setId = serve([
+        entryRecord(
+          entryId,
+          { [field('title')]: 'Pinned, upstream' },
+          { expectedHash: `sha256:${'9'.repeat(64)}` },
+        ),
+      ]);
+      const stale = [{ entryId, locale: 'en', targetPin: `pin:${'0'.repeat(64)}` }];
+      const plan = await planOf(admin, setId, stale);
+      expect(plan.entries[0]).toMatchObject({ status: 'conflict', reason: 'staleOverwrite' });
+      expect(plan.entries[0]?.detail).toContain('run the dry run again');
+      const refused = await pull(admin, setId, stale);
+      expect(refused).toMatchObject({ status: 'refused' });
+      expect(refused.error?.message).toContain('Run the dry run again');
+    });
+  });
+  describe('third security review (M1, L-A, L-C)', () => {
+    it('lets only the workspace the operator named use a token variable, even with the bound URL (M1)', async () => {
+      const tokenVariable = 'SHAPIO_UPSTREAM_TOKEN_MAIN_PROD';
+      const urlVariable = 'SHAPIO_UPSTREAM_URL_MAIN_PROD';
+      const workspaceVariable = 'SHAPIO_UPSTREAM_WORKSPACE_MAIN_PROD';
+      process.env[tokenVariable] = UPSTREAM_TOKEN;
+      process.env[urlVariable] = upstream.url;
+      const otherId = expectStatus(
+        await admin.post('/api/admin/sites', { key: 'other', name: 'Other' }),
+        201,
+      ).json<{ id: string }>().id;
+      const roleId = await createRole(db(), 'admin', [
+        { action: 'deployments.manage' as GrantSpec['action'], modelId: null },
+        { action: 'changes.manage' as GrantSpec['action'], modelId: null },
+      ]);
+      const person = await createAdmin(db(), { roleKeys: [] });
+      expectStatus(
+        await admin.request({
+          method: 'PATCH',
+          url: `/api/admin/users/${person.id}`,
+          payload: { assignments: [{ roleId, siteId: otherId }] },
+        }),
+        200,
+      );
+      const session = await login(testApp.app, person);
+      const headers = { ...session.headers, [SITE_HEADER]: 'other' };
+      const asOther = (url: string, payload: object) =>
+        testApp.app.inject({ method: 'POST', url, payload, headers });
+      let tokenSent = false;
+      upstream.intercept((_path, req) => {
+        tokenSent ||= req.headers.authorization === `Bearer ${UPSTREAM_TOKEN}`;
+        return false;
+      });
+      const create = (name: string) =>
+        asOther('/api/admin/environments', {
+          name,
+          url: upstream.url,
+          upstreamSiteKey: 'main',
+          token: `\${ENV:${tokenVariable}}`,
+          allowPrivateNetwork: true,
+        });
+      const messageOf = (response: { json: <T>() => T }) =>
+        response.json<{ error: { code: string; message: string } }>().error;
+      try {
+        // The reproduction: URL bound, no workspace bound. Refused, and nothing is sent.
+        const unbound = await create('Borrowed');
+        expect(unbound.statusCode).toBe(400);
+        expect(messageOf(unbound).code).toBe('SECRET_ENV_NOT_ALLOWED');
+        // Bound to the workspace the tests run in: the same refusal, word for word, without its key.
+        process.env[workspaceVariable] = LOCAL_WORKSPACE;
+        const elsewhere = await create('Borrowed');
+        expect(elsewhere.statusCode).toBe(400);
+        expect(messageOf(elsewhere)).toEqual(messageOf(unbound));
+        expect(elsewhere.body).not.toContain(`"${LOCAL_WORKSPACE}"`);
+        // A wrong URL with the right workspace reads the same too: the refusal never says which part failed.
+        process.env[workspaceVariable] = 'other';
+        process.env[urlVariable] = 'https://staging.example.test';
+        expect(messageOf(await create('Borrowed'))).toEqual(messageOf(unbound));
+        expect(tokenSent).toBe(false);
+
+        // Bound to this workspace and URL: saved, tested and used.
+        process.env[urlVariable] = upstream.url;
+        const created = expectStatus(await create('Allowed'), 201).json<{
+          id: string;
+          secretUnreadable: boolean;
+        }>();
+        expect(created.secretUnreadable).toBe(false);
+        expect(
+          expectStatus(await asOther(`/api/admin/environments/${created.id}/test`, {}), 200).json<{
+            ok: boolean;
+          }>().ok,
+        ).toBe(true);
+        expect(tokenSent).toBe(true);
+
+        // The operator gives the token to another workspace: this one's next use is refused before sending.
+        process.env[workspaceVariable] = LOCAL_WORKSPACE;
+        tokenSent = false;
+        const setId = serve([entryRecord(randomUUID(), { [field('title')]: 'Borrowed' })]);
+        const dryRun = await asOther(`/api/admin/environments/${created.id}/dry-run`, { changeSetId: setId });
+        expect(dryRun.statusCode).toBe(400);
+        expect(messageOf(dryRun)).toEqual(messageOf(unbound));
+        const tested = expectStatus(
+          await asOther(`/api/admin/environments/${created.id}/test`, {}),
+          200,
+        ).json<{ ok: boolean; checks: Array<{ code: string | null }> }>();
+        expect(tested.ok).toBe(false);
+        expect(tested.checks[0]?.code).toBe('SECRET_ENV_NOT_ALLOWED');
+        expect(tokenSent).toBe(false);
+        const listed = expectStatus(
+          await testApp.app.inject({ method: 'GET', url: '/api/admin/environments', headers }),
+          200,
+        ).json<Array<{ id: string; secretUnreadable: boolean }>>();
+        expect(listed.find((item) => item.id === created.id)?.secretUnreadable).toBe(true);
+      } finally {
+        upstream.intercept(undefined);
+        delete process.env[tokenVariable];
+        delete process.env[urlVariable];
+        delete process.env[workspaceVariable];
+      }
+    });
+
+    it('caps the dry runs in progress on this server, whoever runs them, and says when to retry (L-C)', async () => {
+      const stuck = Array.from({ length: PROMOTION_DRY_RUN_MAX_CONCURRENT }, () => randomUUID());
+      const held: ServerResponse[] = [];
+      upstream.intercept((path, _req, res) => {
+        const setId = stuck.find((id) => path === `/change-sets/${id}/bundle`);
+        if (!setId) {
+          return false;
+        }
+        res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+        res.write(toPromotionLine(header(setId)));
+        held.push(res);
+        return true;
+      });
+      const call = (client: SchemaClient, changeSetId: string) =>
+        client.post(`/api/admin/environments/${environmentId}/dry-run`, { changeSetId });
+      // One token each, as someone who may create tokens would: the per-caller limit lets every one through.
+      const callers = await Promise.all(
+        stuck.map(async () => schemaClient(testApp.app, await createRoleToken(db()))),
+      );
+      const another = schemaClient(testApp.app, await createRoleToken(db()));
+      let running: Array<Promise<unknown>> = [];
+      try {
+        running = callers.map((caller, index) => call(caller, stuck[index] as string));
+        await waitFor(async () => held.length === stuck.length, {
+          description: 'every slow dry run to reach the upstream',
+        });
+        const refused = await call(another, serve([]));
+        expect(refused.statusCode).toBe(429);
+        expect(refused.headers['retry-after']).toBe(String(PROMOTION_DRY_RUN_RETRY_AFTER_SECONDS));
+        expect(refused.json()).toMatchObject({
+          error: {
+            code: 'PROMOTION_DRY_RUN_BUSY',
+            details: { retryAfter: PROMOTION_DRY_RUN_RETRY_AFTER_SECONDS },
+          },
+        });
+      } finally {
+        upstream.intercept(undefined);
+        for (const response of held) {
+          response.destroy();
+        }
+        await Promise.allSettled(running);
+      }
+      // Room again once the stopped dry runs ended.
+      await waitFor(async () => (await call(another, serve([]))).statusCode === 200, {
+        description: 'a dry run to start again',
+      });
     });
   });
 });

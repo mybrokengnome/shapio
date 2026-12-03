@@ -1,5 +1,5 @@
 export { createClient, type ShapioClient, type ShapioClientOptions } from './client.js';
-export { ShapioApiError, type ShapioErrorBody } from './errors.js';
+export { LOCK_CONFLICT_CODE, ShapioApiError, type ShapioErrorBody } from './errors.js';
 export type { RequestFn, RequestOptions } from './request.js';
 export {
   ADMIN_PATHS,
@@ -34,6 +34,10 @@ export {
   CANCELABLE_PROMOTION_STATUSES,
   PROMOTION_ERROR_CODES,
   SHARED_ENTRY_ERROR_CODES,
+  UPSTREAM_TOKEN_ENV_PREFIX,
+  UPSTREAM_URL_ENV_PREFIX,
+  UPSTREAM_WORKSPACE_ENV_PREFIX,
+  isDefinitionOverwritable,
   isOverwritable,
   selectOverwrites,
   type OverwritePick,

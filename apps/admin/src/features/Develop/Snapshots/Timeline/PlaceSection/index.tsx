@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useSharedEntryHome } from '@/hooks/useSharedEntryHome';
 import { Card } from '../Card';
 import { useOpenVersion } from '../hooks/useOpenVersion';
 import type { PlaceState } from '../hooks/useStateAt';
@@ -9,6 +10,8 @@ type PlaceSectionProps = { state: PlaceState; seq: number; snapshotCreatedAt: st
 export const PlaceSection = ({ state, seq, snapshotCreatedAt }: PlaceSectionProps) => {
   const { t } = useTranslation();
   const openVersion = useOpenVersion(state.place.modelKey, snapshotCreatedAt);
+  // Shared entries read from another workspace have no revisions here: their cards open them in the home.
+  const { home } = useSharedEntryHome(state.place.modelId);
   const live = state.cards.filter((card) => card.mark !== 'removed').length;
   return (
     <section aria-label={state.place.label} className="space-y-3">
@@ -24,6 +27,8 @@ export const PlaceSection = ({ state, seq, snapshotCreatedAt }: PlaceSectionProp
           <Card
             key={card.mark === 'unchanged' ? card.id : `${card.id}:${seq}`}
             card={card}
+            home={home}
+            modelKey={state.place.modelKey}
             onOpen={(opened) => void openVersion(opened)}
           />
         ))}

@@ -1,10 +1,10 @@
-import type { PromotionOverwrite, PromotionPlan } from '@shapio/client';
+import type { PromotionDryRun, PromotionOverwrite } from '@shapio/client';
 import { Link } from '@tanstack/react-router';
 import { Download, Loader2, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FormError } from '@/components/FormError';
 import { Panel } from '@/components/Panel';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/features/Media/helpers/formatBytes';
 import { DetailList } from '@/features/Publishing/DetailList';
@@ -16,7 +16,7 @@ import { Notices } from '../Notices';
 const LINK_CLASSES = 'font-semibold text-link underline-offset-4 hover:underline';
 
 type SummaryProps = {
-  plan: PromotionPlan;
+  plan: PromotionDryRun;
   blockers: PlanBlockers;
   /** The overwrites the pull sends. */
   overwrites: readonly PromotionOverwrite[];
@@ -96,6 +96,7 @@ export const Summary = ({
       <Notices plan={plan} blockers={blockers} />
       {pull.alreadyPulledSetId ? (
         <Alert variant="info" role="status">
+          <AlertTitle>{t('incoming.alreadyPulledTitle')}</AlertTitle>
           <AlertDescription>
             <p>
               {t('incoming.alreadyPulled')}{' '}
@@ -114,7 +115,7 @@ export const Summary = ({
       )}
       <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
         <p className="mr-auto text-meta text-muted-foreground">
-          {blocked ? t('incoming.pullBlocked') : null}
+          {blocked && !pull.alreadyPulledSetId ? t('incoming.pullBlocked') : null}
           {!blocked && replaces.definitions > 0
             ? `${t('incoming.pullReplacesDefinitions', { count: replaces.definitions })} `
             : null}
@@ -124,7 +125,7 @@ export const Summary = ({
           {!blocked ? t('incoming.pullArrivesOpen') : null}
         </p>
         <Button
-          disabled={blocked || refreshing || pull.pending}
+          disabled={blocked || refreshing || pull.pending || pull.alreadyPulledSetId !== null}
           aria-busy={pull.pending || undefined}
           onClick={pull.onPull}
         >

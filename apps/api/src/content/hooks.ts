@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Transaction } from 'kysely';
 import type { ContentData } from '../db/contentData.js';
 import type { DB } from '../db/types.js';
@@ -39,8 +40,14 @@ export type LifecycleContext = {
 
 export type LifecycleHook = (context: LifecycleContext) => Promise<void> | void;
 
+/**
+ * `dispatcher`: the hook only hands the event to other hooks (the extension runtime's project hooks) and calls
+ * `markBeforeHookRan` itself when one of those runs; any other `before*` hook counts as run whenever it is called.
+ */
+export type HookOptions = { dispatcher?: boolean };
+
 export type ContentHooks = {
-  on: (event: LifecycleEvent, hook: LifecycleHook) => () => void;
+  on: (event: LifecycleEvent, hook: LifecycleHook, options?: HookOptions) => () => void;
   run: (event: LifecycleEvent, context: LifecycleContext) => Promise<void>;
 };
 
@@ -55,19 +62,54 @@ export const ENTRY_STATE_BY_EVENT: Readonly<Record<LifecycleEvent, LifecycleEntr
   afterDelete: 'deleted',
 };
 
+/** What the content write running in this async context has done so far (`runEntryWrite`). */
+type WriteAttempt = { beforeHookRan: boolean };
+const writeAttempts = new AsyncLocalStorage<WriteAttempt>();
+
+/**
+ * Runs one attempt of a content write and reports whether a `before*` hook ran in it. Such a hook is project
+ * code that may act outside the transaction, so a write it ran in is never run again (`runEntryWrite`).
+ */
+export const trackWriteAttempt = async <T>(
+  attempt: () => Promise<T>,
+): Promise<{ ok: true; value: T } | { ok: false; error: unknown; beforeHookRan: boolean }> => {
+  const state: WriteAttempt = { beforeHookRan: false };
+  try {
+    return { ok: true, value: await writeAttempts.run(state, attempt) };
+  } catch (error) {
+    return { ok: false, error, beforeHookRan: state.beforeHookRan };
+  }
+};
+
+const BEFORE_EVENT_SET: ReadonlySet<LifecycleEvent> = new Set(BEFORE_EVENTS);
+
+/** Records that a `before*` hook with possible effects outside the transaction ran in this write attempt. */
+export const markBeforeHookRan = () => {
+  const attempt = writeAttempts.getStore();
+  if (attempt) {
+    attempt.beforeHookRan = true;
+  }
+};
+
+type Registered = { hook: LifecycleHook; dispatcher: boolean };
+
 export const createContentHooks = (): ContentHooks => {
-  const hooks = new Map<LifecycleEvent, LifecycleHook[]>();
+  const hooks = new Map<LifecycleEvent, Registered[]>();
   return {
-    on: (event, hook) => {
-      hooks.set(event, [...(hooks.get(event) ?? []), hook]);
+    on: (event, hook, options) => {
+      const entry = { hook, dispatcher: options?.dispatcher ?? false };
+      hooks.set(event, [...(hooks.get(event) ?? []), entry]);
       return () =>
         hooks.set(
           event,
-          (hooks.get(event) ?? []).filter((candidate) => candidate !== hook),
+          (hooks.get(event) ?? []).filter((candidate) => candidate !== entry),
         );
     },
     run: async (event, context) => {
-      for (const hook of hooks.get(event) ?? []) {
+      for (const { hook, dispatcher } of hooks.get(event) ?? []) {
+        if (!dispatcher && BEFORE_EVENT_SET.has(event)) {
+          markBeforeHookRan();
+        }
         await hook(context);
       }
     },

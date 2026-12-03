@@ -44,6 +44,23 @@ schema or introspection, so a query for it there fails validation (`400`). Gener
 rebuilt when a model changes; a workspace's schema that no request has used for ten minutes is dropped from
 memory and built again when next asked for.
 
+A content type with a [home workspace](workspaces.md#shared-entries) is in every workspace's schema. Outside its
+home, its queries and relation fields return the home's published entries, under the caller's own rights, and
+it has no mutations: its entries are written only in the home.
+
+```graphql
+query {
+  posts {
+    nodes {
+      title
+      author {
+        name
+      }
+    }
+  }
+}
+```
+
 ## What each caller sees
 
 Admin sessions and admin API tokens see the whole schema of the workspace. A delivery token, an app user or an
@@ -285,7 +302,9 @@ query Since($from: Int!) {
 
 `change` is `PUBLISHED`, `UPDATED`, or `UNPUBLISHED`; only models the caller may read are reported. A kind's
 `routeKey` is nested (`posts/guides`). When the two
-schema versions differ, rebuild the affected models. See [Snapshots and the changes API](snapshots.md).
+schema versions differ, rebuild the affected models. In a workspace that reads
+[shared entries](workspaces.md#snapshots-and-shared-entries), `_changes` also lists those that changed in their
+home, and `_snapshot` moves when they do. See [Snapshots and the changes API](snapshots.md).
 
 These names are reserved: `_changes`, `_snapshot` and `_schemaVersion` as query names, and `SnapshotChange`,
 `SnapshotChangeKind`, `SnapshotChangeLocale`, `SnapshotChangePage`, `SnapshotInfo`, `Entry`, `EntryState`,

@@ -75,7 +75,8 @@ export const useEntrySaver = ({
   });
 
   const runSave = useCallback(
-    async (kind: SaveKind): Promise<SaveOutcome> => {
+    /** `retry`: offered when a save loses a lock wait to another write (409 LOCK_CONFLICT). */
+    async (kind: SaveKind, retry?: () => void): Promise<SaveOutcome> => {
       if (kind === 'save' && refuseUnparsed(store)) {
         return 'invalid';
       }
@@ -126,10 +127,11 @@ export const useEntrySaver = ({
           logError(error, 'saving an entry after the session ended');
           return 'failed';
         }
-        (kind === 'save' ? reportError : logError)(
-          error,
-          kind === 'save' ? 'saving an entry' : 'autosaving an entry',
-        );
+        if (kind === 'save') {
+          reportError(error, 'saving an entry', retry);
+        } else {
+          logError(error, 'autosaving an entry');
+        }
         return 'failed';
       }
     },
@@ -143,7 +145,12 @@ export const useEntrySaver = ({
     return next;
   }, []);
 
-  const save = useCallback((kind: SaveKind) => exclusive(() => runSave(kind)), [exclusive, runSave]);
+  const save = useCallback(
+    function saveQueued(kind: SaveKind): Promise<SaveOutcome> {
+      return exclusive(() => runSave(kind, () => void saveQueued('save')));
+    },
+    [exclusive, runSave],
+  );
 
   const resumed = useSessionStore((session) => session.resumed);
   const latestSave = useRef(save);

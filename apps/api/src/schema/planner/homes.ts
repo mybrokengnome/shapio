@@ -132,9 +132,9 @@ export const assertHomeChangesAllowed = async (
 };
 
 /**
- * The caller must be allowed to read and publish each model in the workspace a change concerns, evaluated as
- * a request in that workspace would be: the new home when a model gets one (its published entries become
- * every workspace's), the old home when it loses it. Without an evaluator only the system may change a home
+ * The caller must be allowed to read and publish each model in every workspace a change concerns, evaluated
+ * as a request in that workspace would be: the new home when a model gets one (its published entries become
+ * every workspace's) and the old home when it loses or moves away from it. Without an evaluator only the system may change a home
  * (fail closed). Throws 403 `HOME_FORBIDDEN`.
  */
 export const assertMayChangeHomes = async (
@@ -147,27 +147,49 @@ export const assertMayChangeHomes = async (
     return;
   }
   if (!permissions) {
-    // Only the content type editor passes an evaluator: schema apply and change sets never move a home.
-    throw homeChangeUnattended('syncOrChangeSet');
+    // Only the content type editor passes an evaluator: schema apply and change sets never move entries
+    // between homes. A model without entries moves nothing, so it may move on any path.
+    if ((await changesWithEntries(changes, executor)).length > 0) {
+      throw homeChangeUnattended('syncOrChangeSet');
+    }
+    return;
   }
+  // Every home the change touches: the new one (its entries are published everywhere) and the old one (its
+  // entries are withdrawn, or moved away on a move).
   for (const { modelId, from, to } of changes) {
-    const siteId = to ?? from;
-    if (siteId === null) {
-      continue;
-    }
-    let principal: Principal;
-    try {
-      principal = principalForSite(actor, siteId);
-    } catch {
-      // A credential of another workspace (SITE_MISMATCH) has no rights there.
-      throw homeForbidden();
-    }
-    for (const action of ['read', 'publish'] as const) {
-      if (!(await permissions.evaluate(principal, { action, modelId }, executor)).allowed) {
+    for (const siteId of [from, to]) {
+      if (siteId === null) {
+        continue;
+      }
+      let principal: Principal;
+      try {
+        principal = principalForSite(actor, siteId);
+      } catch {
+        // A credential of another workspace (SITE_MISMATCH) has no rights there.
         throw homeForbidden();
+      }
+      for (const action of ['read', 'publish'] as const) {
+        if (!(await permissions.evaluate(principal, { action, modelId }, executor)).allowed) {
+          throw homeForbidden();
+        }
       }
     }
   }
+};
+
+/** The changes whose model has a live entry anywhere: the ones that publish or withdraw entries. */
+export const changesWithEntries = async (
+  changes: readonly HomeChange[],
+  executor?: Executor,
+): Promise<HomeChange[]> => {
+  if (changes.length === 0) {
+    return [];
+  }
+  const withEntries = await entriesRepository.findModelsWithLiveEntries(
+    changes.map((change) => change.modelId),
+    executor,
+  );
+  return changes.filter((change) => withEntries.has(change.modelId));
 };
 
 /** Every home a change touches (new and former), so each gets a forced fan-out; sorted. */

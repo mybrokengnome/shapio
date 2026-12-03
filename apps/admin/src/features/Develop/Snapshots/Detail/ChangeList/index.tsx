@@ -7,6 +7,8 @@ import { RowTitle } from '@/components/RowTitle';
 import { StatusChip } from '@/components/StatusChip';
 import { TableCard } from '@/components/TableCard';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { workspaceContentUrl } from '@/helpers/sharedEntries';
+import { useSharedEntryHomes } from '@/hooks/useSharedEntryHomes';
 
 const CHANGE_DISPLAY = {
   published: { labelKey: 'snapshots.changes.published', tone: 'success' },
@@ -19,6 +21,7 @@ type ChangeListProps = { page: SnapshotChangesPage };
 /** Entries whose live content differs between two snapshots, with what happened per locale. */
 export const ChangeList = ({ page }: ChangeListProps) => {
   const { t } = useTranslation();
+  const { homeOfKey } = useSharedEntryHomes();
   const { schemaVersions } = page;
   const schemaMoved = schemaVersions.from !== schemaVersions.to;
   return (
@@ -48,40 +51,59 @@ export const ChangeList = ({ page }: ChangeListProps) => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {page.items.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell className="max-w-72">
-                  <RowTitle asChild className="block truncate font-mono text-xs">
-                    <Link
-                      to="/content/$modelKey/$entryId"
-                      params={{ modelKey: entry.modelKey, entryId: entry.id }}
-                    >
-                      {entry.id}
-                    </Link>
-                  </RowTitle>
-                </TableCell>
-                <TableCell className="font-mono text-xs">{entry.modelKey}</TableCell>
-                <TableCell>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {entry.locales.map((locale) => {
-                      const display = CHANGE_DISPLAY[locale.change];
-                      return (
-                        <li key={locale.locale}>
-                          <StatusChip
-                            tone={display.tone}
-                            size="sm"
-                            label={t('snapshots.localeChange', {
-                              locale: locale.locale,
-                              change: t(display.labelKey),
+            {page.items.map((entry) => {
+              // A shared entry of another workspace has no page or revisions here: it opens in its home.
+              const home = homeOfKey(entry.modelKey);
+              return (
+                <TableRow key={entry.id}>
+                  <TableCell className="max-w-72">
+                    {home && !home.canOpen ? (
+                      <RowTitle className="block truncate font-mono text-xs">{entry.id}</RowTitle>
+                    ) : (
+                      <RowTitle asChild className="block truncate font-mono text-xs">
+                        {home ? (
+                          <a
+                            href={workspaceContentUrl(home.key, {
+                              modelKey: entry.modelKey,
+                              entryId: entry.id,
                             })}
-                          />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </TableCell>
-              </TableRow>
-            ))}
+                          >
+                            {entry.id}
+                          </a>
+                        ) : (
+                          <Link
+                            to="/content/$modelKey/$entryId"
+                            params={{ modelKey: entry.modelKey, entryId: entry.id }}
+                          >
+                            {entry.id}
+                          </Link>
+                        )}
+                      </RowTitle>
+                    )}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{entry.modelKey}</TableCell>
+                  <TableCell>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {entry.locales.map((locale) => {
+                        const display = CHANGE_DISPLAY[locale.change];
+                        return (
+                          <li key={locale.locale}>
+                            <StatusChip
+                              tone={display.tone}
+                              size="sm"
+                              label={t('snapshots.localeChange', {
+                                locale: locale.locale,
+                                change: t(display.labelKey),
+                              })}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       )}

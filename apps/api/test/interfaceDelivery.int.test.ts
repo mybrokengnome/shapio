@@ -421,11 +421,11 @@ describe('interfaces: delivery reads and relation values', () => {
     expect(refused.statusCode).toBe(422);
     expect(refused.body).toContain('RELATION_TARGET_MISSING');
     expect(refused.body).toContain(
-      `entry ${ids.digital} is not a Featurable (a post, guide, blogPost, or about)`,
+      `entry ${ids.digital} does not exist or cannot be linked from this workspace; this field takes a Featurable (a post, guide, blogPost, or about)`,
     );
     const nowhere = await save({ spotlight: '00000000-0000-4000-8000-0000000000ff' });
     expect(nowhere.body).toContain(
-      'entry 00000000-0000-4000-8000-0000000000ff is not an entry of this workspace',
+      'entry 00000000-0000-4000-8000-0000000000ff does not exist or cannot be linked from this workspace; this field takes an entry of any type',
     );
     expectStatus(await save({ featured: [ids.beta, ids.gamma, ids.epsilon], spotlight: ids.epsilon }), 201);
     const home = await list('/api/content/homepage?populate=featured,spotlight');

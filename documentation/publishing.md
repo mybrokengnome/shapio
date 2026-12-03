@@ -7,9 +7,10 @@ on its own, and Shapio shows both honestly: _published_ is not _deployed_. Every
 ## Webhooks
 
 Deployments → Webhooks → New webhook: a URL and the events to send (`entry.*`, `media.*`, `schema.*`,
-`locale.*`, `change_set.*`, `deployment.*`, or single events such as `entry.published`). The signing secret is
-shown once. The change set events (`change_set.scheduled`, `.shipping`, `.shipped`, `.failed`, `.discarded`) are
-described in [Change sets](change-sets.md#webhooks).
+`locale.*`, `change_set.*`, `deployment.*`, `shared_entries.*`, or single events such as `entry.published`). The
+signing secret is shown once. The change set events (`change_set.scheduled`, `.shipping`, `.shipped`, `.failed`,
+`.discarded`, and the approval events) are described in [Change sets](change-sets.md#webhooks);
+`change_set.pulled` (a set pulled from another instance arrived) in [Environments](environments.md#webhooks-and-audit).
 
 Each event is a `POST` with a JSON body `{ "id", "type", "createdAt", "site", "data" }` (`site` is the event's
 workspace) and these headers:
@@ -99,7 +100,10 @@ like a publish.
 Webhooks and deployment connections never call private, loopback or link-local addresses (`10.x`, `192.168.x`,
 `127.0.0.1`, cloud metadata endpoints…), whatever the URL's host name resolves to, re-checked at connection
 time. To reach a host on your own network, list its address in `OUTBOUND_PRIVATE_NETWORK_ALLOWLIST`
-(CIDR, comma-separated) **and** turn on "Allow private network" on that webhook or connection.
+(CIDR, comma-separated) **and** turn on "Allow private network" on that webhook or connection. The same rule
+covers [environments](environments.md#limits-and-settings). Every spelling of an address is checked, including
+IPv6 forms that carry an IPv4 address (IPv4-mapped, IPv4-translated, and NAT64): `::ffff:10.0.0.5` is as private
+as `10.0.0.5`.
 
 ### Workspaces
 
@@ -108,6 +112,13 @@ receives that workspace's events (including changes to the workspace's own conte
 such as locale changes and changes to content types shared with all workspaces. A **network** webhook
 (`"network": true` when creating it, which needs `webhooks.manage` on all workspaces) receives every workspace's
 events. `site` in the body is the event's workspace (`{ "id", "key" }`), or `null` for a network event.
+
+When a home workspace's [shared entries](workspaces.md#shared-entries) change, each other workspace takes a new
+snapshot number and gets `shared_entries.changed`, with `data`
+`{ home: { id, key }, homeSnapshot, snapshot, models: [{ modelKey, routeKey }] }`: the home and its snapshot,
+this workspace's new number, and the content types whose shared entries changed. Deployment connections treat
+it as a publish: a connection with the `publish` trigger builds, pinned to that number. The home's own
+`entry.*` events go to the home's webhooks only.
 
 ## Deployment connections
 

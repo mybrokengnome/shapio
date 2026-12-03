@@ -85,7 +85,8 @@ const unreservedFreePort = async (): Promise<number> => {
   }
 };
 
-const createClient = (url: string, token: string, workspaceKey?: string): InstanceClient => {
+/** Requests against an instance with any bearer token (a second admin, a reviewer, a delivery reader). */
+export const createClient = (url: string, token: string, workspaceKey?: string): InstanceClient => {
   const request = async <T>(path: string, init: RequestInit = {}): Promise<InstanceAnswer<T>> => {
     const response = await fetch(`${url}${path}`, {
       ...init,

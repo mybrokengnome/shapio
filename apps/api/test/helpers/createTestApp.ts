@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import type { OAuthEndpoints, OAuthProviderId } from '../../src/appAuth/oauth/types.js';
@@ -39,12 +41,21 @@ export type TestApp = {
   principalFactory: typeof principalFactory;
 };
 
+/**
+ * Where test apps store media unless a test names its own MEDIA_PATH: one directory in the system temp folder.
+ * The product default (`./media`, relative to the working directory) wrote into the repository whenever the
+ * suite ran from a source folder (apps/api/test/media/...). Vitest ends its workers without an exit event, so a
+ * per-process directory could not be removed; a fixed one is reused instead.
+ */
+const TEST_MEDIA_PATH = join(tmpdir(), 'shapio-test-media');
+
 export const testConfig = (database: TestDatabase, env: Record<string, string> = {}): AppConfig =>
   loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: database.url,
     LOG_LEVEL: 'silent',
     MIGRATE_ON_START: 'false',
+    MEDIA_PATH: TEST_MEDIA_PATH,
     ...env,
   });
 

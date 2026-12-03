@@ -1,6 +1,6 @@
 import type { LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SITE_HEADER, PRIMARY_SITE_ID  } from '../src/constants/sites.js';
+import { SITE_HEADER, PRIMARY_SITE_ID } from '../src/constants/sites.js';
 import { APP_ROLE_IDS } from '../src/permissions/appRoles.js';
 import { createAdmin, login, nextTestIp } from './helpers/adminIdentity.js';
 import { APP_PASSWORD, createAppRole, type AppSessionBody } from './helpers/appUsers.js';
@@ -38,6 +38,9 @@ describe('shared entries: read isolation', () => {
 
   beforeAll(async () => {
     world = await createSharedWorld(database.current);
+    // A reader may add a link only to a published entry (D8): the links are stored while the author is
+    // published, and the home unpublishes it after.
+    await world.publish('author', world.entries.draftOnly);
     postWithDraftAuthor = await world.createEntry(
       'post',
       {
@@ -47,6 +50,7 @@ describe('shared entries: read isolation', () => {
       },
       'blog',
     );
+    await world.unpublish('author', world.entries.draftOnly);
     tokens.drafts = await world.token('blog', [
       ...fullReadGrants(world),
       { action: 'readDrafts', modelId: null },
@@ -235,7 +239,9 @@ describe('shared entries: read isolation', () => {
   describe('"own entries" grants on rows read from another workspace (D5)', () => {
     /** An admin whose only role is these grants (admin users are instance-wide). */
     const adminWith = async (...roles: Array<Parameters<typeof createRole>[2]>) => {
-      const roleIds = await Promise.all(roles.map((grants) => createRole(database.current.db, 'admin', grants)));
+      const roleIds = await Promise.all(
+        roles.map((grants) => createRole(database.current.db, 'admin', grants)),
+      );
       const keys = await database.current.db
         .selectFrom('admin_roles')
         .select('key')
@@ -263,7 +269,10 @@ describe('shared entries: read isolation', () => {
         { action: 'publish', modelId: author.definition.id },
       ]);
       const mine = expectStatus(
-        await as('POST', '/api/admin/content/author', { locale: 'en', data: { name: 'Mine', bio: 'Mine bio' } }),
+        await as('POST', '/api/admin/content/author', {
+          locale: 'en',
+          data: { name: 'Mine', bio: 'Mine bio' },
+        }),
         201,
       ).json<{ id: string }>().id;
       expectStatus(await as('POST', `/api/admin/content/author/${mine}/publish`, { locales: ['en'] }), 200);
@@ -277,7 +286,9 @@ describe('shared entries: read isolation', () => {
           200,
         ).json<AdminList>();
         expect(inBlog.items).toEqual([]);
-        expect((await as('GET', `/api/admin/content/author/${mine}`, undefined, 'blog')).statusCode).toBe(404);
+        expect((await as('GET', `/api/admin/content/author/${mine}`, undefined, 'blog')).statusCode).toBe(
+          404,
+        );
       } finally {
         await world.unpublish('author', mine);
         expectStatus(await world.admin('DELETE', `/api/admin/content/author/${mine}`), 204);
@@ -295,15 +306,17 @@ describe('shared entries: read isolation', () => {
         ],
       );
       const mine = expectStatus(
-        await as('POST', '/api/admin/content/author', { locale: 'en', data: { name: 'Mine', bio: 'Mine bio' } }),
+        await as('POST', '/api/admin/content/author', {
+          locale: 'en',
+          data: { name: 'Mine', bio: 'Mine bio' },
+        }),
         201,
       ).json<{ id: string }>().id;
       expectStatus(await as('POST', `/api/admin/content/author/${mine}/publish`, { locales: ['en'] }), 200);
       try {
-        const inHome = expectStatus(
-          await as('GET', `/api/admin/content/author/${mine}`),
-          200,
-        ).json<{ data: Entry }>();
+        const inHome = expectStatus(await as('GET', `/api/admin/content/author/${mine}`), 200).json<{
+          data: Entry;
+        }>();
         expect(inHome.data.bio).toBe('Mine bio');
         const inBlog = expectStatus(
           await as('GET', `/api/admin/content/author/${mine}`, undefined, 'blog'),
@@ -353,9 +366,9 @@ describe('shared entries: read isolation', () => {
         .execute();
       try {
         const headers = { ...bearer(session.accessToken), [SITE_HEADER]: 'blog' };
-        expect(expectStatus(await world.get('/api/content/authors', headers), 200).json<ListBody>().data).toEqual(
-          [],
-        );
+        expect(
+          expectStatus(await world.get('/api/content/authors', headers), 200).json<ListBody>().data,
+        ).toEqual([]);
         expect((await world.get(`/api/content/authors/${world.entries.bob}`, headers)).statusCode).toBe(404);
         const result = await graphql<{ authors: { nodes: unknown[] } }>(
           world.testApp.app,
@@ -365,7 +378,11 @@ describe('shared entries: read isolation', () => {
         expect(result.body.errors).toBeUndefined();
         expect(result.body.data?.authors.nodes).toEqual([]);
       } finally {
-        await db.updateTable('entries').set({ owner_app_user_id: null }).where('id', '=', world.entries.bob).execute();
+        await db
+          .updateTable('entries')
+          .set({ owner_app_user_id: null })
+          .where('id', '=', world.entries.bob)
+          .execute();
         expectStatus(
           await world.admin('PUT', `/api/admin/sites/${world.blogId}/app-roles`, {
             public: [APP_ROLE_IDS.public],
@@ -431,14 +448,12 @@ describe('shared entries: read isolation', () => {
       }
       // A delivery token's schema of the blog (another visibility) has no mutation of the type either.
       const token = await world.token('blog', [{ action: 'read', modelId: badge.definition.id }]);
-      const tokenSchema = await graphql<{ __schema: { mutationType: { fields: Array<{ name: string }> } | null } }>(
-        world.testApp.app,
-        '{ __schema { mutationType { fields { name } } } }',
-        { headers: bearer(token) },
-      );
-      expect(tokenSchema.body.data?.__schema.mutationType?.fields.map((field) => field.name) ?? []).not.toContain(
-        'createBadge',
-      );
+      const tokenSchema = await graphql<{
+        __schema: { mutationType: { fields: Array<{ name: string }> } | null };
+      }>(world.testApp.app, '{ __schema { mutationType { fields { name } } } }', { headers: bearer(token) });
+      expect(
+        tokenSchema.body.data?.__schema.mutationType?.fields.map((field) => field.name) ?? [],
+      ).not.toContain('createBadge');
       expect(await blogBadges()).toEqual([]);
       // The home keeps them.
       expect(await mutationsOf('default')).toContain('createBadge');

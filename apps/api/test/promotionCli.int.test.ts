@@ -205,7 +205,8 @@ describe('shapio environments, incoming, and pull', { timeout: 240_000 }, () => 
     // Pulling it again is refused: the target holds it already.
     const again = await cli(['pull', 'Dev', schemaSet.id]);
     expect(again.code, outputOf(again)).toBe(2);
-    expect(again.stderr).toContain(`Already pulled as change set ${arrivedId}`);
+    expect(again.stdout).toContain(`Already pulled (change set ${arrivedId}, status shipped)`);
+    expect(again.stderr).toContain('Nothing was pulled.');
 
     const entry = answerOf<{ id: string }>(
       await dev.post('/api/admin/content/page', { locale: 'en', data: { title: 'Hello' } }),
@@ -240,7 +241,9 @@ describe('shapio environments, incoming, and pull', { timeout: 240_000 }, () => 
 
     const conflicted = await cli(['pull', 'Dev', laterSetId, '--dry-run']);
     expect(conflicted.code, outputOf(conflicted)).toBe(2);
-    expect(conflicted.stdout).toMatch(/conflict\s+publish page .*changedOnTarget/);
+    expect(conflicted.stdout).toMatch(
+      /conflict\s+publish page .*the published content here is not what the upstream had before this set/,
+    );
     expect(conflicted.stdout).toContain('title: "Target title" -> "Dev title"');
     expect(conflicted.stdout).toContain(`  ${entry.id}/en`);
     const refused = await cli(['pull', 'Dev', laterSetId]);
@@ -278,7 +281,7 @@ describe('shapio environments, incoming, and pull', { timeout: 240_000 }, () => 
     const differs = await cli(['pull', 'Dev', thirdSetId, '--dry-run']);
     expect(differs.code, outputOf(differs)).toBe(2);
     expect(differs.stdout).toMatch(
-      /conflict\s+collection page, needed by this set's entries: definitionDiffers/,
+      /conflict\s+collection page, needed by this set's entries: it differs here/,
     );
     expect(differs.stdout).toContain('label: "Pages here" here, "Page" upstream');
     expect(differs.stdout).toContain(`page "Third title" ${entry.id}/en`);

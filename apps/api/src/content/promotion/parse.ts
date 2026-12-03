@@ -83,6 +83,32 @@ const hashing = (hash: ReturnType<typeof createHash>) =>
 
 type Collected = Omit<ParsedBundle, 'header' | 'digest'> & { header?: PromotionHeaderRecord };
 
+/**
+ * One record per definition, per entry (a single type's entry: per model) and per locale of an entry (security
+ * review N2): several records for the same thing would let a bundle test guesses of content here against the
+ * guard, one per record, in a single dry run. Such a bundle is invalid.
+ */
+const assertUnique = (seen: Set<string>, record: PromotionRecord, line: number) => {
+  const keys =
+    record.type === 'definition'
+      ? [`definition:${record.id}`]
+      : record.type === 'entry'
+        ? [`entry:${record.id}`, ...(record.singleton ? [`singleton:${record.modelId}`] : [])]
+        : [];
+  for (const key of keys) {
+    if (seen.has(key)) {
+      throw new PromotionBundleError(line, `a second record for the same ${key.split(':')[0] ?? 'record'}`);
+    }
+    seen.add(key);
+  }
+  if (record.type === 'entry') {
+    const locales = record.locales.map((locale) => locale.locale);
+    if (new Set(locales).size !== locales.length) {
+      throw new PromotionBundleError(line, 'an entry record that names the same locale twice');
+    }
+  }
+};
+
 const collect = (bundle: Collected, record: PromotionRecord, counts: Counts) => {
   switch (record.type) {
     case 'header':
@@ -120,6 +146,7 @@ export const readPromotionBundle = async (
   const bundle: Collected = { locales: [], definitions: [], folders: [], assets: [], entries: [] };
   const counts: Counts = { definitions: 0, media: 0, entryItems: 0 };
   let position = 0;
+  const seen = new Set<string>();
   const source = input.pipe(hashing(hash));
   input.on('error', (error) => source.destroy(error));
   for await (const { line, record } of readFramedNdjson(source, promotionFormat(maxBytes))) {
@@ -131,6 +158,7 @@ export const readPromotionBundle = async (
       );
     }
     position = order;
+    assertUnique(seen, record, line);
     collect(bundle, record, counts);
     assertCounts(counts, line);
   }

@@ -63,8 +63,18 @@ export const NOTES: Readonly<Record<string, string>> = {
   CLOUDFLARE_DASHBOARD_URL: 'Cloudflare dashboard base, for the build-log links shown on deployment runs.',
 };
 
+/**
+ * Variables named by a pattern rather than one name (so not in config/schema.ts): listed after a group's own,
+ * read where they are used.
+ */
+type PatternVariable = { name: string; values: string; description: string };
+
 /** The page's sections, in order. Every variable belongs to exactly one (checked by the test). */
-export const GROUPS: ReadonlyArray<{ title: string; keys: readonly string[] }> = [
+export const GROUPS: ReadonlyArray<{
+  title: string;
+  keys: readonly string[];
+  patterns?: readonly PatternVariable[];
+}> = [
   {
     title: 'Server',
     keys: [
@@ -175,7 +185,32 @@ export const GROUPS: ReadonlyArray<{ title: string; keys: readonly string[] }> =
   },
   {
     title: 'Pulling change sets from an environment',
-    keys: ['PROMOTION_MAX_BUNDLE_BYTES', 'PROMOTION_RATE_LIMIT_MAX'],
+    keys: [
+      'PROMOTION_MAX_BUNDLE_BYTES',
+      'PROMOTION_RATE_LIMIT_MAX',
+      'PROMOTION_DRY_RUN_TIMEOUT_MS',
+      'PROMOTION_STAGED_MAX_BYTES',
+    ],
+    patterns: [
+      {
+        name: 'SHAPIO_UPSTREAM_TOKEN_<NAME>',
+        values: 'text',
+        description:
+          'An upstream read token an environment may reference as `${ENV:SHAPIO_UPSTREAM_TOKEN_<NAME>}` instead of storing it. Usable only together with SHAPIO_UPSTREAM_URL_<NAME> and SHAPIO_UPSTREAM_WORKSPACE_<NAME>, and only by an environment of that workspace whose URL is that one. No other feature reads these variables.',
+      },
+      {
+        name: 'SHAPIO_UPSTREAM_URL_<NAME>',
+        values: 'URL',
+        description:
+          'The upstream URL SHAPIO_UPSTREAM_TOKEN_<NAME> may be sent to (compared after the same normalization an environment URL gets: lower-case scheme and host, no default port, no trailing slash). Without it the token variable cannot be used.',
+      },
+      {
+        name: 'SHAPIO_UPSTREAM_WORKSPACE_<NAME>',
+        values: 'workspace key',
+        description:
+          'The key of the workspace on this instance whose environments may use SHAPIO_UPSTREAM_TOKEN_<NAME>. An environment of any other workspace is refused, even with the bound URL. Without it the token variable cannot be used.',
+      },
+    ],
   },
   {
     title: 'GraphQL',
@@ -326,6 +361,11 @@ export const renderEnvironmentReference = (comments = readSchemaComments()): str
       const description = comments.get(name) ?? NOTES[name] ?? '';
       lines.push(
         `| \`${name}\` | ${describeDefault(name, required.includes(name))} | ${escapeCell(describeType(schema))} | ${escapeCell(description)} |`,
+      );
+    }
+    for (const pattern of group.patterns ?? []) {
+      lines.push(
+        `| \`${pattern.name}\` | (unset) | ${escapeCell(pattern.values)} | ${escapeCell(pattern.description)} |`,
       );
     }
   }

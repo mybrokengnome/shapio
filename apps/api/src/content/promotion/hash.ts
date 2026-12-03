@@ -3,6 +3,7 @@ import type { ContentData } from '../../db/contentData.js';
 import { canonicalJson, componentLookupOf } from '../itemIds.js';
 import type { ContentModel } from '../model.js';
 import { fieldsWithoutItemIds } from '../withoutItemIds.js';
+import { dropUnknownKeys } from './items.js';
 
 /**
  * Hashes the pull guard compares (plan promotion §5) and the promotion key (§3).
@@ -17,10 +18,21 @@ const sha256 = (text: string) => `sha256:${createHash('sha256').update(text).dig
 /** The model parts the content hash reads: its effective fields and its components. */
 export type HashModel = Pick<ContentModel, 'definition' | 'components'>;
 
-/** `sha256:<hex>` of the content without item IDs, in canonical JSON (key order never matters). */
+/**
+ * `sha256:<hex>` of the content without item IDs, in canonical JSON (key order never matters), cut to the keys
+ * the model has at every component level, as a ship cuts pulled data (`dropUnknownKeys`): a value of a removed
+ * field stays on the upstream's revisions but never reaches this instance's, so it must not make the two
+ * sides differ (correctness review, second pass, 1).
+ */
 export const promotionContentHash = (data: Readonly<ContentData>, model: HashModel): string =>
   sha256(
-    canonicalJson(fieldsWithoutItemIds(model.definition.fields, data, componentLookupOf(model.components))),
+    canonicalJson(
+      fieldsWithoutItemIds(
+        model.definition.fields,
+        dropUnknownKeys(model, data),
+        componentLookupOf(model.components),
+      ),
+    ),
   );
 
 /** The hash of published content, or null when nothing is published (the guard's "was not live"). */

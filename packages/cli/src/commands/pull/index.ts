@@ -11,6 +11,7 @@ import {
   CONNECTION_FLAGS,
   CONNECTION_USAGE,
   connect,
+  describeCode,
   describeError,
   EXIT_CONFLICTS,
   EXIT_FAILED,
@@ -25,7 +26,7 @@ import {
   WaitTimeout,
   type ShipOptions,
 } from '../../promotion/follow.js';
-import { formatPlan, formatPlanSummary } from '../../promotion/format.js';
+import { formatPlan, formatPlanSummary, formatTargetMoved } from '../../promotion/format.js';
 import type { CliCommand, CliIo } from '../../types.js';
 import { readIncoming } from '../incoming/index.js';
 
@@ -33,8 +34,8 @@ const USAGE =
   'shapio pull <environment> <change set ID or title> [--dry-run] [--overwrite <entry ID>[/<locale>] ...] ' +
   '[--use-upstream <content type API ID or ID> ...] ' +
   `[--ship [--allow-breaking] [--allow-destructive]] [--wait-timeout <s>] ${CONNECTION_USAGE}\n` +
-  '  Exit codes: 0 done, 1 an error or a refusal, 2 conflicts (nothing pulled, or the ship found this\n' +
-  '  workspace changed since the pull).';
+  '  Exit codes: 0 done (or nothing to change here), 1 an error or a refusal, 2 conflicts (nothing pulled:\n' +
+  '  conflicts, or already pulled; or the ship found this workspace changed since the pull).';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -68,7 +69,7 @@ const resolveChangeSetId = async (client: ShapioClient, environment: Environment
 };
 
 /**
- * The dry run, again with the hashes of what `--overwrite` and `--use-upstream` name when they name anything.
+ * The dry run, again with the pins of what `--overwrite` and `--use-upstream` name when they name anything.
  */
 const planPull = async (
   client: ShapioClient,
@@ -77,7 +78,8 @@ const planPull = async (
   flags: Pick<PullFlags, 'overwrite' | 'useUpstream'>,
 ) => {
   const first = await client.admin.environments.dryRun(environment.id, { changeSetId });
-  if (flags.overwrite.length === 0 && flags.useUpstream.length === 0) {
+  // Already pulled: the plan is empty, so there is nothing to choose.
+  if (first.alreadyPulled || (flags.overwrite.length === 0 && flags.useUpstream.length === 0)) {
     return { plan: first, overwrite: [] as PromotionOverwrite[] };
   }
   const overwrite = overwritesFor(first, flags.overwrite, flags.useUpstream);
@@ -96,13 +98,21 @@ const ship = async (client: ShapioClient, changeSetId: string, options: ShipOpti
     }
     const code = shipped.error?.code ?? '';
     io.stderr(`The ship ended ${shipped.status}: ${code}: ${shipped.error?.message ?? ''}\n`);
-    return code === PROMOTION_ERROR_CODES.targetMoved ? EXIT_CONFLICTS : EXIT_FAILED;
+    if (code === PROMOTION_ERROR_CODES.targetMoved) {
+      io.stderr(formatTargetMoved(shipped.error?.details));
+      return EXIT_CONFLICTS;
+    }
+    return EXIT_FAILED;
   } catch (error) {
     if (!(error instanceof ShapioApiError)) {
       throw error;
     }
     io.stderr(`The change set ${changeSetId} stays open: ${describeError(error)}\n`);
-    return error.code === PROMOTION_ERROR_CODES.targetMoved ? EXIT_CONFLICTS : EXIT_FAILED;
+    if (error.code === PROMOTION_ERROR_CODES.targetMoved) {
+      io.stderr(formatTargetMoved(error.details));
+      return EXIT_CONFLICTS;
+    }
+    return EXIT_FAILED;
   }
 };
 
@@ -139,10 +149,12 @@ const runPull = async (
 ) => {
   const { plan, overwrite } = await planPull(client, environment, changeSetId, flags);
   io.stdout(formatPlan(plan, environment.name));
+  // A set here already holds the upstream set: a pull would be refused (the plan is empty then).
+  const pullable = plan.ok && !plan.alreadyPulled;
   if (flags.dryRun) {
-    return plan.ok ? EXIT_OK : EXIT_CONFLICTS;
+    return pullable ? EXIT_OK : EXIT_CONFLICTS;
   }
-  if (!plan.ok) {
+  if (!pullable) {
     io.stderr('Nothing was pulled.\n');
     return EXIT_CONFLICTS;
   }
@@ -159,10 +171,15 @@ const runPull = async (
     io.stderr(`The pull was refused: ${ended.error?.message ?? 'conflicts'}. Nothing was pulled.\n`);
     return EXIT_CONFLICTS;
   }
-  if (ended.status !== 'done' || !ended.changeSetId) {
-    io.stderr(
-      `The pull ended ${ended.status}: ${ended.error ? `${ended.error.code}: ${ended.error.message}` : ''}\n`,
+  if (ended.status === 'done' && ended.nothingToChange) {
+    io.stdout(
+      'Nothing to change here: this workspace already matches what the set leaves. No change set was created.\n',
     );
+    return EXIT_OK;
+  }
+  if (ended.status !== 'done' || !ended.changeSetId) {
+    const error = ended.error ? describeCode(ended.error.code, ended.error.message, ended.error.details) : '';
+    io.stderr(`The pull ended ${ended.status}: ${error}\n`);
     return EXIT_FAILED;
   }
   io.stdout(`Arrived as open change set ${ended.changeSetId}.\n`);

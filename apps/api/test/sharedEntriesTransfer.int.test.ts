@@ -357,3 +357,181 @@ describe('transfer of shared entries and the links to them', { timeout: 120_000 
     expect(delivered.data.author?.name).toBe('Bob');
   });
 });
+
+/** The same entry under new entry and revision IDs, with `swap` applied to its stored data. */
+const renamed = (entry: EntryRecord, swap: (data: Record<string, unknown>) => Record<string, unknown>) => {
+  const revisionIds = new Map(entry.revisions.map((revision) => [revision.id, randomUUID()]));
+  const idOf = (id: string) => revisionIds.get(id) ?? randomUUID();
+  return {
+    ...entry,
+    id: randomUUID(),
+    revisions: entry.revisions.map((revision) => ({
+      ...revision,
+      id: idOf(revision.id),
+      parentRevisionId: revision.parentRevisionId ? idOf(revision.parentRevisionId) : null,
+      data: swap(revision.data),
+    })),
+    heads: entry.heads.map((head) => ({ ...head, revisionId: idOf(head.revisionId), data: swap(head.data) })),
+  } satisfies EntryRecord;
+};
+
+/** The entry with a newer draft on top of its current one (a fast-forward for an import). */
+const withNewerDraft = (
+  entry: EntryRecord,
+  swap: (data: Record<string, unknown>) => Record<string, unknown>,
+) => {
+  const draft = entry.heads.find((head) => head.state === 'draft') as EntryRecord['heads'][number];
+  const revisionId = randomUUID();
+  const data = swap(draft.data);
+  return {
+    ...entry,
+    revisions: [
+      ...entry.revisions,
+      {
+        id: revisionId,
+        locale: draft.locale,
+        parentRevisionId: draft.revisionId,
+        reason: 'save' as const,
+        data,
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    heads: entry.heads.map((head) =>
+      head === draft ? { ...head, revisionId, data, version: head.version + 1 } : head,
+    ),
+  } satisfies EntryRecord;
+};
+
+const swapValue = (from: unknown, to: unknown) => (data: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === from ? to : value]));
+
+describe('importing links to shared entries that were never published', { timeout: 120_000 }, () => {
+  let workdir: string;
+  let instance: Instance | undefined;
+  const ids = { author: '', ada: '', draftOnly: '', withAda: '' };
+  let blogLines: BundleLine[];
+
+  /** A bundle with the blog's export, its entries replaced by `entries`, and a matching `end` record. */
+  const bundleOf = async (name: string, entries: readonly EntryRecord[]) => {
+    const path = join(workdir, name);
+    const end = blogLines.find((line) => line.type === 'end') as unknown as {
+      counts: Record<string, number>;
+    };
+    await writeLines(path, [
+      ...blogLines.filter((line) => line.type !== 'end' && line.type !== 'entry'),
+      ...(entries as unknown as BundleLine[]),
+      {
+        type: 'end',
+        counts: {
+          ...end.counts,
+          entry: entries.length,
+          revision: entries.reduce((sum, entry) => sum + entry.revisions.length, 0),
+        },
+      },
+    ]);
+    return path;
+  };
+
+  beforeAll(async () => {
+    workdir = await mkdtemp(join(tmpdir(), 'shapio-shared-transfer-links-'));
+    instance = await startInstance();
+    const shared = (definition: Record<string, unknown>) =>
+      createDefinition((instance as Instance).admin, definition, 'models', 'network');
+    ids.author = (
+      await shared({
+        kind: 'collection',
+        apiKey: 'author',
+        label: 'Author',
+        fields: [{ apiKey: 'name', label: 'Name', type: 'string' }],
+      })
+    ).definition.id;
+    await shared({
+      kind: 'collection',
+      apiKey: 'post',
+      label: 'Post',
+      fields: [
+        { apiKey: 'title', label: 'Title', type: 'string' },
+        {
+          apiKey: 'author',
+          label: 'Author',
+          type: 'relation',
+          settings: { target: ids.author, cardinality: 'one' },
+        },
+      ],
+    });
+    await setHome(instance, ids.author, PRIMARY_SITE_ID);
+    ids.ada = await createPublished(instance, 'default', 'author', { name: 'Ada' });
+    ids.draftOnly = expectStatus(
+      await on(instance, 'default').post('/api/admin/content/author', {
+        locale: 'en',
+        data: { name: 'Draft' },
+      }),
+      201,
+    ).json<EntryBody>().id;
+    ids.withAda = await createPublished(instance, 'blog', 'post', { title: 'With Ada', author: ids.ada });
+    blogLines = await exportSite(instance, 'blog', join(workdir, 'blog.ndjson'));
+  });
+
+  afterAll(async () => {
+    await stopInstance(instance);
+    await rm(workdir, { recursive: true, force: true });
+  });
+
+  const exportedPost = () => blogLines.find((line) => line.id === ids.withAda) as unknown as EntryRecord;
+
+  it('reports a new link to an unpublished home entry exactly like a link to an unknown ID', async () => {
+    const toDraft = renamed(exportedPost(), swapValue(ids.ada, ids.draftOnly));
+    const unknownId = randomUUID();
+    const toUnknown = renamed(exportedPost(), swapValue(ids.ada, unknownId));
+    const result = await importSite(
+      instance as Instance,
+      'blog',
+      await bundleOf('draft.ndjson', [toDraft, toUnknown]),
+    );
+    expect(result.code, result.stdout).toBe(1);
+    const lineOf = (id: string) => result.stderr.split('\n').find((line) => line.includes(`! ${id}:`)) ?? '';
+    expect(lineOf(toDraft.id)).toContain('RELATION_TARGET_MISSING');
+    const masked = (id: string, target: string) => lineOf(id).replaceAll(id, 'X').replaceAll(target, 'T');
+    expect(masked(toDraft.id, ids.draftOnly)).toBe(masked(toUnknown.id, unknownId));
+    const rows = await (instance as Instance).database.db
+      .selectFrom('entry_heads')
+      .select('entry_id')
+      .where('entry_id', 'in', [toDraft.id, toUnknown.id])
+      .execute();
+    expect(rows).toEqual([]);
+  });
+
+  it('imports a new link to a published home entry', async () => {
+    const toAda = renamed(exportedPost(), (data) => data);
+    const result = await importSite(instance as Instance, 'blog', await bundleOf('ada.ndjson', [toAda]));
+    expect(result, `${result.stdout}\n${result.stderr}`).toMatchObject({ code: 0 });
+    expect(
+      expectStatus(
+        await on(instance as Instance, 'blog').get(`/api/admin/content/post/${toAda.id}?locale=en`),
+        200,
+      ).json<EntryBody>().data.author,
+    ).toBe(ids.ada);
+  });
+
+  it('keeps a stored link valid after its target was unpublished', async () => {
+    const current = instance as Instance;
+    expectStatus(
+      await on(current, 'default').post(`/api/admin/content/author/${ids.ada}/unpublish`, {
+        locales: ['en'],
+      }),
+      200,
+    );
+    const titleField = Object.entries(
+      exportedPost().heads.find((head) => head.state === 'draft')?.data ?? {},
+    ).find(([, value]) => value === 'With Ada')?.[0] as string;
+    const updated = withNewerDraft(exportedPost(), (data) => ({ ...data, [titleField]: 'With Ada, edited' }));
+    const result = await importSite(current, 'blog', await bundleOf('update.ndjson', [updated]));
+    expect(result, `${result.stdout}\n${result.stderr}`).toMatchObject({ code: 0 });
+    expect(
+      expectStatus(
+        await on(current, 'blog').get(`/api/admin/content/post/${ids.withAda}?locale=en`),
+        200,
+      ).json<EntryBody>().data,
+    ).toMatchObject({ title: 'With Ada, edited', author: ids.ada });
+  });
+});

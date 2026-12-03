@@ -1,4 +1,5 @@
-import type { Insertable, Kysely, Transaction } from 'kysely';
+import type { ExpressionBuilder, Insertable, Kysely, Transaction } from 'kysely';
+import { homedElsewhere } from '../content/homes.js';
 import type { ContentData } from '../db/contentData.js';
 import { db } from '../db/index.js';
 import { timestampParam } from '../db/sql/time.js';
@@ -71,39 +72,160 @@ export const lockEntry = (id: string, trx: Transaction<DB>) =>
     .forUpdate()
     .executeTakeFirst();
 
+export type ImportedEntryRow = {
+  id: string;
+  modelId: string;
+  /** The root of the model's family (the model itself for a root): where a home workspace is stored. */
+  rootModelId: string;
+  /**
+   * The model and every model it extends (its root included), at the versions the caller's schema read them.
+   * A family that moved since (a re-parent) refuses the row as `moved`, so a stale root is never trusted.
+   */
+  family: ReadonlyArray<{ modelId: string; version: number }>;
+  ownerAppUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 /**
- * Entry rows with their original IDs and timestamps; existing rows are left alone. The caller passes only
- * entries the site may hold: never one of a type whose entries live in another workspace (`homedElsewhere`,
- * plan shared-content D9), which the import plan refuses as `sharedEntryHome` before any write.
+ * Rows `insertEntries` refused: a type homed in another workspace, a model the site may not use, or a family
+ * that changed since the caller read its schema (`moved`: read the schema again and retry).
+ */
+export type RefusedEntryRows = { homedElsewhere: Set<string>; outOfScope: Set<string>; moved: Set<string> };
+
+const noneRefused = (): RefusedEntryRows => ({
+  homedElsewhere: new Set(),
+  outOfScope: new Set(),
+  moved: new Set(),
+});
+
+/** The model's own version as the caller read it. */
+const versionOf = (row: ImportedEntryRow) =>
+  row.family.find((member) => member.modelId === row.modelId)?.version ?? -1;
+
+/**
+ * The model and its family's root, only if the site may hold entries of it: the model shared or the site's own
+ * (plan site-schema), and the root without a home workspace or with this site as its home (plan shared-content
+ * D5, D9). The home is stored on the root only, so a child kind is covered through its root; the model must
+ * still be at the version the caller read, so its family (and its root) is the one the caller named.
+ */
+const modelInScope = (row: ImportedEntryRow, siteId: string) => (eb: ExpressionBuilder<DB, 'entries'>) =>
+  eb
+    .selectFrom('models')
+    .select('models.id')
+    .where('models.id', '=', row.modelId)
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom('model_active_versions as active')
+          .select('active.model_id')
+          .where('active.model_id', '=', row.modelId)
+          .where('active.version', '=', versionOf(row)),
+      ),
+    )
+    .where((scope) => scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', siteId)]))
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom('models as root')
+          .select('root.id')
+          .where('root.id', '=', row.rootModelId)
+          .where((home) =>
+            home.or([home('root.home_site_id', 'is', null), home('root.home_site_id', '=', siteId)]),
+          ),
+      ),
+    );
+
+const insertAllowed = async (
+  siteId: string,
+  rows: readonly ImportedEntryRow[],
+  trx: Transaction<DB>,
+): Promise<RefusedEntryRows> => {
+  const refused = noneRefused();
+  // Held until commit: a home, scope, or family change (an update of these rows) waits for this insert, or
+  // committed before it and is read here, so no row lands outside its type's home (plan shared-content D9).
+  const active = new Map(
+    (
+      await trx
+        .selectFrom('model_active_versions')
+        .select(['model_id', 'version'])
+        .where('model_id', 'in', [
+          ...new Set(rows.flatMap((row) => row.family.map((member) => member.modelId))),
+        ])
+        .orderBy('model_id')
+        .forShare()
+        .execute()
+    ).map((row) => [row.model_id, row.version]),
+  );
+  const models = new Map(
+    (
+      await trx
+        .selectFrom('models')
+        .select(['id', 'site_id', 'home_site_id'])
+        .where('id', 'in', [...new Set(rows.flatMap((row) => [row.modelId, row.rootModelId]))])
+        .orderBy('id')
+        .forShare()
+        .execute()
+    ).map((model) => [model.id, model]),
+  );
+  // The homes as the database holds them now (stored on family roots).
+  const rootHomes = { homeOf: (modelId: string) => models.get(modelId)?.home_site_id ?? null };
+  const allowed = rows.filter((row) => {
+    const model = models.get(row.modelId);
+    if (
+      !row.family.some((member) => member.modelId === row.rootModelId) ||
+      row.family.some((member) => active.get(member.modelId) !== member.version)
+    ) {
+      refused.moved.add(row.id);
+      return false;
+    }
+    if (homedElsewhere(rootHomes, siteId, row.rootModelId)) {
+      refused.homedElsewhere.add(row.id);
+      return false;
+    }
+    if (!model || !models.has(row.rootModelId) || (model.site_id !== null && model.site_id !== siteId)) {
+      refused.outOfScope.add(row.id);
+      return false;
+    }
+    return true;
+  });
+  if (allowed.length > 0) {
+    await trx
+      .insertInto('entries')
+      .values(
+        allowed.map((row) => ({
+          id: row.id,
+          site_id: siteId,
+          // Refused by the database too (a required column left empty), whatever the read above found.
+          model_id: modelInScope(row, siteId),
+          owner_app_user_id: row.ownerAppUserId,
+          created_at: timestampParam(row.createdAt),
+          updated_at: timestampParam(row.updatedAt),
+        })),
+      )
+      .onConflict((oc) => oc.column('id').doNothing())
+      .execute();
+  }
+  return refused;
+};
+
+/**
+ * Entry rows with their original IDs and timestamps; existing rows are left alone. Rows of a type whose entries
+ * live in another workspace, of a model the site may not use, or of a family that changed since the caller's
+ * read are not inserted and are returned, checked under the models' rows held for the transaction; the rest
+ * of the batch is inserted.
  */
 export const insertEntries = async (
   siteId: string,
-  rows: ReadonlyArray<{
-    id: string;
-    modelId: string;
-    ownerAppUserId: string | null;
-    createdAt: string;
-    updatedAt: string;
-  }>,
-  trx: Executor = db,
-) => {
+  rows: readonly ImportedEntryRow[],
+  executor: Executor = db,
+): Promise<RefusedEntryRows> => {
   if (rows.length === 0) {
-    return;
+    return noneRefused();
   }
-  await trx
-    .insertInto('entries')
-    .values(
-      rows.map((row) => ({
-        id: row.id,
-        site_id: siteId,
-        model_id: row.modelId,
-        owner_app_user_id: row.ownerAppUserId,
-        created_at: timestampParam(row.createdAt),
-        updated_at: timestampParam(row.updatedAt),
-      })),
-    )
-    .onConflict((oc) => oc.column('id').doNothing())
-    .execute();
+  return executor.isTransaction
+    ? insertAllowed(siteId, rows, executor as Transaction<DB>)
+    : executor.transaction().execute((trx) => insertAllowed(siteId, rows, trx));
 };
 
 export const setEntryUpdatedAt = (id: string, updatedAt: string, trx: Executor = db) =>

@@ -14,6 +14,12 @@ export const isOverwritable = (reason: string | null) =>
   reason === 'changedOnTarget' || reason === 'missingOnTarget';
 
 /**
+ * Definition conflicts the upstream's version resolves (`useUpstream` / `--use-upstream`): a content type the
+ * set's entries need that differs here (`definitionDiffers`).
+ */
+export const isDefinitionOverwritable = (reason: string | null) => reason === 'definitionDiffers';
+
+/**
  * What to take from the upstream where this workspace differs: an entry (its ID here or upstream, and one locale;
  * omitted: each of its locales in the plan), or a content type the set's entries need (`definition`: its ID or
  * API ID).
@@ -21,7 +27,7 @@ export const isOverwritable = (reason: string | null) =>
 export type OverwritePick = { entryId: string; locale?: string } | { definition: string };
 
 export type OverwriteSelection = {
-  /** What to send as `overwrite` (dry run and pull), with the pin of this workspace's state from the plan. */
+  /** What to send as `overwrite` (dry run and pull), with the plan's pin (`targetPin`) of this workspace's state. */
   overwrite: PromotionOverwrite[];
   /** Picks the plan holds no entry (or locale) or content type for. */
   missing: OverwritePick[];
@@ -37,13 +43,12 @@ const entryOverwrites = (plan: PromotionPlan, pick: { entryId: string; locale?: 
       (item.entryId === pick.entryId || item.upstreamEntryId === pick.entryId) &&
       (pick.locale === undefined || item.locale === pick.locale),
   );
-  const overwrites = matches
-    .filter((item) => isOverwritable(item.reason) || item.overwrite)
-    .map((item): PromotionEntryOverwrite => ({
-      entryId: item.entryId,
-      locale: item.locale,
-      targetPin: item.targetPin,
-    }));
+  const overwrites = matches.flatMap((item): PromotionEntryOverwrite[] =>
+    // A `restricted` item has no pin (and no reason): it can never be chosen.
+    item.targetPin !== null && (isOverwritable(item.reason) || item.overwrite)
+      ? [{ entryId: item.entryId, locale: item.locale, targetPin: item.targetPin }]
+      : [],
+  );
   return { overwrites, matched: matches.length > 0 };
 };
 
@@ -52,7 +57,7 @@ const definitionOverwrites = (plan: PromotionPlan, pick: { definition: string })
     (item) => item.id === pick.definition || item.apiKey === pick.definition,
   );
   const overwrites = matches.flatMap((item): PromotionDefinitionOverwrite[] =>
-    item.reason === 'definitionDiffers' || item.overwrite
+    isDefinitionOverwritable(item.reason) || item.overwrite
       ? [{ definitionId: item.id, targetPin: item.targetPin }]
       : [],
   );
@@ -65,10 +70,10 @@ const keyOf = (overwrite: PromotionOverwrite) =>
     : `definition:${overwrite.definitionId}`;
 
 /**
- * The overwrites a dry run's plan allows for the picks: entry locales whose content in this workspace changed
- * since the upstream's expected state (`changedOnTarget`), and content types the set's entries need that differ
- * here (`definitionDiffers`), or ones already chosen. Send the result as `overwrite` to the next dry run and to
- * the pull.
+ * The overwrites a dry run's plan allows for the picks, each with the plan's pin of this workspace's state:
+ * entry locales an overwrite resolves (`isOverwritable`: changed here, or missing here), content types the
+ * set's entries need that differ here (`isDefinitionOverwritable`), or ones already chosen. Send the result as
+ * `overwrite` to the next dry run and to the pull.
  */
 export const selectOverwrites = (
   plan: PromotionPlan,

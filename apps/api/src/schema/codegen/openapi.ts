@@ -23,6 +23,7 @@ import {
   RICH_TEXT_MODES,
   SEO_MODES,
 } from '../../content/compiler/types.js';
+import { homedElsewhere } from '../../content/homes.js';
 import { relationTargetOf } from '../../content/relationTarget.js';
 import type { SchemaSnapshot } from '../snapshot.js';
 import { sitePaths, SITE_TAG, WORKSPACE_TAG } from './openapiSite.js';
@@ -477,6 +478,14 @@ const ancestorsOf = (snapshot: SchemaSnapshot, id: string): ModelDefinition[] =>
     return ancestor && isModelDefinition(ancestor) ? [ancestor] : [];
   });
 
+/** The read operations of some paths: every `get`, and no path left without one. */
+const readRoutesOf = (paths: Record<string, Record<string, unknown>>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(paths).flatMap(([path, operations]) =>
+      operations.get === undefined ? [] : [[path, { get: operations.get }]],
+    ),
+  );
+
 /**
  * Delivery paths use the model's route key (`/api/content/articles`: the plural API ID of a collection, the
  * API ID of a singleton, under its ancestors' for a model that extends another: `/api/content/products/digital`);
@@ -513,7 +522,7 @@ const modelPaths = (model: ModelDefinition, snapshot: SchemaSnapshot): Record<st
       data: ref(name),
     },
   };
-  return {
+  const paths: Record<string, Record<string, unknown>> = {
     [`/api/content/${routeKey}`]: {
       get: {
         tags: [tag],
@@ -688,6 +697,9 @@ const modelPaths = (model: ModelDefinition, snapshot: SchemaSnapshot): Record<st
       },
     },
   };
+  // Shared entries are written in their home workspace only (plan shared-content, D5): elsewhere the document
+  // lists the type's reads, as GraphQL drops its mutations there.
+  return homedElsewhere(snapshot, snapshot.siteId, model.id) ? readRoutesOf(paths) : paths;
 };
 
 /**

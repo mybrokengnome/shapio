@@ -1,6 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { captureScreen } from './support/capture';
 import { ADMIN_URL } from './support/constants';
+import {
+  dryRunBody,
+  errorBody,
+  fulfillJson,
+  pinOf,
+  planEntry,
+  planSummary,
+  promotionBody,
+  routeIncoming,
+  staleDefinition,
+} from './support/promotionMocks';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 import { startUpstream, upstreamRequest, type Upstream } from './support/upstream';
 
@@ -71,6 +83,10 @@ let page: Page;
 let upstream: Upstream;
 let exportToken = '';
 let entryId = '';
+/** The upstream's set the first tests pull. */
+let launchSetId = '';
+/** The set the first pull created here. */
+let arrivedSetId = '';
 const pageErrors: string[] = [];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -171,6 +187,7 @@ test.beforeAll(async ({ browser }) => {
   });
   entryId = entry.id;
   const set = await upstreamRequest<{ id: string }>(upstream, 'POST', '/change-sets', { title: SET_TITLE });
+  launchSetId = set.id;
   await upstreamRequest(upstream, 'PUT', `/change-sets/${set.id}/schema/${MODEL.id}`, {
     category: 'model',
     definition: { ...MODEL, fields: [...MODEL.fields, SUMMARY_FIELD] },
@@ -257,6 +274,7 @@ test('the pull runs to its end and the arrived set says where it came from', asy
 
   await pull.getByRole('link', { name: 'Open change set' }).click();
   await expect(page.getByRole('heading', { level: 1, name: SET_TITLE })).toBeVisible();
+  arrivedSetId = new URL(page.url()).pathname.split('/').at(-1) ?? '';
   const banner = page.getByRole('status').filter({ hasText: 'Pulled from' });
   await expect(banner).toContainText(`Pulled from ${ENVIRONMENT}, workspace default`);
   await expect(banner).toContainText(`“${SET_TITLE}”, shipped there as snapshot`);
@@ -291,6 +309,24 @@ test('the arrived set ships here: the field and the entry are live', async () =>
   await expect(
     page.getByRole('row', { name: new RegExp(SET_TITLE) }).getByText('Shipped here'),
   ).toBeVisible();
+  // The list links a pulled set instead of offering its dry run. Through a second environment to the same
+  // upstream (no pull of its own), the set's dry run says it is already pulled here, links it, and offers no
+  // pull.
+  const second = await adminRequest(page.request, 'POST', '/environments', {
+    name: `${ENVIRONMENT} again`,
+    url: upstream.url,
+    upstreamSiteKey: 'default',
+    token: exportToken,
+    allowPrivateNetwork: true,
+  });
+  const { id: secondId } = (await second.json()) as { id: string };
+  await page.goto(`${ADMIN_URL}changes/incoming/${secondId}?set=${launchSetId}`);
+  const dryRun = page.getByRole('region', { name: `Dry run: “${SET_TITLE}”` });
+  await expect(dryRun.getByText('Already pulled')).toBeVisible({ timeout: 30_000 });
+  await expect(dryRun.getByRole('link', { name: 'Open change set' })).toBeVisible();
+  await expect(dryRun.getByRole('button', { name: 'Pull', exact: true })).toBeDisabled();
+  // One environment again: Changes keeps its single Incoming link for the tests below.
+  await adminRequest(page.request, 'DELETE', `/environments/${secondId}`);
 });
 
 test('a content type created live upstream arrives with the entry that needs it and is created here', async () => {
@@ -340,4 +376,311 @@ test("a content type that differs here is replaced with the upstream's version o
   expect(((await updated.json()) as { definition: { label: string } }).definition.label).toBe(
     PAGE_MODEL.label,
   );
+});
+
+// ---- States the two-server run does not produce, answered by routed responses shaped as the route schemas ----
+
+const MOCK_SET = { id: randomUUID(), title: 'Spring sale' };
+const MOCK_ENTRY_ID = randomUUID();
+
+const environmentIdOf = async (name: string) => {
+  const environments = (await (await page.request.get(`${ADMIN_API}/environments`)).json()) as Array<{
+    id: string;
+    name: string;
+  }>;
+  const environment = environments.find((candidate) => candidate.name === name);
+  if (!environment) {
+    throw new Error(`No environment named ${name}`);
+  }
+  return environment.id;
+};
+
+/** A dry run with nothing in the way: one new entry. */
+const readyPlan = () => ({
+  ...dryRunBody({
+    upstreamUrl: upstream.url,
+    set: MOCK_SET,
+    entries: [
+      planEntry({
+        entryId: MOCK_ENTRY_ID,
+        modelId: MODEL.id,
+        modelApiKey: MODEL_KEY,
+        title: 'Sale banner',
+        status: 'added',
+        reason: null,
+        detail: null,
+        targetPin: pinOf('0'),
+      }),
+    ],
+  }),
+  conflicts: 0,
+  ok: true,
+});
+
+test('a dry run the upstream rate limits, or that runs too long, says so in plain words', async () => {
+  const environmentId = await environmentIdOf(ENVIRONMENT);
+  let answer = {
+    status: 429,
+    body: errorBody('PROMOTION_UPSTREAM_BUSY', 'Busy', { status: 429, retryAfter: 1 }),
+  };
+  const unroute = await routeIncoming(page, environmentId, { set: MOCK_SET, dryRun: () => answer });
+  const open = () => page.goto(`${ADMIN_URL}changes/incoming/${environmentId}?set=${MOCK_SET.id}`);
+
+  await open();
+  await expect(page.getByText('The upstream is rate limiting. Try again in 1 second.')).toBeVisible();
+  await captureScreen(page, 'final-upstream-busy-1');
+
+  answer = {
+    status: 429,
+    body: errorBody('PROMOTION_UPSTREAM_BUSY', 'Busy', { status: 429, retryAfter: 30 }),
+  };
+  await open();
+  await expect(page.getByText('The upstream is rate limiting. Try again in 30 seconds.')).toBeVisible();
+  await captureScreen(page, 'final-upstream-busy-30');
+
+  answer = { status: 504, body: errorBody('PROMOTION_DRY_RUN_TIMEOUT', 'Timed out') };
+  await open();
+  await expect(page.getByText('The dry run took too long and was stopped.', { exact: false })).toBeVisible();
+  await captureScreen(page, 'final-dry-run-timeout');
+  await unroute();
+});
+
+test('a dry run counts entries the caller cannot read, and offers to run again past an out-of-date choice', async () => {
+  const environmentId = await environmentIdOf(ENVIRONMENT);
+  const body = dryRunBody({
+    upstreamUrl: upstream.url,
+    set: MOCK_SET,
+    definitions: [staleDefinition(PAGE_MODEL)],
+    entries: [
+      planEntry({
+        entryId: randomUUID(),
+        modelId: randomUUID(),
+        modelApiKey: null,
+        title: null,
+        status: 'restricted',
+        reason: null,
+        detail: null,
+        targetPin: null,
+      }),
+      planEntry({
+        entryId: MOCK_ENTRY_ID,
+        modelId: MODEL.id,
+        modelApiKey: MODEL_KEY,
+        title: 'Sale banner',
+        status: 'conflict',
+        reason: 'staleOverwrite',
+        detail: 'the overwrite choice is out of date',
+        targetPin: pinOf('c'),
+      }),
+    ],
+    refused: [
+      {
+        kind: 'model',
+        id: null,
+        apiKey: null,
+        action: 'read',
+        message: 'Pulling needs a read grant on every field of every entry the change set touches here',
+      },
+    ],
+  });
+  const unroute = await routeIncoming(page, environmentId, {
+    set: MOCK_SET,
+    dryRun: () => ({ status: 200, body }),
+  });
+  await page.goto(`${ADMIN_URL}changes/incoming/${environmentId}?set=${MOCK_SET.id}`);
+  const dryRun = page.getByRole('region', { name: `Dry run: “${MOCK_SET.title}”` });
+  await expect(dryRun.getByText("1 entry of a type you can't read in full")).toBeVisible();
+  await expect(
+    dryRun.getByText('Pulling needs read access to every field of every entry this set touches here.'),
+  ).toBeVisible();
+  const entry = page.getByRole('region', { name: 'Sale banner' });
+  await expect(entry.getByText('This changed since the dry run. Run it again.')).toBeVisible();
+  await expect(entry.getByRole('button', { name: 'Run again' })).toBeVisible();
+  const definition = page.getByRole('region', { name: `${PAGE_MODEL.label} (upstream)` });
+  await expect(definition.getByText('This changed since the dry run. Run it again.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pull', exact: true })).toBeDisabled();
+  await captureScreen(page, 'final-dry-run-restricted-stale');
+  await unroute();
+});
+
+test('a pull over the staged files limit says how much it would add and what is held', async () => {
+  const environmentId = await environmentIdOf(ENVIRONMENT);
+  const unroute = await routeIncoming(page, environmentId, {
+    set: MOCK_SET,
+    dryRun: () => ({ status: 200, body: readyPlan() }),
+  });
+  const pullRoute = /\/api\/admin\/promotions$/;
+  await page.route(pullRoute, (route) =>
+    fulfillJson(
+      route,
+      413,
+      errorBody('PROMOTION_STAGED_LIMIT', 'Too much staged', {
+        adding: 2_000_000,
+        held: 9_500_000,
+        limit: 10_000_000,
+      }),
+    ),
+  );
+  await page.goto(`${ADMIN_URL}changes/incoming/${environmentId}?set=${MOCK_SET.id}`);
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  const dryRun = page.getByRole('region', { name: `Dry run: “${MOCK_SET.title}”` });
+  await expect(
+    dryRun.getByText(
+      "This pull would copy 2 MB of files, and pulled sets that haven't shipped already hold 9.5 MB of the 10 MB this workspace allows.",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await captureScreen(page, 'final-staged-limit');
+  await page.unroute(pullRoute);
+  await unroute();
+});
+
+test('a refused pull shows its counts and points to the dry run; an empty one has nothing to change', async () => {
+  const environmentId = await environmentIdOf(ENVIRONMENT);
+  let pulls = [
+    promotionBody({
+      environmentId,
+      environmentName: ENVIRONMENT,
+      set: MOCK_SET,
+      status: 'refused',
+      plan: planSummary({ conflicts: 2, restrictedEntries: 3 }),
+    }),
+  ];
+  const unroute = await routeIncoming(page, environmentId, {
+    set: MOCK_SET,
+    dryRun: () => ({ status: 200, body: readyPlan() }),
+    get promotions() {
+      return pulls;
+    },
+  });
+  await page.goto(`${ADMIN_URL}changes/incoming/${environmentId}?set=${MOCK_SET.id}`);
+  const status = page.getByRole('region', { name: `Pull of “${MOCK_SET.title}”` });
+  await expect(status.getByText('The pull found 2 conflicts.')).toBeVisible();
+  await expect(status.getByText("3 entries of types you can't read in full")).toBeVisible();
+  await expect(status.getByRole('link', { name: 'Run the dry run again' })).toBeVisible();
+  await captureScreen(page, 'final-refused-pull');
+
+  pulls = [
+    promotionBody({
+      environmentId,
+      environmentName: ENVIRONMENT,
+      set: MOCK_SET,
+      status: 'done',
+      plan: planSummary({ conflicts: 0, restrictedEntries: 0 }),
+      nothingToChange: true,
+    }),
+  ];
+  await page.reload();
+  await expect(status.getByText('Nothing to change here')).toBeVisible();
+  await expect(status.getByRole('link', { name: 'Open change set' })).toHaveCount(0);
+  await expect(
+    page.getByRole('row', { name: new RegExp(MOCK_SET.title) }).getByText('Nothing to change here'),
+  ).toBeVisible();
+  await captureScreen(page, 'final-nothing-to-change');
+  await unroute();
+});
+
+test('a token variable the server refuses is explained under the token field', async () => {
+  const create = /\/api\/admin\/environments$/;
+  await page.route(create, (route) =>
+    route.request().method() === 'POST'
+      ? fulfillJson(
+          route,
+          400,
+          errorBody(
+            'SECRET_ENV_NOT_ALLOWED',
+            'The read token cannot come from SHAPIO_UPSTREAM_TOKEN_SALE for this URL',
+            {
+              secret: 'token',
+              variable: 'SHAPIO_UPSTREAM_TOKEN_SALE',
+            },
+          ),
+        )
+      : route.fallback(),
+  );
+  await page.goto(`${ADMIN_URL}publishing/environments`);
+  await page.getByRole('button', { name: 'New environment' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'New environment' });
+  await sheet.getByRole('textbox', { name: 'Name' }).fill('Sale');
+  await sheet.getByRole('textbox', { name: 'Upstream URL' }).fill(upstream.url);
+  await sheet.getByRole('textbox', { name: 'Upstream workspace' }).fill('default');
+  await sheet.getByLabel('Read token', { exact: true }).fill('${ENV:SHAPIO_UPSTREAM_TOKEN_SALE}');
+  await sheet.getByRole('switch', { name: 'Allow private network addresses' }).click();
+  await sheet.getByRole('button', { name: 'Create' }).click();
+  const token = sheet.getByLabel('Read token', { exact: true });
+  await expect(token).toHaveAttribute('aria-invalid', 'true');
+  await expect(sheet.getByText(/The server operator must set all three, with the same NAME/)).toBeVisible();
+  await captureScreen(page, 'final-token-refused');
+  await page.unroute(create);
+});
+
+test('a ship refused because entries moved here lists them, and counts the ones the shipper cannot see', async () => {
+  const local = (await (
+    await adminRequest(page.request, 'POST', `/content/${MODEL_KEY}`, { data: { title: 'Local note' } })
+  ).json()) as { id: string };
+  const set = (await (
+    await adminRequest(page.request, 'POST', '/change-sets', { title: 'Local fixes' })
+  ).json()) as { id: string };
+  await adminRequest(page.request, 'POST', `/change-sets/${set.id}/items`, {
+    modelKey: MODEL_KEY,
+    entryId: local.id,
+    action: 'publish',
+  });
+  const detail = (await (await page.request.get(`${ADMIN_API}/change-sets/${set.id}`)).json()) as {
+    items: Array<{ id: string }>;
+  };
+  const ship = new RegExp(`/api/admin/change-sets/${set.id}/ship$`);
+  await page.route(ship, (route) =>
+    fulfillJson(
+      route,
+      409,
+      errorBody('PROMOTION_TARGET_MOVED', 'Entries changed here since the pull', {
+        items: [
+          { itemId: detail.items[0]!.id, entryId: local.id, locale: 'en' },
+          { itemId: randomUUID(), entryId: MOCK_ENTRY_ID, locale: 'de' },
+        ],
+        hidden: 3,
+      }),
+    ),
+  );
+  await page.goto(`${ADMIN_URL}changes/${set.id}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Ship “Local fixes”?' })
+    .getByRole('button', { name: 'Ship' })
+    .click();
+  const moved = page.getByRole('list', { name: 'Entries that changed here' });
+  await expect(moved).toContainText('Local note (en)');
+  await expect(moved).toContainText('Untitled (de)');
+  await expect(moved).not.toContainText(MOCK_ENTRY_ID);
+  await expect(moved).toContainText("and 3 more you can't see");
+  await captureScreen(page, 'final-target-moved');
+  await page.unroute(ship);
+});
+
+test('the pulled banner says how much of the copied files the set holds until it ships', async () => {
+  const detail = new RegExp(`/api/admin/change-sets/${arrivedSetId}$`);
+  await page.route(detail, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as Record<string, unknown>;
+    // The server keeps staged bytes only while a pulled set is open, so answer as the set was before it shipped.
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        status: 'open',
+        shipPhase: null,
+        shippedAt: null,
+        shippedSnapshot: null,
+        schemaVersionAfter: null,
+        shippedBy: null,
+        stagedMediaBytes: 2_400_000,
+      },
+    });
+  });
+  await page.goto(`${ADMIN_URL}changes/${arrivedSetId}`);
+  const banner = page.getByRole('status').filter({ hasText: 'Pulled from' });
+  await expect(banner).toContainText('It holds 2.4 MB of copied files until it ships.');
+  await captureScreen(page, 'final-staged-banner');
+  await page.unroute(detail);
 });

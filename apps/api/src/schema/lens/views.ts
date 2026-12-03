@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
 import {
   compileLens,
+  createDefinitionIndex,
   embeddedComponentIds,
   isModelDefinition,
   type DefinitionLens,
   type LensSide,
   type SchemaDefinition,
 } from '@shapio/schema';
+import type { Kysely, Transaction } from 'kysely';
 import type { Database } from '../../db/index.js';
+import type { DB } from '../../db/types.js';
 import * as jobsRepository from '../../repositories/jobs.js';
 import * as schemaActivationsRepository from '../../repositories/schemaActivations.js';
 import type { ActivationAtRow, EarliestActivationRow } from '../../repositories/schemaActivations.js';
@@ -23,6 +26,8 @@ import { readStoredRevision } from '../storedDefinition.js';
 import { takeLensBuildBudget, type LensBudgetKey } from './budget.js';
 import { LENS_HISTORY_BACKFILL_KEY } from './history.js';
 import { createLru, createSegmentedLru, type Lru, type SegmentedLru } from './lru.js';
+
+type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
  * Lens views (plan schema-lenses §2): a workspace's schema as it was at an older global version, built from
@@ -159,12 +164,12 @@ const remember = <K, V>(cache: Lru<K, Promise<V>>, key: K, load: () => Promise<V
 };
 
 /** The instance's caches; replaced once when the backfill is seen finished (one indexed read until then). */
-const stateOf = async (db: Database): Promise<LensState> => {
+const stateOf = async (db: Database, executor: Executor = db): Promise<LensState> => {
   const state = states.get(db);
   if (!state || state.cleared !== clearCount) {
-    return refreshSettled(db, freshState(db, false));
+    return refreshSettled(db, freshState(db, false), executor);
   }
-  return refreshSettled(db, state);
+  return refreshSettled(db, state, executor);
 };
 
 /**
@@ -173,14 +178,14 @@ const stateOf = async (db: Database): Promise<LensState> => {
  * Caches count as final only once the job succeeded; until then (pending, running, failed, dead) they are
  * dropped the first time a request sees it succeed. The job is read at most once per `SETTLE_CHECK_TTL_MS`.
  */
-const refreshSettled = (db: Database, state: LensState): Promise<LensState> => {
+const refreshSettled = (db: Database, state: LensState, executor: Executor = db): Promise<LensState> => {
   const now = Date.now();
   if (state.settled || now - state.checkedAt < SETTLE_CHECK_TTL_MS) {
     return Promise.resolve(state);
   }
   state.refreshing ??= (async () => {
     try {
-      const job = await jobsRepository.findByIdempotencyKey(LENS_HISTORY_BACKFILL_KEY, db);
+      const job = await jobsRepository.findByIdempotencyKey(LENS_HISTORY_BACKFILL_KEY, executor);
       const settled = !job || job.status === 'succeeded';
       state.checkedAt = now;
       return settled ? freshState(db, true) : state;
@@ -496,27 +501,58 @@ export const loadRequestLens = async (
   };
 };
 
+/** Per history rows (the cache's), the homes computed from them: built once per cached version. */
+const familyHomes = new WeakMap<readonly ActivationAtRow[], Promise<ReadonlyMap<string, string>>>();
+
+/** Every model of the rows mapped to the home of its family then (its family root's home), when it had one. */
+const familyHomesOf = async (rows: readonly ActivationAtRow[]): Promise<ReadonlyMap<string, string>> => {
+  const live = rows.filter((row) => row.revisionId !== null);
+  const rootHomes = new Map(
+    live.flatMap((row) => (row.homeSiteId ? [[row.modelId, row.homeSiteId] as const] : [])),
+  );
+  if (rootHomes.size === 0) {
+    return new Map();
+  }
+  const definitions = await Promise.all(
+    live.map(async (row) => (await readStoredRevision(row.definition, row.hash ?? '')).definition),
+  );
+  const index = createDefinitionIndex(definitions);
+  const homes = new Map<string, string>();
+  for (const definition of definitions) {
+    const home = isModelDefinition(definition) ? rootHomes.get(index.rootOf(definition.id)) : undefined;
+    if (home !== undefined) {
+      homes.set(definition.id, home);
+    }
+  }
+  return homes;
+};
+
 /**
- * The home workspace of each definition at a version of a workspace's view (plan shared-content, D3), from the
- * activation history this module caches: where a pinned read at a number taken under that version finds a
- * homed type's entries. A home is set on the family root only; definitions without one (or deleted at the
- * version) are absent. Never charged to a budget: one small history read per version, shared with lenses.
+ * Per model in a workspace's view at schema `version`, the home its entries lived in then (plan shared-content,
+ * D3): the home of its family root, with the families as they were at that version, never today's. A model
+ * that joined or left a homed family since is placed where it was. Absent: not homed then. From the lens
+ * history cache; computed once per cached version.
  */
-export const homesAtVersion = async (
+export const familyHomesAtVersion = async (
   db: Database,
   siteId: string,
   version: number,
+  /** Where the reads run: a caller inside a transaction passes it (never a second pool connection). */
+  executor: Executor = db,
 ): Promise<ReadonlyMap<string, string>> => {
-  const state = await stateOf(db);
+  const state = await stateOf(db, executor);
   const caches = siteCachesOf(state, siteId);
   const rows = await remember(caches.history, version, () =>
-    schemaActivationsRepository.findAt(version, db, { siteId }),
+    schemaActivationsRepository.findAt(version, executor, { siteId }),
   );
-  return new Map(
-    rows.flatMap((row) =>
-      row.homeSiteId && row.revisionId !== null ? [[row.modelId, row.homeSiteId] as const] : [],
-    ),
-  );
+  let homes = familyHomes.get(rows);
+  if (!homes) {
+    homes = familyHomesOf(rows);
+    familyHomes.set(rows, homes);
+    // A failure is not kept: the next read computes it again.
+    homes.catch(() => familyHomes.delete(rows));
+  }
+  return homes;
 };
 
 const TOKEN_PATTERN = /^([0-9A-Za-z-]+):(\d{1,10})$/;

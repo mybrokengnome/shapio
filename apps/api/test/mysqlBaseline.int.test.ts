@@ -71,6 +71,8 @@ const POSTGRES_ONLY_INDEXES = ['entry_heads_data_gin', 'entry_heads_filter_data_
 const POSTGRES_ONLY_COLUMNS = ['entry_heads.filter_data'];
 const POSTGRES_ONLY_CHECKS = ['entry_heads_filter_data_present'];
 const POSTGRES_ONLY_TRIGGERS = ['entry_heads_filter_data'];
+/** MySQL's check of this key locks the linked entry's row (migration 20261208150000_mysql_cross_workspace_links). */
+const POSTGRES_ONLY_FOREIGN_KEYS = ['relation_edges_target_entry_id_fkey'];
 /** InnoDB indexes an AUTO_INCREMENT column; PostgreSQL's identity tiebreaker needs none. */
 const MYSQL_ONLY_INDEXES = ['audit_events_seq_key'];
 const MYSQL_ONLY_TABLES = ['advisory_locks', 'notifications', 'sequence_entry_heads_change_seq'];
@@ -137,7 +139,7 @@ const readPostgres = async (db: Kysely<DB>): Promise<LogicalSchema> => {
   for (const constraint of constraints.rows.filter((row) => !skippedTable(row.tbl))) {
     if (constraint.typ === 'p') {
       schema.primaryKeys[constraint.tbl] = constraint.cols;
-    } else if (constraint.typ === 'f') {
+    } else if (constraint.typ === 'f' && !POSTGRES_ONLY_FOREIGN_KEYS.includes(constraint.name)) {
       const columnListSetNull =
         constraint.tbl === COLUMN_LIST_SET_NULL.table && constraint.cols === COLUMN_LIST_SET_NULL.columns;
       (schema.foreignKeys[constraint.tbl] ??= []).push({

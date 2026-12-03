@@ -61,7 +61,7 @@ export type RelationReference = {
   targetModelIds: readonly string[] | null;
   entryIds: string[];
   /**
-   * What the target accepts, in words, for a refusal (`entry … is not a Featurable (a Blog post or Guide)`);
+   * What the target accepts, in words, for a refusal (`… this field takes a Featurable (a Blog post or Guide)`);
    * absent for a model target, whose refusal says the entry is not in it.
    */
   accepts?: string;
@@ -493,7 +493,7 @@ const orList = (items: readonly string[]): string =>
 /** What an interface or any-entry relation accepts, in words; undefined for a model target. */
 const acceptsInWords = (snapshot: SchemaById, target: RelationTarget): string | undefined => {
   if (target.kind === 'any') {
-    return 'an entry of this workspace';
+    return 'an entry of any type';
   }
   if (target.kind === 'model') {
     return undefined;

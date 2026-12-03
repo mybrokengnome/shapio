@@ -72,6 +72,13 @@ export const PROMOTION_MAX_PULL_AGE_MS = 2 * 60 * 60 * 1000;
  * whole bundle into memory (security review M4).
  */
 export const PROMOTION_OUTBOUND_RATE_WINDOW_MS = 60 * 1000;
+/**
+ * Dry runs this process runs at once, across every caller and workspace (security review L-C): each holds a
+ * bundle in memory, and the per-caller limit alone lets someone who can create tokens run one per token. A
+ * dry run past it is `429 PROMOTION_DRY_RUN_BUSY`, to retry after PROMOTION_DRY_RUN_RETRY_AFTER_SECONDS.
+ */
+export const PROMOTION_DRY_RUN_MAX_CONCURRENT = 4;
+export const PROMOTION_DRY_RUN_RETRY_AFTER_SECONDS = 5;
 /** Environment and pull routes that change something here (create, update, delete, cancel), per client address. */
 export const PROMOTION_ROUTE_RATE_LIMIT = { max: 60, timeWindow: 60 * 1000 } as const;
 /** Upstream error text kept on a pull (plain text, cut at this many characters). */
@@ -111,4 +118,8 @@ export const PROMOTION_ERRORS = {
   timedOut: 'PROMOTION_TIMED_OUT',
   /** The environment is turned off: nothing is fetched or pulled through it. */
   environmentDisabled: 'ENVIRONMENT_DISABLED',
+  /** A pull would take the workspace's staged media past PROMOTION_STAGED_MAX_BYTES. */
+  stagedLimit: 'PROMOTION_STAGED_LIMIT',
+  /** The upstream is rate limiting this instance (`details.retryAfter`, seconds). */
+  upstreamBusy: 'PROMOTION_UPSTREAM_BUSY',
 } as const;

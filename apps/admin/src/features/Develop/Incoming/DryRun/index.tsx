@@ -12,6 +12,7 @@ import {
   entryOverwriteOf,
   overwritesOf,
   planBlockers,
+  staleChoiceKeys,
 } from '../helpers/planState';
 import { useOverwriteChoices } from '../hooks/useOverwriteChoices';
 import { usePull } from '../hooks/usePull';
@@ -28,8 +29,9 @@ type DryRunProps = {
 /**
  * The dry run of pulling one upstream set, inline under the list: its summary with Pull, then each definition
  * and each entry locale as it would land here. Overwrite choices live here until the pull starts; each one runs
- * the dry run again with every choice, so the plan shows what the pull will do. Mount it with
- * `key={changeSetId}` so a new set starts with no choices.
+ * the dry run again with every choice, so the plan shows what the pull will do. A choice the plan calls out of
+ * date is dropped when the dry run runs again. Entries of content types the caller may not read in full get
+ * no card: the summary counts them. Mount it with `key={changeSetId}` so a new set starts with no choices.
  */
 export const DryRun = ({ environmentId, changeSetId, onClose }: DryRunProps) => {
   const { t } = useTranslation();
@@ -49,6 +51,15 @@ export const DryRun = ({ environmentId, changeSetId, onClose }: DryRunProps) => 
     <QueryView query={dryRun}>
       {(plan) => {
         const overwrite = overwritesOf(plan, choices);
+        const stale = staleChoiceKeys(plan);
+        // Dropping an out-of-date choice changes the request, which runs the dry run again by itself.
+        const rerun = () => {
+          if (stale.length > 0) {
+            stale.forEach((key) => setChoice(key, null));
+          } else {
+            void dryRun.refetch();
+          }
+        };
         return (
           <div className="space-y-4">
             <Summary
@@ -56,12 +67,12 @@ export const DryRun = ({ environmentId, changeSetId, onClose }: DryRunProps) => 
               blockers={planBlockers(plan, choices)}
               overwrites={overwrite}
               refreshing={dryRun.isFetching}
-              onRefresh={() => void dryRun.refetch()}
+              onRefresh={rerun}
               onClose={onClose}
               pull={{
                 pending: pull.pending,
                 error: pull.error,
-                alreadyPulledSetId: pull.alreadyPulledSetId,
+                alreadyPulledSetId: plan.alreadyPulled?.changeSetId ?? pull.alreadyPulledSetId,
                 onPull: () => pull.start(changeSetId, overwrite),
               }}
             />
@@ -74,18 +85,22 @@ export const DryRun = ({ environmentId, changeSetId, onClose }: DryRunProps) => 
                 onUseUpstreamChange={(value) =>
                   setChoice(definitionKey(definition), value ? definitionOverwriteOf(definition) : null)
                 }
+                onRerun={rerun}
               />
             ))}
-            {plan.entries.map((entry) => (
-              <EntryCard
-                key={entryKey(entry)}
-                entry={entry}
-                overwrite={entryChoice(entry, choices) !== undefined}
-                onOverwriteChange={(value) =>
-                  setChoice(entryKey(entry), value ? entryOverwriteOf(entry) : null)
-                }
-              />
-            ))}
+            {plan.entries
+              .filter((entry) => entry.status !== 'restricted')
+              .map((entry) => (
+                <EntryCard
+                  key={entryKey(entry)}
+                  entry={entry}
+                  overwrite={entryChoice(entry, choices) !== undefined}
+                  onOverwriteChange={(value) =>
+                    setChoice(entryKey(entry), value ? entryOverwriteOf(entry) : null)
+                  }
+                  onRerun={rerun}
+                />
+              ))}
           </div>
         );
       }}

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PRIMARY_SITE_ID } from '../src/constants/sites.js';
 import { startInstances, type InstanceClient, type TestInstances } from './helpers/instances.js';
+import { createRoleToken } from './helpers/schemaAdmin.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
@@ -287,5 +288,122 @@ describe('pulling change sets that hold or link to shared entries', { timeout: 3
       'delivered post',
     );
     expect(delivered.data.author?.name).toBe('Bob');
+  });
+  it('lets a pulled post add a link to a home entry only while that entry is published, and keeps links it already has', async () => {
+    // Plan shared-content D8, as a draft write: a new link needs the home entry published; a stored one stays.
+    // Environments with their own upstream token: the upstream limits bundle downloads per token.
+    const upstream = instances.get('dev');
+    const token = await createRoleToken(upstream.database.db, 'owner');
+    const environment = async (client: InstanceClient, upstreamSiteKey: string) =>
+      answerOf<{ id: string }>(
+        await client.post('/api/admin/environments', {
+          name: `Dev ${upstreamSiteKey} again`,
+          url: upstream.url,
+          upstreamSiteKey,
+          token,
+          allowPrivateNetwork: true,
+        }),
+        201,
+        'create environment',
+      ).id;
+    const own = {
+      homeFromHome: await environment(target.home, upstream.workspaceKey),
+      blogFromBlog: await environment(target.blog, 'blog'),
+    };
+    const unpublish = async (id: string) =>
+      answerOf(
+        await target.home.post(`/api/admin/content/author/${id}/unpublish`, {}),
+        200,
+        `unpublish ${id}`,
+      );
+    const cy = (await createEntry(dev.home, 'author', { name: 'Cy' })).id;
+    await pullAndShip(target.home, own.homeFromHome, await shipEntries(dev.home, 'Cy', 'author', [cy]));
+    await unpublish(cy);
+    const withCy = (await createEntry(dev.blog, 'post', { title: 'With Cy', author: cy })).id;
+    const withCySet = await shipEntries(dev.blog, 'With Cy', 'post', [withCy]);
+    const plan = await dryRun(target.blog, own.blogFromBlog, withCySet);
+    expect(plan.entries).toEqual([
+      expect.objectContaining({ entryId: withCy, status: 'conflict', reason: 'missingTarget' }),
+    ]);
+    expect((await pull(target.blog, own.blogFromBlog, withCySet)).status).toBe('refused');
+
+    // The ship agrees: pulled while Cy was published, shipped after the home took it offline. Cy is edited
+    // upstream so the home's set carries it (an unchanged entry is not in a bundle); the home overwrites its
+    // own unpublish.
+    answerOf(
+      await dev.home.put(`/api/admin/content/author/${cy}`, {
+        locale: 'en',
+        expectedVersion: (await dev.home.get<Entry>(`/api/admin/content/author/${cy}?locale=en`)).body
+          .version,
+        data: { name: 'Cy, again' },
+      }),
+      200,
+      'edit cy',
+    );
+    const cyAgain = await shipEntries(dev.home, 'Cy again', 'author', [cy]);
+    const homePlan = answerOf<{ entries: Array<{ entryId: string; targetPin: string }> }>(
+      await target.home.post(`/api/admin/environments/${own.homeFromHome}/dry-run`, {
+        changeSetId: cyAgain,
+      }),
+      200,
+      'dry run cy again',
+    );
+    const overwrite = [{ entryId: cy, locale: 'en', targetPin: homePlan.entries[0]?.targetPin }];
+    const started = answerOf<Promotion>(
+      await target.home.post('/api/admin/promotions', {
+        environmentId: own.homeFromHome,
+        changeSetId: cyAgain,
+        overwrite,
+      }),
+      202,
+      'pull cy again',
+    );
+    const cyPulled = await waitFor(
+      async () => {
+        const promotion = answerOf<Promotion>(
+          await target.home.get(`/api/admin/promotions/${started.id}`),
+          200,
+          'get promotion',
+        );
+        return promotion.status === 'done' ? promotion : undefined;
+      },
+      { timeoutMs: 60_000, description: 'the home pull' },
+    );
+    await ship(target.home, cyPulled.changeSetId as string);
+    const pulled = await pull(target.blog, own.blogFromBlog, withCySet);
+    expect(pulled).toMatchObject({ status: 'done', error: null });
+    await unpublish(cy);
+    const answer = await target.blog.post(`/api/admin/change-sets/${pulled.changeSetId as string}/ship`, {
+      expectedVersion: (await getSet(target.blog, pulled.changeSetId as string)).version,
+      acknowledgeBreaking: true,
+      acknowledgeDestructive: true,
+    });
+    const failed = await waitFor(
+      async () => {
+        const set = await getSet(target.blog, pulled.changeSetId as string);
+        return set.status === 'failed' ? set : undefined;
+      },
+      { timeoutMs: 60_000, description: 'the ship to fail' },
+    );
+    expect(answer.status).toBe(200);
+    expect(JSON.stringify(failed.error)).toContain('CONTENT_INVALID');
+
+    // A link the post already holds stays valid when the home takes its entry offline.
+    await unpublish(entries.bob);
+    answerOf(
+      await dev.blog.put(`/api/admin/content/post/${entries.withBob}`, {
+        locale: 'en',
+        expectedVersion: (await dev.blog.get<Entry>(`/api/admin/content/post/${entries.withBob}?locale=en`))
+          .body.version,
+        data: { title: 'With Bob, edited', author: entries.bob },
+      }),
+      200,
+      'edit with bob',
+    );
+    await pullAndShip(
+      target.blog,
+      own.blogFromBlog,
+      await shipEntries(dev.blog, 'With Bob, edited', 'post', [entries.withBob]),
+    );
   });
 });

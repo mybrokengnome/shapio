@@ -123,6 +123,7 @@ export const createPulledEntries = async (
           id: entry.entryId,
           siteId: context.site.id,
           modelId: entry.modelId,
+          rootModelId: context.snapshot.rootOf(entry.modelId),
           ownerAppUserId: null,
           createdByAdminId: adminIdOf(context.actor),
         },

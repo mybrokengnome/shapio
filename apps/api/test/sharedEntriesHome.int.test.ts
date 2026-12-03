@@ -250,7 +250,13 @@ describe('setting a home workspace', () => {
       // The insert guard on its own: no entry of a homed type can land outside its home.
       await expect(
         entriesRepository.insert(
-          { siteId: siteB.id, modelId: author.definition.id, ownerAppUserId: null, createdByAdminId: null },
+          {
+            siteId: siteB.id,
+            modelId: author.definition.id,
+            rootModelId: author.definition.id,
+            ownerAppUserId: null,
+            createdByAdminId: null,
+          },
           database.current.db,
         ),
       ).rejects.toThrow();
@@ -331,7 +337,8 @@ describe('setting a home workspace', () => {
         ],
       });
       // B links its post to the home's entry through the API and publishes it (plan shared-content, D8): across
-      // workspaces only published links hold a home back.
+      // workspaces only published links hold a home back, and B may only add a link to a published entry.
+      expectStatus(await onA.post(`/api/admin/content/author/${ada.id}/publish`, {}), 200);
       const onBPost = expectStatus(
         await onB.post('/api/admin/content/post', {
           data: { title: 'Hello', author: ada.id },

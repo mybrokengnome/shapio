@@ -94,5 +94,7 @@ const keepField = (field: FieldDefinition, value: unknown, lookup: ComponentLook
  * (values of removed fields stay on a revision), so data from another instance is cut to the model's fields,
  * at every component level, before it is validated and written. Nothing the upstream adds reaches a revision.
  */
-export const dropUnknownKeys = (model: ContentModel, data: Readonly<ContentData>): ContentData =>
-  keepFields(model.definition.fields, data, componentLookupOf(model.components), []);
+export const dropUnknownKeys = (
+  model: Pick<ContentModel, 'definition' | 'components'>,
+  data: Readonly<ContentData>,
+): ContentData => keepFields(model.definition.fields, data, componentLookupOf(model.components), []);

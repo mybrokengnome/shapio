@@ -18,6 +18,8 @@ import * as environmentsAndPromotions from './20261203120000_environments_and_pr
 import * as sharedEntries from './20261204120000_shared_entries.js';
 import * as promotionStaging from './20261205120000_promotion_staging.js';
 import * as sharedLinksPerHome from './20261206120000_shared_links_per_home.js';
+import * as sharedFanoutHomedVersion from './20261207120000_shared_fanout_homed_version.js';
+import * as mysqlCrossWorkspaceLinks from './20261208150000_mysql_cross_workspace_links.js';
 
 /**
  * SQLite migrations. `0001_baseline` creates the schema the PostgreSQL migrations up to and including
@@ -47,4 +49,6 @@ export const SQLITE_MIGRATIONS: Readonly<Record<string, Migration>> = {
   '20261204120000_shared_entries': sharedEntries,
   '20261205120000_promotion_staging': promotionStaging,
   '20261206120000_shared_links_per_home': sharedLinksPerHome,
+  '20261207120000_shared_fanout_homed_version': sharedFanoutHomedVersion,
+  '20261208150000_mysql_cross_workspace_links': mysqlCrossWorkspaceLinks,
 };

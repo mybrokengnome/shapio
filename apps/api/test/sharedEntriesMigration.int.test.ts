@@ -190,11 +190,10 @@ describe('migration: shared entries', () => {
     expect(await db.transaction().execute((trx) => sharedEntriesRepository.requestFanOut(trx, home, 6))).toBe(
       true,
     );
-    await sharedEntriesRepository.forceFanOut(home, new Date(), db);
     const locked = await db
       .transaction()
       .execute((trx) => sharedEntriesRepository.lockFanOutState(home, trx));
-    expect(locked).toEqual({ homeSiteId: home, requestedSeq: 6, linkedSeq: 5, force: true });
+    expect(locked).toEqual({ homeSiteId: home, requestedSeq: 6, linkedSeq: 5, force: false });
     await sharedEntriesRepository.markLinked(home, 6, new Date(), db);
     expect(await sharedEntriesRepository.findFanOutState(home, db)).toMatchObject({
       linkedSeq: 6,

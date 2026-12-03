@@ -131,4 +131,44 @@ describe('migration: promotion staging', () => {
       .execute();
     expect(columns).toEqual([{ promotion_media: null }]);
   });
+
+  it('down queues the purge of the files sets still keep staged, so none is stranded', async () => {
+    const { db } = database.current;
+    const { setId } = await setUp();
+    const asset = (key: string) => ({
+      id: randomUUID(),
+      storageDriver: 'local',
+      storageKey: key,
+      sizeBytes: 3,
+    });
+    await db
+      .updateTable('change_sets')
+      .set({
+        promotion_media: JSON.stringify({
+          folders: [],
+          assets: [asset(`private/${setId}/a/one.png`), asset(`private/${setId}/b/two.png`)],
+        }),
+      })
+      .where('id', '=', setId)
+      .execute();
+
+    await down(migrationDb());
+    const jobs = await db
+      .selectFrom('jobs')
+      .select(['type', 'payload', 'idempotency_key'])
+      .where('idempotency_key', '=', `media.purge:promotion:${setId}:down`)
+      .execute();
+    expect(jobs).toHaveLength(1);
+    const payload = (
+      typeof jobs[0]?.payload === 'string' ? JSON.parse(jobs[0].payload) : jobs[0]?.payload
+    ) as {
+      objects: Array<{ driver: string; key: string }>;
+    };
+    expect(jobs[0]?.type).toBe('media.purge');
+    expect(payload.objects).toEqual([
+      { driver: 'local', key: `private/${setId}/a/one.png` },
+      { driver: 'local', key: `private/${setId}/b/two.png` },
+    ]);
+    await up(migrationDb());
+  });
 });

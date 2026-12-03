@@ -91,7 +91,7 @@ export const useEntryLifecycle = ({
         toast.error(t('content.form.fixProblems', { count: issues.length }));
         return;
       }
-      reportError(error, 'creating an entry');
+      reportError(error, 'creating an entry', () => void create());
     }
   };
 
@@ -112,7 +112,7 @@ export const useEntryLifecycle = ({
         setOtherWorkspaceLinks(elsewhere);
         return;
       }
-      reportError(error, 'deleting an entry');
+      reportError(error, 'deleting an entry', () => void remove());
     }
   };
 

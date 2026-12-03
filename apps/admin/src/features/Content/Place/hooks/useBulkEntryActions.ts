@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { adminApi } from '@/api/client';
 import { invalidateEntryLists } from '@/api/content';
 import { withCsrf } from '@/api/csrf';
+import { isLockConflict } from '@/api/errors';
 import { queryKeys } from '@/api/queryKeys';
 import { i18next } from '@/app/i18n';
 import { describeError } from '@/helpers/describeError';
@@ -80,6 +81,13 @@ export const useBulkEntryActions = (modelKey: string, locale: string | null) => 
     if (failed.length > 0) {
       toast.error(
         i18next.t(FAILURE_KEYS[action], { count: failed.length, reason: describeError(firstError) }),
+        // Lost a lock wait (409 LOCK_CONFLICT): nothing was wrong with those entries, so offer them again.
+        isLockConflict(firstError)
+          ? {
+              action: { label: i18next.t('common.retry'), onClick: () => void run(action, failed, rows) },
+              duration: Number.POSITIVE_INFINITY,
+            }
+          : undefined,
       );
     }
     return failed;

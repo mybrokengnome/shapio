@@ -561,7 +561,7 @@ test('a site with content cannot be deleted; once emptied it can', async () => {
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(
     confirm.getByText(
-      'This workspace still has content types, components, entries, media, change sets or app users.',
+      'This workspace still has content types, components, entries, media, change sets, or app users',
       { exact: false },
     ),
   ).toBeVisible();

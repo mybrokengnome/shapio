@@ -34,7 +34,7 @@ const nameOf = (pick: OverwritePick) => {
 };
 
 /**
- * The dry run, again with the hashes of the picked overwrites (entries and content types) when there are any;
+ * The dry run, again with the pins of the picked overwrites (entries and content types) when there are any;
  * picks the plan does not hold, or that do not differ here, are refused.
  */
 const planPull = async (
@@ -51,7 +51,8 @@ const planPull = async (
     ),
     ...definitions.map((definition): OverwritePick => ({ definition })),
   ];
-  if (picks.length === 0) {
+  // Already pulled: the plan is empty, so there is nothing to choose.
+  if (picks.length === 0 || first.alreadyPulled) {
     return { plan: first, overwrite: [] };
   }
   const selection = selectOverwrites(first, picks);
@@ -59,8 +60,8 @@ const planPull = async (
   if (refused.length > 0) {
     throw new Error(
       `Nothing to take from the upstream for: ${refused.map(nameOf).join(', ')}. Only entries in conflict ` +
-        "with reason changedOnTarget (overwrite) and content types the set's entries need with reason " +
-        'definitionDiffers (useUpstream) can be chosen.',
+        "with reason changedOnTarget or missingOnTarget (overwrite) and content types the set's entries need " +
+        'with reason definitionDiffers (useUpstream) can be chosen.',
     );
   }
   const plan = await client.admin.environments.dryRun(environmentId, {
@@ -115,10 +116,18 @@ export const registerPromotionTools = ({ server, client }: ToolContext) => {
         'changes, conflicts with field diffs, missing rights, what shipping it here will ask for). Writes ' +
         'nothing. With confirm: true, and only when the person you work for asked for it, pulls it: it arrives ' +
         'as an open change set to review and ship here. A pull with conflicts is refused unless each conflicting ' +
-        "entry (reason changedOnTarget) is listed in overwrite, which replaces this workspace's content with the " +
-        "upstream's, and each content type the set's entries need that differs here (reason definitionDiffers, " +
+        'entry with reason changedOnTarget or missingOnTarget is listed in overwrite, which replaces (or creates) ' +
+        "this workspace's content with the upstream's, and each content type the set's entries need that differs here (reason definitionDiffers, " +
         "listed with dependency: true) is listed in useUpstream, which updates it to the upstream's version. " +
-        'Returns the pull; follow it with change_sets_pull_status.',
+        'Other conflicts are fixed first, here or upstream (homeElsewhere: shared entries are pulled into their ' +
+        'home workspace; deletedOnTarget: duplicate the entry upstream and pull a set that publishes the copy; ' +
+        'staleOverwrite: run the dry run again). Entries with status restricted are ones you cannot read in full ' +
+        'here: the plan says nothing else about them and you cannot pull the set. When a change set here ' +
+        'already holds it, the result is only alreadyPulled (its ID and status): nothing to pull again. ' +
+        'PROMOTION_DRY_RUN_BUSY: wait details.retryAfter seconds (or until your other dry run ends). ' +
+        'PROMOTION_UPSTREAM_BUSY means the ' +
+        'upstream is rate limiting: wait details.retryAfter seconds. Returns the pull; follow it with ' +
+        'change_sets_pull_status.',
       inputSchema: z.object({
         environment: ENVIRONMENT,
         changeSetId: z
@@ -149,6 +158,10 @@ export const registerPromotionTools = ({ server, client }: ToolContext) => {
       runTool(async () => {
         const found = await findEnvironment(client, environment);
         const planned = await planPull(client, found.id, changeSetId, overwrite ?? [], useUpstream ?? []);
+        if (planned.plan.alreadyPulled) {
+          // The plan is empty then: only the set here that holds it matters.
+          return { pulled: false, alreadyPulled: planned.plan.alreadyPulled };
+        }
         if (confirm !== true || !planned.plan.ok) {
           return { pulled: false, plan: planned.plan };
         }
@@ -167,7 +180,10 @@ export const registerPromotionTools = ({ server, client }: ToolContext) => {
       title: 'Follow a pull',
       description:
         'One pull by its ID: its status (queued, fetching, planning, transferring, creating, then done, refused, ' +
-        'failed, or canceled), the change set it arrived as (changeSetId, when done), its plan, and its error.',
+        'failed, or canceled), the change set it arrived as (changeSetId, when done; null with nothingToChange: ' +
+        'true when everything was already as the set leaves it here, so no change set was needed), a summary ' +
+        'of its plan (IDs and statuses only; entries you cannot read in full are counted in restrictedEntries), ' +
+        'and its error.',
       inputSchema: z.object({ promotionId: z.string().min(1) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

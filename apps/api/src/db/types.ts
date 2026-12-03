@@ -815,6 +815,7 @@ export interface SharedContentLinks {
 export interface SharedFanoutState {
   force: Generated<boolean>;
   home_site_id: string;
+  homed_version: number | null;
   linked_seq: Generated<Int8>;
   requested_seq: Generated<Int8>;
   updated_at: Generated<Timestamp>;

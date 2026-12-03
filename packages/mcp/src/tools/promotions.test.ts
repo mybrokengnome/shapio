@@ -89,7 +89,32 @@ describe('pull tools', () => {
     expect(pull).not.toHaveBeenCalled();
   });
 
-  it('pulls with confirm, sending the overwrite with the hash from the plan', async () => {
+  it('pulls nothing when a set here already holds the upstream set', async () => {
+    const { client, dryRun, pull } = fakeClient();
+    dryRun.mockResolvedValue({
+      definitions: [],
+      entries: [],
+      conflicts: 0,
+      ok: true,
+      alreadyPulled: { changeSetId: 'cs1', status: 'open' },
+    } as unknown as PromotionPlan);
+    const mcp = await connect(client);
+    const result = textOf(
+      await mcp.callTool({
+        name: 'change_sets_pull',
+        arguments: {
+          environment: 'staging',
+          changeSetId: 'up1',
+          overwrite: [{ entryId: 'e1' }],
+          confirm: true,
+        },
+      }),
+    );
+    expect(result).toEqual({ pulled: false, alreadyPulled: { changeSetId: 'cs1', status: 'open' } });
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  it('pulls with confirm, sending the overwrite with the pin from the plan', async () => {
     const { client, dryRun, pull } = fakeClient();
     const mcp = await connect(client);
     const result = textOf(

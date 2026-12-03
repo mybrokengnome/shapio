@@ -14,6 +14,16 @@ export const LOCK_NAMESPACE = {
   indexBuilds: 0x5348_0004,
   /** Creating a singleton's one entry on a site. Key: hash of `<model ID>:<site ID>`. */
   singletons: 0x5348_0005,
+  /**
+   * Links to a shared entry from another workspace (shared while a publish adds them) against the home's delete
+   * of that entry (exclusive), plan shared-content D8. Key: hash of the entry ID.
+   */
+  sharedEntryLinks: 0x5348_0006,
+  /**
+   * Creating a pulled change set on a workspace, so two pulls cannot both pass the staged-media cap
+   * (`PROMOTION_STAGED_MAX_BYTES`, security review L-B). Key: hash of the site ID.
+   */
+  stagedPromotionMedia: 0x5348_0007,
 } as const;
 
 export const MIGRATION_LOCK_KEY = 1;

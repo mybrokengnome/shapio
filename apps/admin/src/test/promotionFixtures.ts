@@ -4,7 +4,7 @@ import type {
   IncomingPage,
   PromotedFrom,
   Promotion,
-  PromotionPlan,
+  PromotionDryRun,
   PromotionPlanDefinition,
 } from '@shapio/client';
 
@@ -164,7 +164,8 @@ const ARTICLE_AFTER = {
   ],
 };
 
-export const SPRING_PLAN: PromotionPlan = {
+export const SPRING_PLAN: PromotionDryRun = {
+  alreadyPulled: null,
   upstream: {
     url: 'https://staging.example.com',
     siteKey: 'main',
@@ -334,6 +335,7 @@ export const RUNNING_PULL: Promotion = {
   plan: null,
   error: null,
   changeSetId: null,
+  nothingToChange: false,
   requestedBy: '8e29d0e1-f2a3-4b7e-a5d6-e7f8091a2b3c',
   requestedByToken: null,
   createdAt: '2026-12-02T09:58:00.000Z',
@@ -354,14 +356,14 @@ export const DONE_PULL: Promotion = {
     ok: true,
     conflicts: 0,
     definitions: [],
-    entries: SPRING_PLAN.entries.map(({ entryId, modelId, locale, action, status, reason }) => ({
+    entries: SPRING_PLAN.entries.map(({ entryId, modelId, locale, action, status }) => ({
       entryId,
       modelId,
       locale,
       action,
       status,
-      reason,
     })),
+    restrictedEntries: 0,
     media: { files: SPRING_PLAN.media.files.length, folders: 0, conflicts: [] },
     permissions: { refused: [] },
   },

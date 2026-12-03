@@ -121,6 +121,22 @@ describe('selectOverwrites', () => {
         overwrite: false,
         targetPin: 'p0',
       },
+      {
+        entryId: 'e2',
+        upstreamEntryId: 'e2',
+        locale: 'en',
+        reason: 'missingOnTarget',
+        overwrite: false,
+        targetPin: 'h3',
+      },
+      {
+        entryId: 'e3',
+        upstreamEntryId: 'e3',
+        locale: 'en',
+        reason: 'homeElsewhere',
+        overwrite: false,
+        targetPin: 'h4',
+      },
     ],
     definitions: [
       { id: 'd1', apiKey: 'page', reason: 'definitionDiffers', overwrite: false, targetPin: 'h2' },
@@ -136,6 +152,14 @@ describe('selectOverwrites', () => {
       ],
       missing: [],
       unchanged: [],
+    });
+  });
+
+  it('takes an entry missing here (the overwrite creates it) but never a shared entry homed elsewhere', () => {
+    expect(selectOverwrites(plan, [{ entryId: 'e2' }, { entryId: 'e3' }])).toEqual({
+      overwrite: [{ entryId: 'e2', locale: 'en', targetPin: 'h3' }],
+      missing: [],
+      unchanged: [{ entryId: 'e3' }],
     });
   });
 

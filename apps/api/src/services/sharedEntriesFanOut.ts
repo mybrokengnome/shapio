@@ -338,7 +338,7 @@ export const linkNewWorkspace = async (trx: Transaction<DB>, siteId: string, now
     source: 'shared',
     actor: { type: 'system', id: null },
   });
-  for (const homeSiteId of homes) {
+  for (const { homeSiteId } of homes) {
     await queueForcedFanOut(trx, homeSiteId, now, { readers: [siteId] });
   }
 };

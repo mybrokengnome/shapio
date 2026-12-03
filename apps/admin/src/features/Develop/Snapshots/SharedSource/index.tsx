@@ -1,6 +1,5 @@
 import type { Snapshot } from '@shapio/client';
 import { useTranslation } from 'react-i18next';
-import { snapshotHomesOf } from '@/api/sharedEntries';
 import { cn } from '@/helpers/cn';
 
 type SharedSourceProps = { snapshot: Snapshot; className?: string };
@@ -12,7 +11,7 @@ type SharedSourceProps = { snapshot: Snapshot; className?: string };
  */
 export const SharedSource = ({ snapshot, className }: SharedSourceProps) => {
   const { t, i18n } = useTranslation();
-  const homes = snapshotHomesOf(snapshot);
+  const { homes } = snapshot;
   if (homes.length === 0) {
     return null;
   }

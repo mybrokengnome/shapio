@@ -56,11 +56,15 @@ describe('shared entries: reads from another workspace', () => {
       'blog',
     );
     posts.none = await world.createEntry('post', { title: 'No author' }, 'blog');
+    // A reader may add a link only to a published entry (D8): the link is stored while the author is
+    // published, and the home unpublishes it after.
+    await world.publish('author', entries.draftOnly);
     posts.draftAuthor = await world.createEntry(
       'post',
       { title: 'Draft author', author: entries.draftOnly },
       'blog',
     );
+    await world.unpublish('author', entries.draftOnly);
     for (const id of Object.values(posts)) {
       await world.publish('post', id, 'blog');
     }
@@ -396,7 +400,10 @@ describe('shared entries: reads from another workspace', () => {
       const listed = list.items.find((item) => item.id === world.entries.ada)?.data.avatar;
       expect(Object.keys(listed as object).sort()).toEqual(deliveryKeys);
       // REST and GraphQL delivery: the same shape.
-      const delivered = expectStatus(await blog(`/api/content/authors/${world.entries.ada}`), 200).json<ItemBody>();
+      const delivered = expectStatus(
+        await blog(`/api/content/authors/${world.entries.ada}`),
+        200,
+      ).json<ItemBody>();
       expect(Object.keys(delivered.data.avatar as object).sort()).toEqual(deliveryKeys);
       const result = await graphql<{ author: { avatar: { id: string; url: string } | null } | null }>(
         world.testApp.app,
@@ -592,9 +599,9 @@ describe('shared entries: reads from another workspace', () => {
         PRIMARY_SITE_ID,
         database.current.db,
       );
-      expect(namesOf(await world.get(`/api/content/authors?snapshot=${homeSeq}`, bearer(homeReader)))).toContain(
-        'Cy',
-      );
+      expect(
+        namesOf(await world.get(`/api/content/authors?snapshot=${homeSeq}`, bearer(homeReader))),
+      ).toContain('Cy');
 
       await world.unpublish('author', cy);
       expectStatus(await world.admin('DELETE', `/api/admin/content/author/${cy}`), 204);
@@ -606,9 +613,7 @@ describe('shared entries: reads from another workspace', () => {
       const atHome = namesOf(await world.get(`/api/content/authors?snapshot=${homeSeq}`, bearer(homeReader)));
       expect(namesOf(await blog(`/api/content/authors?snapshot=${withCy}`))).toEqual(atHome);
       expect(atHome).not.toContain('Cy');
-      expect(
-        (await blog(`/api/content/authors/${cy}?snapshot=${withCy}`)).statusCode,
-      ).toBe(404);
+      expect((await blog(`/api/content/authors/${cy}?snapshot=${withCy}`)).statusCode).toBe(404);
     });
   });
   describe('schema lenses', () => {
@@ -632,7 +637,7 @@ describe('shared entries: reads from another workspace', () => {
         acknowledgeBreaking: true,
         acknowledgeDestructive: true,
       });
-      expect([200, 202]).toContain(renamed.statusCode);
+      expect(renamed.statusCode).toBe(200);
       await runContentSchemaJobs(database.current.db);
 
       const today = expectStatus(await blog('/api/content/authors'), 200).json<ListBody>();

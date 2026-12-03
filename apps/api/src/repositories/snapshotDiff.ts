@@ -72,6 +72,12 @@ export type SnapshotDiffQuery = {
   rowFilter?: RawBuilder<unknown> | null;
   /** Home workspaces' logs diffed with the site's own (shared entries); none when absent. */
   homeArms?: readonly SnapshotDiffArm[];
+  /**
+   * The row filter for the home arms' rows (`services/snapshotChanges.ts` `diffRowFilters`): ownership never
+   * matches a row read from another workspace. Required with `homeArms`, so no caller applies the caller's
+   * own filter to a home's rows by leaving it out.
+   */
+  homeRowFilter?: RawBuilder<unknown> | null;
 };
 
 export type SnapshotDiffPage = { items: SnapshotEntryChange[]; nextAfter: string | null };
@@ -93,8 +99,18 @@ export const listChanges = async (
   if (arms.length === 0) {
     return { items: [], nextAfter: null };
   }
+  if (arms.length > own.length && query.homeRowFilter === undefined) {
+    throw new Error('A diff over home arms needs their row filter (null for none)');
+  }
   const rows = await selectSnapshotDiffRows(
-    { arms, after: query.after, rowFilter: query.rowFilter ?? null, maxRows: query.limit + 1 },
+    {
+      arms,
+      siteId: query.siteId,
+      after: query.after,
+      rowFilter: query.rowFilter ?? null,
+      homeRowFilter: query.homeRowFilter ?? null,
+      maxRows: query.limit + 1,
+    },
     executor,
   );
   const page = rows.slice(0, query.limit);
@@ -107,51 +123,6 @@ export const listChanges = async (
     })),
     nextAfter: rows.length > query.limit ? (page.at(-1)?.entry_id ?? null) : null,
   };
-};
-
-/**
- * The home workspace of each of these family roots at each of these schema versions (plan shared-content,
- * D3), from the activation history: per version, the root's latest `schema_activations` row at or below it.
- * Roots without a home then are absent. Child kinds take their root's home.
- */
-export const homesAtVersions = async (
-  rootIds: readonly string[],
-  versions: readonly number[],
-  executor: Executor = db,
-): Promise<Map<number, Map<string, string>>> => {
-  const result = new Map<number, Map<string, string>>();
-  for (const version of new Set(versions)) {
-    const homes = new Map<string, string>();
-    result.set(version, homes);
-    if (rootIds.length === 0) {
-      continue;
-    }
-    const rows = await executor
-      .selectFrom('schema_activations as activation')
-      .innerJoin(
-        (eb) =>
-          eb
-            .selectFrom('schema_activations')
-            .select((inner) => ['model_id', inner.fn.max('schema_version').as('schema_version')])
-            .where('schema_version', '<=', version)
-            .where('model_id', 'in', [...new Set(rootIds)])
-            .groupBy('model_id')
-            .as('latest'),
-        (join) =>
-          join
-            .onRef('latest.model_id', '=', 'activation.model_id')
-            .onRef('latest.schema_version', '=', 'activation.schema_version'),
-      )
-      .select(['activation.model_id', 'activation.home_site_id'])
-      .where('activation.home_site_id', 'is not', null)
-      .execute();
-    for (const row of rows) {
-      if (row.home_site_id !== null) {
-        homes.set(row.model_id, row.home_site_id);
-      }
-    }
-  }
-  return result;
 };
 
 /**

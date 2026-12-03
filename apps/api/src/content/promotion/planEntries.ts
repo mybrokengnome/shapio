@@ -1,4 +1,5 @@
 import type { FieldDefinition } from '@shapio/schema';
+import { PROMOTION_ERRORS } from '../../constants/promotion.js';
 import type { ContentData } from '../../db/contentData.js';
 import { AppError } from '../../helpers/appError.js';
 import { safeEqual } from '../../helpers/tokens.js';
@@ -9,15 +10,20 @@ import type { SchemaSnapshot } from '../../schema/snapshot.js';
 import { fieldDiff } from '../../services/changeSetReviewParts.js';
 import type { ChangeSetServiceContext } from '../../services/changeSets.js';
 import { readableTitleOf } from '../../services/changeSetViews.js';
-import { createReadableFieldsOf, type ReadableFieldsOf } from '../../services/entryReadAccess.js';
+import {
+  createFullReadOf,
+  createReadableFieldsOf,
+  type ReadableFieldsOf,
+} from '../../services/entryReadAccess.js';
+import { homedElsewhere } from '../homes.js';
 import { componentLookupOf } from '../itemIds.js';
 import { resolveModelById, type ContentModel } from '../model.js';
 import { validateRevisionData } from '../revisionData.js';
-import { homedElsewhere, OTHER_WORKSPACE_DETAIL, SHARED_ENTRY_HOME_DETAIL } from '../transfer/classify.js';
+import { OTHER_WORKSPACE_DETAIL, SHARED_ENTRY_HOME_DETAIL } from '../transfer/classify.js';
 import { findPublishedUniqueConflicts, uniqueFields, uniqueKeysOf } from '../unique.js';
 import { buildValidator, type RelationReference } from '../validator/index.js';
 import type { ContentIssue } from '../validator/issues.js';
-import { findTargetIssues } from '../write/references.js';
+import { findTargetIssues, relationTargetIdsOf } from '../write/references.js';
 import type {
   PromotionEntryLocale,
   PromotionEntryRecord,
@@ -51,7 +57,8 @@ export type EntryConflictReason =
   | 'uniqueTaken'
   | 'localeMissing'
   | 'invalidItemIds'
-  | 'pendingInOtherSet';
+  | 'pendingInOtherSet'
+  | 'staleOverwrite';
 
 export type EntryPlanItem = {
   /** The entry here (a singleton's may differ from the upstream's). */
@@ -68,15 +75,20 @@ export type EntryPlanItem = {
   locale: string;
   upstreamLocale: string;
   action: 'publish' | 'unpublish';
-  /** `unchanged`: an unpublish of an entry that does not exist here, or was deleted here (nothing to do). */
-  status: 'added' | 'updated' | 'unchanged' | 'conflict';
+  /**
+   * `unchanged`: an unpublish of an entry that does not exist here, or was deleted here (nothing to do).
+   * `restricted`: the caller may not read every field of this entry's model (row condition included), so the plan
+   * says nothing about it: no reason, title, pin or fields, and the upstream's entry ID and locale, the same
+   * answer whether or not the entry exists here (security review N2). Such a caller cannot pull the set.
+   */
+  status: 'added' | 'updated' | 'unchanged' | 'conflict' | 'restricted';
   reason: EntryConflictReason | null;
   detail: string | null;
   /**
    * The opaque pin of this instance's published content now (`promotionPin`): what an overwrite choice sends
    * back. Never a content hash, which a reader could test guesses of fields they may not read against.
    */
-  targetPin: string;
+  targetPin: string | null;
   /** The request chose to overwrite this instance's content (the state pinned is what the ship then expects). */
   overwrite: boolean;
   /** The draft here holds other changes and will stay a draft when the set ships. */
@@ -192,6 +204,8 @@ type ItemContext = {
   /** Another set that has not shipped creates this entry too (it does not exist here). */
   pending: { title: string; siteId: string } | undefined;
   readableFieldsOf: ReadableFieldsOf;
+  /** The caller may read every field of this entry's model here, with no row condition (see `restricted`). */
+  fullyReadable: boolean;
   /** Unique registry keys the bundle's items publish so far, with the entry that publishes each. */
   claimed: Map<string, string>;
 };
@@ -203,7 +217,7 @@ type Verdict = { reason: EntryConflictReason; detail: string | null };
  * model alone, before the entry is looked up, so it says nothing about the other workspace.
  */
 const homeVerdict = ({ context, input, record }: ItemContext): Verdict | undefined =>
-  homedElsewhere(input.proposed.homeOf, record.modelId, context.site.id)
+  homedElsewhere(input.proposed, context.site.id, record.modelId)
     ? { reason: 'homeElsewhere', detail: SHARED_ENTRY_HOME_DETAIL }
     : undefined;
 
@@ -221,7 +235,7 @@ const missesSharedEntry = (
   const homedPaths = new Set(
     references
       .filter((reference) =>
-        (reference.targetModelIds ?? []).some((modelId) => homedElsewhere(homeOf, modelId, siteId)),
+        (reference.targetModelIds ?? []).some((modelId) => homedElsewhere({ homeOf }, siteId, modelId)),
       )
       .map((reference) => reference.path),
   );
@@ -268,19 +282,33 @@ const guardVerdict = (
   item: ItemContext,
   entry: PromotionEntryLocale,
   targetHash: string | null,
-  overwrite: boolean,
+  overwrite: { chosen: boolean; applies: boolean },
 ): Verdict | undefined => {
-  if (targetHash === entry.expectedHash || overwrite) {
+  if (targetHash === entry.expectedHash || overwrite.applies) {
     return undefined;
   }
+  if (overwrite.chosen) {
+    return { reason: 'staleOverwrite', detail: STALE_OVERWRITE_DETAIL };
+  }
   return item.target
-    ? { reason: 'changedOnTarget', detail: null }
+    ? { reason: 'changedOnTarget', detail: CHANGED_ON_TARGET_DETAIL }
     : {
         reason: 'missingOnTarget',
         detail:
           'it was published on the upstream before this set, and does not exist here; overwrite creates it',
       };
 };
+
+/**
+ * An overwrite choice whose pin is not this state's: the content here changed since the dry run, or the pins'
+ * key did (it comes from the server's signing secret, so rotating the secret ends every pin shown before).
+ */
+export const STALE_OVERWRITE_DETAIL =
+  'the overwrite choice is out of date (this entry changed here since the dry run, or the server signing secret changed); run the dry run again and choose again';
+
+/** What to do about published content here that is not what the upstream had before the set. */
+const CHANGED_ON_TARGET_DETAIL =
+  'the published content here is not what the upstream had before this set (it was changed here, or an earlier change set did not arrive); choose overwrite to replace it with the upstream’s';
 
 const issueText = (issues: ReadonlyArray<{ path: string; message: string }>) =>
   issues
@@ -318,11 +346,20 @@ const dataVerdict = async (
     ...reference,
     entryIds: reference.entryIds.filter((id) => !bundleEntries.has(id)),
   }));
+  // A link the entry does not hold here yet, to another workspace's shared entry, needs that entry published
+  // (D8, as a draft write and the ship check it); it reads as a missing target otherwise.
+  const existingTargets = new Set(
+    item.activeModel
+      ? item.heads
+          .filter((head) => head.locale === locale)
+          .flatMap((head) => [...relationTargetIdsOf(item.activeModel as ContentModel, head.data)])
+      : [],
+  );
   const targets = await findTargetIssues(
     context.db,
     // The homes of the schema the set forms: a shared entry is a valid target in its home (D8, as the ship).
     { relations, media: outcome.media, homeOf: input.proposed.homeOf },
-    { siteId: context.site.id, lock: false, storedMediaIds: input.bundleAssetIds },
+    { siteId: context.site.id, lock: false, storedMediaIds: input.bundleAssetIds, existingTargets },
   );
   if (targets.length > 0) {
     const hint = missesSharedEntry(targets, relations, input.proposed.homeOf, context.site.id)
@@ -417,11 +454,33 @@ const titleOfItem = (
   return readableTitleOf(item.input.proposed, item.record.modelId, heads, locale, fields);
 };
 
+/** What the plan says of an (entry, locale) the caller may not read in full: nothing that depends on this instance. */
+const restrictedPlan = (item: ItemContext, entry: PromotionEntryLocale): EntryPlanItem => ({
+  entryId: item.record.id,
+  upstreamEntryId: item.record.id,
+  modelId: item.record.modelId,
+  modelApiKey: item.model?.definition.apiKey ?? null,
+  title: null,
+  locale: entry.locale,
+  upstreamLocale: entry.locale,
+  action: entry.action,
+  status: 'restricted',
+  reason: null,
+  detail: null,
+  targetPin: null,
+  overwrite: false,
+  draftKept: false,
+  fields: [],
+});
+
 /** Plans one (entry, locale) of the bundle. */
 const planLocale = async (
   item: ItemContext,
   entry: PromotionEntryLocale,
 ): Promise<{ plan: EntryPlanItem; write?: EntryWrite }> => {
+  if (!item.fullyReadable) {
+    return { plan: restrictedPlan(item, entry) };
+  }
   const { context, input, record } = item;
   const locale = localeHere(
     item.activeModel ?? item.model,
@@ -442,11 +501,12 @@ const planLocale = async (
   );
   const overwrite =
     chosen !== undefined && safeEqual(chosen.targetPin, targetPin) && targetHash !== entry.expectedHash;
+  const staleChoice = chosen !== undefined && !safeEqual(chosen.targetPin, targetPin);
   const localeMissing =
     item.model?.definition.localized && !context.snapshot.locales.some((known) => known.code === entry.locale)
       ? ({ reason: 'localeMissing', detail: `the locale ${entry.locale} does not exist here` } as const)
       : undefined;
-  const guard = guardVerdict(item, entry, targetHash, overwrite);
+  const guard = guardVerdict(item, entry, targetHash, { chosen: staleChoice, applies: overwrite });
   // An unpublish of an entry that does not exist here (or was deleted here, in this workspace) has nothing to
   // take offline; a shared entry's item is refused whatever exists here (its answer depends on the model only).
   const home = homeVerdict(item);
@@ -501,6 +561,38 @@ const planLocale = async (
   };
 };
 
+/**
+ * One item per (entry, locale) here (security review N2): the bundle's parser refuses repeated records, and
+ * this catches the records that only meet here (a single type's entry matched by model; the locales of a
+ * non-localized model's entry, which all land on its one locale). Checked before any item is planned.
+ */
+const assertOneItemPerEntryLocale = (
+  context: ChangeSetServiceContext,
+  input: EntriesInput,
+  targets: TargetState,
+) => {
+  const seen = new Set<string>();
+  for (const record of input.entries) {
+    const entryId = (record.singleton ? targets.singletons.get(record.modelId) : undefined) ?? record.id;
+    const heads =
+      targets.entries.get(entryId)?.site_id === context.site.id ? (targets.heads.get(entryId) ?? []) : [];
+    // The model `planLocale` decides the locale with: the one here now, else the one the set forms.
+    const model =
+      resolveModelById(context.snapshot, record.modelId) ?? resolveModelById(input.proposed, record.modelId);
+    for (const entry of record.locales) {
+      const key = `${entryId}:${localeHere(model, heads, entry.locale, context.snapshot.defaultLocale)}`;
+      if (seen.has(key)) {
+        throw new AppError(
+          400,
+          PROMOTION_ERRORS.bundleInvalid,
+          'The bundle has more than one item for the same entry and locale on this workspace',
+        );
+      }
+      seen.add(key);
+    }
+  }
+};
+
 /** Plans every entry item of the bundle. */
 export const planEntries = async (
   context: ChangeSetServiceContext,
@@ -510,10 +602,20 @@ export const planEntries = async (
   const items: EntryPlanItem[] = [];
   const writes: EntryWrite[] = [];
   const readableFieldsOf = createReadableFieldsOf(context);
+  const fullReadOf = createFullReadOf(context);
   const claimed = new Map<string, string>();
+  assertOneItemPerEntryLocale(context, input, targets);
   for (const record of input.entries) {
     const entryId = (record.singleton ? targets.singletons.get(record.modelId) : undefined) ?? record.id;
     const target = targets.entries.get(entryId);
+    // The entry's model here counts too when it is another one (the guard compares content stored under it).
+    const targetModelId =
+      target && target.site_id === context.site.id && target.model_id !== record.modelId
+        ? target.model_id
+        : undefined;
+    const fullyReadable =
+      (await fullReadOf(record.modelId)) &&
+      (targetModelId === undefined || (await fullReadOf(targetModelId)));
     const item: ItemContext = {
       context,
       input,
@@ -525,6 +627,7 @@ export const planEntries = async (
       model: resolveModelById(input.proposed, record.modelId),
       pending: targets.pending.get(entryId),
       readableFieldsOf,
+      fullyReadable,
       claimed,
     };
     for (const entry of record.locales) {

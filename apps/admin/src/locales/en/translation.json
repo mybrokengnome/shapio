@@ -147,6 +147,7 @@
       "LOCALE_NOT_FOUND": "That locale doesn't exist.",
       "SITE_NOT_EMPTY": "This workspace still has content types, components, entries, media, change sets, or app users, or is the home workspace of shared entries. Delete them, and give those shared entries another home or let each workspace have its own, first.",
       "SHARED_ENTRY_HOME_ONLY": "Entries of this content type are edited in its home workspace.",
+      "LOCK_CONFLICT": "Someone else was saving at the same moment. Nothing was saved, so try again.",
       "SITE_IS_PRIMARY": "The primary workspace cannot be deleted. Make another workspace primary first.",
       "SITE_KEY_TAKEN": "Another workspace already uses this key.",
       "OWNER_ALL_SITES": "The owner role applies to every workspace; it can't be given on one workspace.",
@@ -195,7 +196,13 @@
       "PROMOTION_BUNDLE_CHANGED": "The change set downloaded this time differs from the one checked before. Run the dry run again.",
       "PROMOTION_NOT_CANCELABLE": "This pull is past the point where it can be canceled.",
       "ENVIRONMENT_IN_USE": "A pull from this environment is still running. Wait for it to end, or cancel it, then delete the environment.",
-      "ENVIRONMENT_DISABLED": "This environment is turned off. Turn it on to pull through it."
+      "ENVIRONMENT_DISABLED": "This environment is turned off. Turn it on to pull through it.",
+      "PROMOTION_DRY_RUN_TIMEOUT": "The dry run took too long and was stopped. Try again, or ask the server operator to allow dry runs more time.",
+      "PROMOTION_DRY_RUN_BUSY": "Another dry run of yours is still running on this workspace. Wait for it to finish, then try again.",
+      "PROMOTION_STAGED_LIMIT": "This pull would copy {{adding}} of files, and pulled sets that haven't shipped already hold {{held}} of the {{limit}} this workspace allows. Ship or discard those sets first.",
+      "PROMOTION_UPSTREAM_BUSY_one": "The upstream is rate limiting. Try again in {{count}} second.",
+      "PROMOTION_UPSTREAM_BUSY_other": "The upstream is rate limiting. Try again in {{count}} seconds.",
+      "PROMOTION_TIMED_OUT": "The pull took too long and was stopped. Pull again."
     }
   },
   "notFound": {
@@ -2767,6 +2774,9 @@
       "upstreamWorkspaceHint": "The key of the workspace on that instance whose shipped change sets this workspace pulls.",
       "token": "Read token",
       "tokenHint": "An admin token from the upstream workspace, for a role that holds only “Let other instances pull shipped change sets”. It can read that workspace's shipped change sets and nothing else.",
+      "tokenEnvHint": "Or enter ${ENV:{{prefix}}NAME} to read it from that server variable. The server uses it only when the server operator has also set SHAPIO_UPSTREAM_URL_NAME to this environment's URL and SHAPIO_UPSTREAM_WORKSPACE_NAME to this workspace's key, all with the same NAME.",
+      "tokenEnvRefused": "The server won't use this variable for this environment. The server operator must set all three, with the same NAME: SHAPIO_UPSTREAM_TOKEN_NAME to the token, SHAPIO_UPSTREAM_URL_NAME to this environment's URL, and SHAPIO_UPSTREAM_WORKSPACE_NAME to this workspace's key.",
+      "tokenEnvMissing": "{{variable}} isn't set on this server. Ask the server operator to set it.",
       "tokenMissing": "No token",
       "tokenFromEnv": "From environment",
       "tokenUnreadable": "Can't be read. Enter it again.",
@@ -3008,7 +3018,12 @@
       "checksPassedAtShip": "Every check passed when this set shipped.",
       "targetMovedTitle": "Entries changed on this workspace since the pull",
       "targetMovedDescription": "The set stays open. Run the dry run again to see what changed, then discard this set and pull again, or make those entries match and ship.",
-      "targetMovedDryRun": "Run the dry run again"
+      "targetMovedDryRun": "Run the dry run again",
+      "targetMovedItems": "Entries that changed here",
+      "targetMovedHidden_one": "and {{count}} more you can't see",
+      "targetMovedHidden_other": "and {{count}} more you can't see",
+      "targetMovedHiddenOnly_one": "{{count}} entry you can't see",
+      "targetMovedHiddenOnly_other": "{{count}} entries you can't see"
     },
     "consumers": {
       "window_one": "Reads from delivery traffic over the last {{count}} day.",
@@ -3446,16 +3461,18 @@
     "home": {
       "title": "Shared entries",
       "label": "Entries",
-      "hint": "Shared entries live in one home workspace and are created, edited, and published only there. Every other workspace reads the published ones and can link to them.",
+      "hint": "Shared entries live in one home workspace and are created, edited, and published only there. Every other workspace reads the published ones and can link to them. Changing the home needs permission to read and publish this type in each workspace involved.",
       "eachWorkspace": "Each workspace has its own",
       "eachWorkspaceShort": "Each workspace",
       "sharedFrom": "Shared from {{workspace}}",
       "column": "Home workspace",
       "apply": "Apply",
       "setTitle": "Share entries of {{label}} from {{workspace}}?",
-      "setDescription": "Its entries live in {{workspace}} and are edited only there. Every other workspace reads the published ones and can link to them. Refused while another workspace has entries of it.",
+      "setDescription": "Its entries live in {{workspace}} and are edited only there. Every other workspace reads the published ones and can link to them. Refused while another workspace has entries of it, or if you can't read and publish it in {{workspace}}.",
+      "moveTitle": "Move the home of {{label}} from {{from}} to {{workspace}}?",
+      "moveDescription": "Entries never move between workspaces, so this is refused while {{from}} or any other workspace has entries of it. You need permission to read and publish it in both {{from}} and {{workspace}}.",
       "clearTitle": "Give each workspace its own {{label}} entries?",
-      "clearDescription": "Other workspaces stop reading the entries in {{workspace}}. Refused while their published entries link to them.",
+      "clearDescription": "Other workspaces stop reading the entries in {{workspace}}. Refused while their published entries link to them, or if you can't read and publish it in {{workspace}}.",
       "kindNote": "Set on {{model}}: a kind's entries live where its parent's do.",
       "scopeBlocked": "Its shared entries live in {{workspace}}. Give each workspace its own entries first.",
       "saved": "Home workspace saved.",
@@ -3478,7 +3495,8 @@
     "relation": {
       "notPublished": "Not published in {{workspace}} · {{id}}",
       "typeFromHome": "{{type}} · from {{workspace}}",
-      "open": "Open {{item}} in {{workspace}}"
+      "open": "Open {{item}} in {{workspace}}",
+      "notPublishedIssue": "{{workspace}} hasn't published this entry, so it can't be linked yet. Pick a published one, or publish it there first."
     },
     "snapshot": {
       "changed": "Shared entries from {{homes}} changed",
@@ -3872,6 +3890,7 @@
     "pullReplacesDefinitions_one": "Replaces {{count}} definition with the upstream's version.",
     "pullReplacesDefinitions_other": "Replaces {{count}} definitions with the upstream's version.",
     "alreadyPulled": "This change set is already on this workspace.",
+    "alreadyPulledTitle": "Already pulled",
     "pullTitle": "Pull of “{{title}}”",
     "pullStartedAt": "Started {{at}}",
     "step": "Step {{step}} of {{steps}}: {{label}}",
@@ -3938,7 +3957,8 @@
         "added": "New",
         "updated": "Updated",
         "unchanged": "Already here",
-        "conflict": "Conflict"
+        "conflict": "Conflict",
+        "restricted": "Not readable"
       },
       "reasons": {
         "changedOnTarget": "Published on this workspace since. Overwrite it, or make it match and run the dry run again.",
@@ -3976,8 +3996,16 @@
       "unchosenDefinitions_other": "{{count}} definitions this set's entries need are different here. Choose “Use the upstream's version” on each to pull anyway."
     },
     "refused": {
-      "title": "Your role can't pull this set"
+      "title": "Your role can't pull this set",
+      "readAll": "Pulling needs read access to every field of every entry this set touches here.",
+      "restricted_one": "{{count}} entry of a type you can't read in full",
+      "restricted_other": "{{count}} entries of types you can't read in full"
     },
+    "staleOverwrite": "This changed since the dry run. Run it again.",
+    "nothingToChange": "Nothing to change here",
+    "refusedConflicts_one": "The pull found {{count}} conflict.",
+    "refusedConflicts_other": "The pull found {{count}} conflicts.",
+    "dryRunAgain": "Run the dry run again",
     "asks": {
       "title": "Shipping it here will ask you to",
       "breaking": "Confirm a breaking change to the API",
@@ -3987,7 +4015,8 @@
     "banner": {
       "title": "Pulled from {{environment}}, workspace {{workspace}}",
       "upstreamSet": "“{{title}}”, shipped there as snapshot {{snapshot}}.",
-      "pulledAt": "Pulled {{at}}."
+      "pulledAt": "Pulled {{at}}.",
+      "staged": "It holds {{size}} of copied files until it ships."
     },
     "item": {
       "pulled": "Pulled",

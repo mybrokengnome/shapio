@@ -80,13 +80,33 @@ const noteSharedEntries = async (trx: Transaction<DB>, siteId: string, seq: numb
   if (homes.length === 0) {
     return;
   }
-  if (homes.includes(siteId) && (await sharedEntriesRepository.requestFanOut(trx, siteId, seq))) {
+  if (
+    homes.some((home) => home.homeSiteId === siteId) &&
+    (await sharedEntriesRepository.requestFanOut(trx, siteId, seq))
+  ) {
     const state = await sharedEntriesRepository.findFanOutState(siteId, trx);
     await queueFanOutJob(trx, siteId, state?.linkedSeq ?? 0);
   }
-  const others = homes.filter((home) => home !== siteId);
-  const linked = await sharedEntriesRepository.findLinkedHomes(siteId, others, trx);
-  const missing = others.filter((home) => !linked.has(home));
+  const others = homes.filter((home) => home.homeSiteId !== siteId);
+  const linked = await sharedEntriesRepository.findLatestLinkVersions(
+    siteId,
+    others.map((home) => home.homeSiteId),
+    trx,
+  );
+  // Unlinked: never linked, or last linked before the activation that made it a home again (or of another
+  // type), so its pins would map to an earlier homed period until the fan-out reaches this workspace.
+  const missing = others
+    .filter((home) => {
+      if (!linked.has(home.homeSiteId)) {
+        return true;
+      }
+      const version = linked.get(home.homeSiteId);
+      return (
+        home.homedVersion !== null &&
+        (version === null || version === undefined || version < home.homedVersion)
+      );
+    })
+    .map((home) => home.homeSiteId);
   if (missing.length === 0) {
     return;
   }

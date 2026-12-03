@@ -1,12 +1,16 @@
-import type {
-  Environment,
-  EnvironmentTestResult,
-  IncomingChangeSet,
-  PromotionPlan,
-  PromotionPlanDefinition,
-  PromotionPlanEntry,
-  PromotionPlanSummary,
+import {
+  isDefinitionOverwritable,
+  isOverwritable,
+  type Environment,
+  type EnvironmentTestResult,
+  type IncomingChangeSet,
+  type PromotionDryRun,
+  type PromotionPlan,
+  type PromotionPlanDefinition,
+  type PromotionPlanEntry,
+  type PromotionPlanSummary,
 } from '@shapio/client';
+import { definitionReasonText, entryReasonText, mediaReasonText } from './reasons.js';
 
 /**
  * Plain-text output of the pull commands: environments, test results, incoming sets, and a pull's plan. Lines
@@ -141,11 +145,11 @@ const definitionLine = (item: PromotionPlanDefinition) => {
   const name = `${item.kind} ${item.apiKey ?? item.id}`;
   const scope = item.scope === 'network' ? ' (shared)' : '';
   const flags = [item.breaking ? 'breaking' : '', item.destructive ? 'destructive' : ''].filter(Boolean);
-  const reason = item.reason ? `: ${item.reason}` : '';
+  const reason = item.reason ? `: ${definitionReasonText(item.reason)}` : '';
   const marks = flags.length > 0 ? ` [${flags.join(', ')}]` : '';
   const needed = item.dependency ? ", needed by this set's entries" : '';
   const lines = [`  ${definitionStatus(item).padEnd(9)} ${name}${scope}${needed}${reason}${marks}`];
-  if (item.reason === 'definitionDiffers' || item.overwrite) {
+  if (isDefinitionOverwritable(item.reason) || item.overwrite) {
     lines.push(...definitionDiffLines(item.before, item.after).map((line) => `      ${line}`));
   }
   for (const issue of item.issues) {
@@ -164,7 +168,7 @@ export const entryName = (item: PromotionPlanEntry) => {
 
 const entryLines = (item: PromotionPlanEntry) => {
   const status = item.overwrite ? 'overwrite' : item.status;
-  const reason = item.reason ? `: ${item.reason}${item.detail ? ` (${item.detail})` : ''}` : '';
+  const reason = item.reason ? `: ${entryReasonText(item.reason, item.detail)}` : '';
   const lines = [`  ${status.padEnd(9)} ${item.action} ${entryName(item)}${reason}`];
   if (item.status === 'conflict' || item.overwrite) {
     for (const field of item.fields) {
@@ -184,10 +188,12 @@ const mediaLines = (plan: PromotionPlan) => {
   }
   return [
     `Media: ${plural(files.length, 'file', 'files')} to download, ${plural(folders, 'folder', 'folders')}`,
-    ...conflicts.map(
-      (conflict) =>
-        `  conflict  asset ${conflict.assetId}: ${conflict.reason}${conflict.detail ? ` (${conflict.detail})` : ''}`,
-    ),
+    ...conflicts.map((conflict) => {
+      // A folder's conflict says so in its detail (the plan lists folders with assets).
+      const folder = conflict.detail?.startsWith('folder:') === true;
+      const detail = folder ? null : conflict.detail;
+      return `  conflict  ${folder ? 'folder' : 'asset'} ${conflict.assetId}: ${mediaReasonText(conflict.reason, detail)}`;
+    }),
   ];
 };
 
@@ -219,19 +225,26 @@ const shipLines = (plan: PromotionPlan) => {
   return lines;
 };
 
+const RESTRICTED_TEXT = 'you cannot read every field of these types here';
+
 /**
- * What a refused pull kept of its plan: the conflicts and missing rights by ID (the pull keeps no titles or
- * content; a dry run shows them).
+ * What a refused pull kept of its plan: the conflicts and missing rights by ID (the pull keeps no reasons,
+ * titles, or content; a dry run shows them).
  */
 export const formatPlanSummary = (summary: PromotionPlanSummary): string => {
+  const restricted =
+    summary.restrictedEntries > 0
+      ? [`  ${plural(summary.restrictedEntries, 'entry', 'entries')} not shown: ${RESTRICTED_TEXT}`]
+      : [];
   const lines = [
     ...summary.definitions
       .filter((item) => item.action === 'conflict')
-      .map((item) => `  content type ${item.id}: ${item.reason ?? 'conflict'}`),
+      .map((item) => `  content type ${item.id}: conflict`),
     ...summary.entries
       .filter((item) => item.status === 'conflict')
-      .map((item) => `  entry ${item.entryId} (${item.locale}): ${item.reason ?? 'conflict'}`),
-    ...summary.media.conflicts.map((item) => `  media ${item.assetId}: ${item.reason}`),
+      .map((item) => `  entry ${item.entryId} (${item.locale}): conflict`),
+    ...restricted,
+    ...summary.media.conflicts.map((item) => `  media ${item.assetId}: ${mediaReasonText(item.reason)}`),
     ...summary.permissions.refused.map(
       (right) => `  missing right: ${right.kind} ${right.id ?? ''} ${right.action}`,
     ),
@@ -239,8 +252,33 @@ export const formatPlanSummary = (summary: PromotionPlanSummary): string => {
   return `${['What stopped it (run the dry run again for details):', ...lines].join('\n')}\n`;
 };
 
+type TargetMovedItem = { itemId?: unknown; entryId?: unknown; locale?: unknown };
+
+/**
+ * The entries a ship found changed here since the pull (409 PROMOTION_TARGET_MOVED `details`): those the
+ * shipper may read in full by ID and locale, the others as a count.
+ */
+export const formatTargetMoved = (details: unknown): string => {
+  const { items, hidden } = (details ?? {}) as { items?: unknown; hidden?: unknown };
+  const shown = Array.isArray(items) ? (items as TargetMovedItem[]) : [];
+  const lines = shown.map((item) => `  entry ${textOf(item.entryId) ?? '?'} (${textOf(item.locale) ?? '?'})`);
+  if (typeof hidden === 'number' && hidden > 0) {
+    lines.push(`  ${plural(hidden, 'more entry', 'more entries')}: ${RESTRICTED_TEXT}`);
+  }
+  if (lines.length === 0) {
+    return '';
+  }
+  return `${['Changed here since the pull:', ...lines].join('\n')}\n`;
+};
+
+/** Entries the caller may not read in full: counted, never listed (the plan says nothing else about them). */
+const restrictedLines = (plan: PromotionPlan) => {
+  const count = plan.entries.filter((item) => item.status === 'restricted').length;
+  return count === 0 ? [] : [`  ${plural(count, 'entry', 'entries')} not shown: ${RESTRICTED_TEXT}`];
+};
+
 /** The plan of a pull, as the dry run prints it. */
-export const formatPlan = (plan: PromotionPlan, environmentName: string): string => {
+export const formatPlan = (plan: PromotionDryRun, environmentName: string): string => {
   const set = plan.upstream.changeSet;
   const lines = [
     `Pull "${set.title}" (${set.id}, upstream snapshot ${set.shippedSeq}) from ${environmentName}`,
@@ -249,11 +287,18 @@ export const formatPlan = (plan: PromotionPlan, environmentName: string): string
     const { origin } = set.promotedFrom;
     lines.push(`  first shipped on ${origin.url} (workspace ${origin.siteKey}) as "${origin.title}"`);
   }
+  if (plan.alreadyPulled) {
+    // The server sends an empty plan then: the set here is what to look at.
+    const { changeSetId, status } = plan.alreadyPulled;
+    lines.push(`Already pulled (change set ${changeSetId}, status ${status}): nothing to pull again.`);
+    return `${lines.join('\n')}\n`;
+  }
   if (plan.definitions.length > 0) {
     lines.push('Schema:', ...plan.definitions.flatMap(definitionLine));
   }
   if (plan.entries.length > 0) {
-    lines.push('Entries:', ...plan.entries.flatMap(entryLines));
+    const shown = plan.entries.filter((item) => item.status !== 'restricted');
+    lines.push('Entries:', ...shown.flatMap(entryLines), ...restrictedLines(plan));
   }
   lines.push(...mediaLines(plan));
   if (plan.permissions.refused.length > 0) {
@@ -270,7 +315,9 @@ export const formatPlan = (plan: PromotionPlan, environmentName: string): string
       ? 'No conflicts: ready to pull.'
       : `${plural(plan.conflicts, 'conflict', 'conflicts')}: nothing is pulled until they are resolved.`,
   );
-  const differing = plan.definitions.filter((item) => item.reason === 'definitionDiffers' && !item.overwrite);
+  const differing = plan.definitions.filter(
+    (item) => isDefinitionOverwritable(item.reason) && !item.overwrite,
+  );
   if (differing.length > 0) {
     lines.push(
       "This set's entries need content types that differ in this workspace. To use the upstream's version, pass",
@@ -279,11 +326,11 @@ export const formatPlan = (plan: PromotionPlan, environmentName: string): string
     );
   }
   const overwritable = plan.entries.filter(
-    (item) => item.status === 'conflict' && item.reason === 'changedOnTarget' && !item.overwrite,
+    (item) => item.status === 'conflict' && isOverwritable(item.reason) && !item.overwrite,
   );
   if (overwritable.length > 0) {
     lines.push(
-      "To replace this workspace's content with the upstream's, pass --overwrite <entry ID>/<locale> for each of:",
+      "To take the upstream's content for these entries here, pass --overwrite <entry ID>/<locale> for each of:",
       ...overwritable.map((item) => `  ${item.entryId}/${item.locale}`),
     );
   }

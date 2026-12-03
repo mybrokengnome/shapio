@@ -1,9 +1,9 @@
-import type { Promotion, PromotionQuery, PullChangeSetInput } from '@shapio/client';
+import type { Promotion, PromotionList, PromotionQuery, PullChangeSetInput } from '@shapio/client';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { PUBLISHING_POLL_INTERVAL_MS } from '@/constants/publishing';
 import { apiClient } from './client';
 import { withCsrf } from './csrf';
-import { ACTIVE_PROMOTION_STATUSES, type PromotionList } from './promotionConstants';
+import { ACTIVE_PROMOTION_STATUSES } from './promotionConstants';
 import { queryKeys } from './queryKeys';
 
 const PROMOTIONS_PATH = '/api/admin/promotions';

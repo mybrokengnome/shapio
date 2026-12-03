@@ -327,13 +327,17 @@ describe('shared entries: snapshots, fan-out, events', () => {
     await drain();
     numbers.push(await seqOf(readerId));
     for (const seq of numbers) {
-      expect(await expectSameAsHome(seq)).not.toContain('Grace');
+      const names = await expectSameAsHome(seq);
+      expect(names).not.toContain('Grace');
+      expect(names).not.toContain('Grace v2');
     }
     await db()
       .transaction()
       .execute((trx) => contentPurgeRepository.purgeDeletedEntriesOfModels([author.definition.id], trx));
     for (const seq of numbers) {
-      expect(await expectSameAsHome(seq)).not.toContain('Grace');
+      const names = await expectSameAsHome(seq);
+      expect(names).not.toContain('Grace');
+      expect(names).not.toContain('Grace v2');
     }
   });
 
@@ -420,6 +424,49 @@ describe('shared entries: snapshots, fan-out, events', () => {
     expect(namesOf(await delivery(token, `/api/content/speakers?snapshot=${own}`))).toEqual(['Hopper']);
     await drain();
     await setHome(fresh, null);
+    await drain();
+  });
+
+  it('maps a pin taken after a type is homed again to the home’s new period, before the fan-out runs', async () => {
+    const badge = await createSharedDefinition(network, {
+      kind: 'collection',
+      apiKey: 'badge',
+      label: 'Badge',
+      fields: [{ apiKey: 'name', label: 'Name', type: 'string' }],
+    });
+    const first = await create(home, 'badge', { name: 'v1' });
+    await setHome(badge, PRIMARY_SITE_ID);
+    await drain();
+    const token = await deliveryToken(reader, [badge.definition.id]);
+    const linked = await seqOf(readerId);
+    expect(namesOf(await delivery(token, `/api/content/badges?snapshot=${linked}`))).toEqual(['v1']);
+
+    // Cleared: the home's badges are its own again; it edits one and adds another.
+    await setHome(badge, null);
+    await drain();
+    expectStatus(
+      await home.request('PUT', `/api/admin/content/badge/${first.id}`, {
+        expectedVersion: first.version,
+        data: { name: 'v2' },
+      }),
+      200,
+    );
+    expectStatus(await home.request('POST', `/api/admin/content/badge/${first.id}/publish`, {}), 200);
+    await create(home, 'badge', { name: 'only in cleared period' });
+
+    // Homed again; the reader publishes its own entry before the forced fan-out runs.
+    await setHome(badge, PRIMARY_SITE_ID);
+    await create(reader, 'tag', { name: 'Before the fan-out' });
+    const pinned = await seqOf(readerId);
+    const live = namesOf(await delivery(token, '/api/content/badges'));
+    expect(live).toEqual(['only in cleared period', 'v2']);
+    expect(namesOf(await delivery(token, `/api/content/badges?snapshot=${pinned}`))).toEqual(live);
+    // The earlier pin keeps the first period.
+    expect(namesOf(await delivery(token, `/api/content/badges?snapshot=${linked}`))).toEqual(['v1']);
+
+    await drain();
+    expect(namesOf(await delivery(token, `/api/content/badges?snapshot=${pinned}`))).toEqual(live);
+    await setHome(badge, null);
     await drain();
   });
 
@@ -640,7 +687,7 @@ describe('shared entries: snapshots, fan-out, events', () => {
           acknowledgeBreaking: true,
           acknowledgeDestructive: true,
         });
-        expect([200, 202]).toContain(response.statusCode);
+        expect(response.statusCode).toBe(202);
         await drain();
       };
       await Promise.all([

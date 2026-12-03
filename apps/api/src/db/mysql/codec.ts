@@ -87,10 +87,20 @@ export const encodeParameter = (value: unknown, index: number): unknown => {
 };
 
 /**
- * Decodes result columns: `TINYINT(1)` as boolean (MySQL's boolean), `DATE` as `YYYY-MM-DD` text.
- * DATETIME (UTC Dates), JSON (parsed), BIGINT/DECIMAL (strings) are decoded by the pool options.
+ * Decodes result columns: `TINYINT(1)` as boolean (MySQL's boolean), `DATE` as `YYYY-MM-DD` text, JSON
+ * with `JSON.parse` (as `pg` reads json and jsonb). DATETIME (UTC Dates) and BIGINT/DECIMAL (strings) are
+ * decoded by the pool options.
+ *
+ * JSON is parsed here because mysql2's own JSON parser follows `supportBigNumbers`, which the pool sets for
+ * BIGINT columns: it would read an integer beyond 2^53 inside a document (user content) as a string, where
+ * PostgreSQL and SQLite read a number.
  */
 export const typeCast: TypeCast = (field, next) => {
+  if (field.type === 'JSON') {
+    // MySQL reports JSON columns with the binary charset; their text is UTF-8 (the JSON spec).
+    const text = field.string('utf8');
+    return text === null ? null : (JSON.parse(text) as unknown);
+  }
   if (field.type === 'TINY' && field.length === 1) {
     const text = field.string();
     return text === null ? null : text !== '0';

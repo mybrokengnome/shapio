@@ -14,13 +14,17 @@ export const retryAfterMs = (response: Response, attempt: number) => {
 /**
  * A fetch that retries 429 answers, for `createClient({ fetch })`. Only for re-sendable bodies (JSON strings,
  * FormData, Blobs), which is what the client sends; streamed bodies need a body factory (see `send`).
+ * `waitOut` decides which 429 answers are waited out (default: all); the others are returned as they are.
  */
 export const createRateLimitedFetch =
-  (base: typeof globalThis.fetch = globalThis.fetch): typeof globalThis.fetch =>
+  (
+    base: typeof globalThis.fetch = globalThis.fetch,
+    waitOut: (response: Response) => Promise<boolean> = () => Promise.resolve(true),
+  ): typeof globalThis.fetch =>
   async (input, init) => {
     for (let attempt = 0; ; attempt += 1) {
       const response = await base(input, init);
-      if (response.status !== 429 || attempt >= MAX_RATE_LIMIT_RETRIES) {
+      if (response.status !== 429 || attempt >= MAX_RATE_LIMIT_RETRIES || !(await waitOut(response))) {
         return response;
       }
       await response.body?.cancel();

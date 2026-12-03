@@ -5,15 +5,18 @@ import {
   isModelDefinition,
   type ModelDefinition,
 } from '@shapio/schema';
-import type { Kysely, Transaction } from 'kysely';
+import type { Kysely, RawBuilder, Transaction } from 'kysely';
 import { schemaVersionToken } from '../constants/schemaLens.js';
+import type { MemberReads } from '../content/compiler/compile.js';
 import { compileModelRowFilters, everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
 import { queryInvalid } from '../content/compiler/types.js';
 import { snapshotInvalid } from '../content/errors.js';
+import { rowPrincipalOf } from '../content/homes.js';
 import { modelRouteOf } from '../content/model.js';
+import type { Database } from '../db/index.js';
 import type { DB } from '../db/types.js';
 import { AppError } from '../helpers/appError.js';
-import type { FieldMask, RowFilter } from '../permissions/types.js';
+import type { FieldMask, Principal, RowFilter } from '../permissions/types.js';
 import * as contentQueriesRepository from '../repositories/contentQueries.js';
 import * as contentRevisionsRepository from '../repositories/contentRevisions.js';
 import * as publicationsRepository from '../repositories/publications.js';
@@ -25,7 +28,8 @@ import type {
   SnapshotDiffArm,
   SnapshotEntryChange,
 } from '../repositories/snapshotDiff.js';
-import type { SchemaById, SchemaSnapshot } from '../schema/snapshot.js';
+import { familyHomesAtVersion } from '../schema/lens/views.js';
+import type { SchemaSnapshot } from '../schema/snapshot.js';
 import { activeLens, type ContentServiceContext } from './contentAccess.js';
 
 /**
@@ -201,14 +205,14 @@ const namedModel = (
 };
 
 type DiffArmsInput = {
+  /** The instance database, for the schema history (`familyHomesAtVersion`, cached). */
+  db: Database;
   /** The reading workspace. */
   siteId: string;
   from: number;
   to: number;
   /** The models to cover (the ones the caller may read). */
   modelIds: readonly string[];
-  /** Today's schema, for each model's family root. */
-  schema: SchemaById;
 };
 
 /**
@@ -223,7 +227,7 @@ export const sharedEntryDiffArms = async (
   input: DiffArmsInput,
   executor: Kysely<DB> | Transaction<DB>,
 ): Promise<SnapshotDiffArm[]> => {
-  const { siteId, from, to, modelIds, schema } = input;
+  const { siteId, from, to, modelIds } = input;
   if (to <= from || modelIds.length === 0) {
     return [];
   }
@@ -234,13 +238,17 @@ export const sharedEntryDiffArms = async (
   if (known.length === 0) {
     return [];
   }
-  const roots = [...new Set(modelIds.map((modelId) => schema.rootOf(modelId)))];
-  const homes = await snapshotDiffRepository.homesAtVersions(roots, known, executor);
+  // Each end's homes with the families as they were at its version, never today's (a kind that joined or
+  // left a homed family since is placed where it was, as pinned reads place it).
+  const homes = new Map<number, ReadonlyMap<string, string>>();
+  for (const version of new Set(known)) {
+    homes.set(version, await familyHomesAtVersion(input.db, siteId, version, executor));
+  }
   const homeAt = (version: number | null, modelId: string): string | null => {
-    const home = version === null ? undefined : homes.get(version)?.get(schema.rootOf(modelId));
+    const home = version === null ? undefined : homes.get(version)?.get(modelId);
     return home === undefined || home === siteId ? null : home;
   };
-  const homeIds = [...new Set([...homes.values()].flatMap((byRoot) => [...byRoot.values()]))].filter(
+  const homeIds = [...new Set([...homes.values()].flatMap((byModel) => [...byModel.values()]))].filter(
     (home) => home !== siteId,
   );
   if (homeIds.length === 0) {
@@ -275,6 +283,42 @@ export const sharedEntryDiffArms = async (
   return [...arms.values()];
 };
 
+export type DiffRowFilters = {
+  rowFilter: RawBuilder<unknown> | null;
+  homeRowFilter: RawBuilder<unknown> | null;
+};
+
+/**
+ * The diff's row filters (plan shared-content, D5): the caller's row rules on the workspace's own rows, and on
+ * rows read from a home's log the rules as `rowPrincipalOf` evaluates them there, so an "own entries" rule
+ * never matches a home's row (as the content reads do).
+ */
+export const diffRowFilters = (
+  readable: readonly ReadableModel[],
+  actor: Principal,
+  homeArms: readonly SnapshotDiffArm[],
+): DiffRowFilters => {
+  const filters = readable.map((model) => ({ modelId: model.definition.id, rowFilter: model.rowFilter }));
+  const homeReads: MemberReads = new Map(
+    homeArms.flatMap((arm) =>
+      (arm.modelIds ?? []).map(
+        (modelId) => [modelId, { siteId: arm.siteId, source: { kind: 'snapshot', seq: arm.to } }] as const,
+      ),
+    ),
+  );
+  const homeFilters = filters.filter((filter) => homeReads.has(filter.modelId));
+  const [first] = homeFilters;
+  // Every model of a home arm is read from another workspace, so `rowPrincipalOf` gives them one principal.
+  const homeRowFilter = first
+    ? compileModelRowFilters(homeFilters, rowPrincipalOf(actor, homeReads, first.modelId))
+    : null;
+  return { rowFilter: compileModelRowFilters(filters, actor), homeRowFilter };
+};
+
+/** No revision IDs for a home's rows: they are the home's history, which a read-only view never names. */
+const revisionIdShown = (siteId: string, item: SnapshotEntryChange, revisionId: string | null) =>
+  item.siteId === siteId ? revisionId : null;
+
 const boundedLimit = (limit: number | undefined) =>
   Math.min(Math.max(limit ?? SNAPSHOT_CHANGES_DEFAULT_LIMIT, 1), SNAPSHOT_CHANGES_MAX_LIMIT);
 
@@ -292,10 +336,7 @@ export const listSnapshotChanges = async (
   const readable = await readableModels(context);
   const byId = new Map(readable.map((model) => [model.definition.id, model]));
   const modelIds = [...byId.keys()];
-  const rowFilter = compileModelRowFilters(
-    readable.map((model) => ({ modelId: model.definition.id, rowFilter: model.rowFilter })),
-    context.actor,
-  );
+  const { rowFilter } = diffRowFilters(readable, context.actor, []);
   return contentQueriesRepository.withConsistentRead(async (trx) => {
     const current = await publicationsRepository.currentSeq(context.site.id, trx);
     const to = query.to ?? current;
@@ -312,7 +353,7 @@ export const listSnapshotChanges = async (
       throw queryInvalid('"from" must be between 0 and "to"');
     }
     const homeArms = await sharedEntryDiffArms(
-      { siteId: context.site.id, from, to, modelIds, schema: context.snapshot },
+      { db: context.db, siteId: context.site.id, from, to, modelIds },
       trx,
     );
     const page = await snapshotDiffRepository.listChanges(
@@ -323,7 +364,7 @@ export const listSnapshotChanges = async (
         after: query.after,
         limit: boundedLimit(query.limit),
         modelIds,
-        rowFilter,
+        ...diffRowFilters(readable, context.actor, homeArms),
         homeArms,
       },
       trx,
@@ -350,7 +391,7 @@ export const listSnapshotChanges = async (
                 locales: item.locales.map(({ locale, change, fromRevisionId, toRevisionId }) => ({
                   locale,
                   change,
-                  revisionId: toRevisionId ?? fromRevisionId,
+                  revisionId: revisionIdShown(context.site.id, item, toRevisionId ?? fromRevisionId),
                 })),
               },
             ]

@@ -1,4 +1,5 @@
 import type { DefinitionHome } from '@shapio/client';
+import type { TFunction } from 'i18next';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InfoHint } from '@/components/InfoHint';
@@ -28,10 +29,31 @@ type HomeProps = {
   kindCount: number;
 };
 
+/** The confirmation of clearing, setting, or moving the home (each needs read and publish where it applies). */
+const confirmationOf = (t: TFunction, label: string, home: DefinitionHome, target: string | null) => {
+  if (target === null) {
+    return {
+      title: t('sharedEntries.home.clearTitle', { label }),
+      description: t('sharedEntries.home.clearDescription', { workspace: home?.name ?? '' }),
+    };
+  }
+  if (home) {
+    return {
+      title: t('sharedEntries.home.moveTitle', { label, from: home.name, workspace: target }),
+      description: t('sharedEntries.home.moveDescription', { from: home.name, workspace: target }),
+    };
+  }
+  return {
+    title: t('sharedEntries.home.setTitle', { label, workspace: target }),
+    description: t('sharedEntries.home.setDescription', { workspace: target }),
+  };
+};
+
 /**
  * Where a shared content type's entries live (plan shared-content, D10): each workspace has its own, or they
  * are shared entries from one home workspace, edited there and read (and linked to) everywhere else. Changing
- * it needs `schema.create` on every workspace and is confirmed in place; `HOME_IN_USE` is explained below.
+ * it needs `schema.create` on every workspace, plus read and publish on the type in the old and the new home
+ * (`HOME_FORBIDDEN`, the server's message in the confirmation); `HOME_IN_USE` is explained below.
  */
 export const Home = ({ id, label, home, blocked, locked, onConflict, parentLabel, kindCount }: HomeProps) => {
   const { t } = useTranslation();
@@ -51,14 +73,7 @@ export const Home = ({ id, label, home, blocked, locked, onConflict, parentLabel
   const editable = canShare && !isKind;
   const target = choice === undefined ? undefined : nameOfId(choice);
   const familyNote = kindCount > 0 ? ` ${t('models.inheritance.scopeCascades', { count: kindCount })}` : '';
-  const title =
-    choice === undefined
-      ? t('sharedEntries.home.clearTitle', { label })
-      : t('sharedEntries.home.setTitle', { label, workspace: target ?? '' });
-  const description =
-    choice === undefined
-      ? t('sharedEntries.home.clearDescription', { workspace: home?.name ?? '' })
-      : t('sharedEntries.home.setDescription', { workspace: target ?? '' });
+  const { title, description } = confirmationOf(t, label, home, choice === undefined ? null : (target ?? ''));
   return (
     <PanelSection title={t('sharedEntries.home.title')}>
       <SelectControl

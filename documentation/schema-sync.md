@@ -247,6 +247,17 @@ workspace's content type straight to another workspace is not a `shapio schema s
 through the API ([Workspaces](workspaces.md#changing-the-scope)). `--version <n>` guards the change with the version you saw (default: the
 version the command reads first).
 
+A content type's [home workspace](workspaces.md#shared-entries), where its shared entries live, is set per
+instance, in the content type editor or through the API. It is never in schema files or the lock, so
+`shapio schema pull` does not write it and `shapio schema apply` never sets, moves, or clears one; change sets
+and [pulls between instances](environments.md) never do either. Set the home on each instance yourself. A change
+set or schema apply can move a content type into or out of a family that has a home (an `extends` change) only
+while the type has no entries; with entries it is refused with `403 HOME_FORBIDDEN`, and so is such a change made
+in the editor when it converts entries in the background. Clear the home in the content type editor, make the
+change, then set the home again ([Shared entries](workspaces.md#moving-content-and-shapes)).
+A content type with a home must stay shared with all workspaces (`SCHEMA_INVALID`, issue
+`HOME_REQUIRES_SHARED`).
+
 A lock written before per-workspace schemas (format 1) still works: all its definitions are shared, and it
 applies to every workspace. The next pull rewrites it in format 2. An old `shapio` CLI, or a tree without `sites/`, creates
 new definitions shared, as before.
@@ -292,6 +303,10 @@ set ships, in the same snapshot as the entries it publishes. The builder's **Shi
 as a one-item change set. The Schema-as-code page reads and writes the same canonical files and makes the same
 three-way check against the instance as `apply` (refusing when a definition changed on both sides), so files
 edited there and files pulled with the CLI round-trip.
+
+To move schema and content together from one instance to another, ship a change set on one and pull it into the
+other ([Environments](environments.md)). The pull goes through the same three-way check per definition, and the
+pulled set ships through the receiving workspace's own review.
 
 ## Git as a mirror (GitHub write-back)
 

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { StatusChip, type StatusTone } from '@/components/StatusChip';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { OpenInHome } from '@/features/Content/OpenInHome';
 import { cn } from '@/helpers/cn';
+import type { SharedEntryHome } from '@/hooks/useSharedEntryHomes';
 import type { CardMark, TimelineCard } from '../helpers/cards';
 
 const MARK_DISPLAY = {
@@ -21,10 +23,16 @@ const MARK_CLASSES = {
   removed: 'border-dashed bg-muted/40 animate-in fade-in duration-500',
 } as const satisfies Record<CardMark, string>;
 
-type CardProps = { card: TimelineCard; onOpen: (card: TimelineCard) => void };
+type CardProps = {
+  card: TimelineCard;
+  onOpen: (card: TimelineCard) => void;
+  /** Where the entry lives when it is a shared entry of another workspace: opened there, never as a version. */
+  home?: SharedEntryHome;
+  modelKey: string;
+};
 
 /** One entry as it was at the snapshot: cover, title, live locales, what happened to it, and its version. */
-export const Card = ({ card, onOpen }: CardProps) => {
+export const Card = ({ card, onOpen, home, modelKey }: CardProps) => {
   const { t } = useTranslation();
   const display = MARK_DISPLAY[card.mark];
   const title = card.title ?? t('snapshots.timeline.untitled');
@@ -61,16 +69,28 @@ export const Card = ({ card, onOpen }: CardProps) => {
             </Badge>
           ))}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-auto self-start"
-          aria-label={t('snapshots.timeline.openVersionOf', { title })}
-          onClick={() => onOpen(card)}
-        >
-          <History aria-hidden="true" />
-          {t('snapshots.timeline.openVersion')}
-        </Button>
+        {home ? (
+          <OpenInHome
+            home={home}
+            modelKey={modelKey}
+            entryId={card.id}
+            locale={card.locales[0]}
+            variant="ghost"
+            size="sm"
+            className="mt-auto self-start"
+          />
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-auto self-start"
+            aria-label={t('snapshots.timeline.openVersionOf', { title })}
+            onClick={() => onOpen(card)}
+          >
+            <History aria-hidden="true" />
+            {t('snapshots.timeline.openVersion')}
+          </Button>
+        )}
       </div>
     </li>
   );

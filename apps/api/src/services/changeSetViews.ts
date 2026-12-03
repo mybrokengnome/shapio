@@ -5,8 +5,14 @@ import {
   type FieldDefinition,
 } from '@shapio/schema';
 import { resolveModelById } from '../content/model.js';
-import { readPromotedFrom, readPromotionItem, type PromotedFrom } from '../content/promotion/format.js';
+import {
+  readPromotedFrom,
+  readPromotionItem,
+  readStagedMedia,
+  type PromotedFrom,
+} from '../content/promotion/format.js';
 import { createsEntryAtShip, itemEntryIdOf } from '../content/promotion/items.js';
+import { stagedBytesOf } from '../content/promotion/stagedMedia.js';
 import type { Database } from '../db/index.js';
 import { AppError } from '../helpers/appError.js';
 import type { PermissionEvaluator, Principal } from '../permissions/types.js';
@@ -104,6 +110,8 @@ export type ChangeSetSummaryView = {
    * last of `via`, or the origin) names the environment it was pulled through. Null for a set made here.
    */
   promotedFrom: PromotedFrom | null;
+  /** Bytes of the media files a pulled set keeps staged until it ships or is discarded; null when it keeps none. */
+  stagedMediaBytes: number | null;
 };
 
 export type ChangeSetView = Omit<ChangeSetSummaryView, 'approval'> & {
@@ -186,6 +194,7 @@ export const toSummary = (
   version: row.version,
   approval,
   promotedFrom: row.promoted_from === null ? null : readPromotedFrom(row.promoted_from),
+  stagedMediaBytes: row.promotion_media === null ? null : stagedBytesOf(readStagedMedia(row.promotion_media)),
 });
 
 type NamedRow = Pick<ChangeSetRow, 'created_by' | 'created_by_token'> &

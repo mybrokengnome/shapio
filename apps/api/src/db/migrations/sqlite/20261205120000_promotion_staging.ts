@@ -1,5 +1,10 @@
 import { sql, type Kysely } from 'kysely';
-import { ITEM_SHAPE_BEFORE, ITEM_SHAPE_PULLED } from '../20261205120000_promotion_staging.js';
+import {
+  ITEM_SHAPE_BEFORE,
+  ITEM_SHAPE_PULLED,
+  STAGED_PURGE_JOB,
+  stagedPurges,
+} from '../20261205120000_promotion_staging.js';
 import { rebuildWithCheck } from './rebuildWithCheck.js';
 
 /**
@@ -33,6 +38,14 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
 };
 
 export const down = async (db: Kysely<unknown>): Promise<void> => {
+  // The files sets still keep staged are purged by the media worker, as a discard does.
+  for (const purge of await stagedPurges(db)) {
+    await sql`
+      insert into "jobs" (type, payload, max_attempts, idempotency_key)
+      values (${STAGED_PURGE_JOB.type}, ${purge.payload}, ${STAGED_PURGE_JOB.maxAttempts}, ${purge.idempotencyKey})
+      on conflict do nothing
+    `.execute(db);
+  }
   await sql`alter table "change_sets" drop column "promotion_media"`.execute(db);
   await sql`delete from "change_set_items" where kind = 'entry' and entry_id is null`.execute(db);
   await rebuildItems(db, 'promotion_staging_down', false);

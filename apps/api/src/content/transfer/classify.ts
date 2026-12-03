@@ -1,5 +1,8 @@
 import { canonicalJson } from '@shapio/schema';
 import type { TargetHeadRow } from '../../repositories/transferImport.js';
+import type { SchemaSnapshot } from '../../schema/snapshot.js';
+import { homedElsewhere } from '../homes.js';
+import { resolveModelById } from '../model.js';
 import type { EntryRecord, HeadRecordInBundle } from './format.js';
 
 /**
@@ -47,14 +50,21 @@ export type ImportScope = {
   homeOf?: (modelId: string) => string | null;
 };
 
-/** Whether the model's entries live in a workspace other than `siteId` (plan shared-content D1). */
-export const homedElsewhere = (
-  homeOf: ((modelId: string) => string | null) | undefined,
-  modelId: string,
-  siteId: string,
-): boolean => {
-  const home = homeOf?.(modelId) ?? null;
-  return home !== null && home !== siteId;
+/**
+ * What an entry row of `modelId` names for the import's insert guard (`transferImportRepository.insertEntries`):
+ * its family's root and the model and its ancestors at the versions `snapshot` read (empty when it lacks it).
+ */
+export const importedFamilyOf = (snapshot: SchemaSnapshot, modelId: string) => {
+  const model = resolveModelById(snapshot, modelId);
+  return {
+    rootModelId: snapshot.rootOf(modelId),
+    family: model
+      ? [
+          { modelId, version: model.version },
+          ...[...model.ancestors].map(([id, ancestor]) => ({ modelId: id, version: ancestor.version })),
+        ]
+      : [],
+  };
 };
 
 /** Every revision ID the entry would write or point a head at. */
@@ -84,7 +94,7 @@ export const classifyEntry = (
   targetHeads: readonly TargetHeadRow[],
   scope: ImportScope,
 ): EntryClassification => {
-  if (homedElsewhere(scope.homeOf, entry.modelId, scope.siteId)) {
+  if (scope.homeOf && homedElsewhere({ homeOf: scope.homeOf }, scope.siteId, entry.modelId)) {
     // From the model alone, before the ID is looked at: whatever exists elsewhere, the answer is the same.
     return { kind: 'conflict', reason: 'sharedEntryHome', detail: SHARED_ENTRY_HOME_DETAIL };
   }

@@ -17,6 +17,7 @@ import { classOfChange, signOfChange } from '../../../ChangeSet/helpers/classifi
 import { DEFINITION_ACTION_DISPLAY, definitionReasonKey } from '../../constants';
 import { definitionChangesOf, olderClientsEffectAt } from '../../helpers/definitionChanges';
 import { canUseUpstream } from '../../helpers/planState';
+import { RerunButton } from '../RerunButton';
 
 const SIGN_CLASSES = {
   '+': 'text-success',
@@ -31,6 +32,8 @@ type DefinitionCardProps = {
   /** A dependency that differs here: the choice to take the upstream's version. */
   useUpstream: boolean;
   onUseUpstreamChange: (useUpstream: boolean) => void;
+  /** Runs the dry run again (offered when the plan calls this definition's choice out of date). */
+  onRerun: () => void;
 };
 
 /**
@@ -45,6 +48,7 @@ export const DefinitionCard = ({
   olderClients,
   useUpstream,
   onUseUpstreamChange,
+  onRerun,
 }: DefinitionCardProps) => {
   const { t } = useTranslation();
   const { definitionName } = useDefinitionName();
@@ -83,7 +87,10 @@ export const DefinitionCard = ({
           {definition.action === 'conflict' ? (
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           ) : null}
-          {t(definitionReasonKey(definition.reason))}
+          <span className="space-y-2">
+            <span className="block">{t(definitionReasonKey(definition.reason))}</span>
+            {definition.reason === 'staleOverwrite' ? <RerunButton onRerun={onRerun} /> : null}
+          </span>
         </p>
       ) : null}
       {changes.length > 0 ? (

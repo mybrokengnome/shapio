@@ -1,10 +1,13 @@
 import {
+  isDefinitionOverwritable,
   isOverwritable,
   type PromotionOverwrite,
   type PromotionPlan,
   type PromotionPlanDefinition,
   type PromotionPlanEntry,
 } from '@shapio/client';
+
+const STALE_OVERWRITE = 'staleOverwrite';
 
 /** The overwrite choices of a dry run, keyed by `entryKey` or `definitionKey`, as the request sends them. */
 export type OverwriteChoices = ReadonlyMap<string, PromotionOverwrite>;
@@ -23,7 +26,7 @@ export const definitionKey = (definition: Pick<PromotionPlanDefinition, 'id'>) =
  * can be overwritten. Any other definition conflict is fixed here first.
  */
 export const canUseUpstream = (definition: PromotionPlanDefinition) =>
-  definition.dependency && (definition.reason === 'definitionDiffers' || definition.overwrite);
+  definition.dependency && (isDefinitionOverwritable(definition.reason) || definition.overwrite);
 
 /**
  * An entry published on this workspace since (`changedOnTarget`), one live upstream that does not exist here
@@ -31,7 +34,8 @@ export const canUseUpstream = (definition: PromotionPlanDefinition) =>
  * entry, a missing locale...) is fixed on this workspace first.
  */
 export const canOverwrite = (entry: PromotionPlanEntry) =>
-  (entry.status === 'conflict' && isOverwritable(entry.reason)) || entry.overwrite;
+  entry.targetPin !== null &&
+  ((entry.status === 'conflict' && isOverwritable(entry.reason)) || entry.overwrite);
 
 /** The choice for a definition, when it was made against the definition as this plan sees it now. */
 export const definitionChoice = (
@@ -57,12 +61,27 @@ export const definitionOverwriteOf = (definition: PromotionPlanDefinition): Prom
   targetPin: definition.targetPin,
 });
 
-/** The choice to send for an entry locale: overwrite this workspace's content (its pin now). */
-export const entryOverwriteOf = (entry: PromotionPlanEntry): PromotionOverwrite => ({
-  entryId: entry.entryId,
-  locale: entry.locale,
-  targetPin: entry.targetPin,
-});
+/**
+ * The choice to send for an entry locale: overwrite this workspace's content (its pin now). Null for an entry
+ * the plan says nothing about (`restricted`, no pin).
+ */
+export const entryOverwriteOf = (entry: PromotionPlanEntry): PromotionOverwrite | null =>
+  entry.targetPin === null
+    ? null
+    : { entryId: entry.entryId, locale: entry.locale, targetPin: entry.targetPin };
+
+/**
+ * The choices the plan calls out of date (`staleOverwrite`: the state here changed since the dry run that offered
+ * them, or the server's signing secret did), by their keys. Dropping them runs the dry run again without them.
+ */
+export const staleChoiceKeys = (plan: PromotionPlan): string[] => [
+  ...plan.entries.filter((entry) => entry.reason === STALE_OVERWRITE).map(entryKey),
+  ...plan.definitions.filter((definition) => definition.reason === STALE_OVERWRITE).map(definitionKey),
+];
+
+/** Entry locales of content types the caller may not read in full: the plan says nothing else about them. */
+export const restrictedCount = (plan: PromotionPlan) =>
+  plan.entries.filter((entry) => entry.status === 'restricted').length;
 
 /** What still stops the pull, per kind; all zero means it can go. */
 export type PlanBlockers = {
@@ -74,6 +93,8 @@ export type PlanBlockers = {
   entries: number;
   /** Entries that can be overwritten but weren't chosen. */
   unchosen: number;
+  /** Entries of content types the caller may not read in full (a refused read right says so too). */
+  restricted: number;
   media: number;
   refused: number;
 };
@@ -88,6 +109,7 @@ export const planBlockers = (plan: PromotionPlan, choices: OverwriteChoices): Pl
     ).length,
     entries: conflicts.filter((entry) => !canOverwrite(entry)).length,
     unchosen: plan.entries.filter((entry) => canOverwrite(entry) && !entryChoice(entry, choices)).length,
+    restricted: restrictedCount(plan),
     media: plan.media.conflicts.length,
     refused: plan.permissions.refused.length,
   };
@@ -97,7 +119,7 @@ export const isBlocked = (blockers: PlanBlockers) => Object.values(blockers).som
 
 /**
  * The overwrites the dry run and the pull send: the chosen entries and definitions the plan still offers, each
- * with the hash of this workspace's state the plan saw.
+ * with the pin of this workspace's state the plan saw.
  */
 export const overwritesOf = (plan: PromotionPlan, choices: OverwriteChoices): PromotionOverwrite[] => [
   ...plan.entries.flatMap((entry) => (canOverwrite(entry) ? (entryChoice(entry, choices) ?? []) : [])),

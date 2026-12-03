@@ -23,6 +23,11 @@ curl -H "Authorization: Bearer $SHAPIO_DELIVERY_TOKEN" "$SHAPIO_URL/api/content/
 A publish in the middle of the build then cannot produce a site that mixes two moments. Deployment triggers
 carry the snapshot to build, and the [example site](example-site.md) pins every build this way.
 
+A pin covers [shared entries](workspaces.md#snapshots-and-shared-entries) too: each snapshot of a workspace
+records which snapshot of each home workspace it reads, so `?snapshot=42` serves the same authors forever. A
+home's change reaches the reading workspace's current number a moment after it is live (typically within a
+second), when that workspace takes its new number.
+
 `schemaVersion` is the schema delivery serves now; `schemaVersionToken` (server 0.9.0 or later) is the same
 version as a client names it ([Schema lenses](schema-lenses.md)). Old snapshots are read through the **current** schema,
 unless the request names a schema version: fields added since then are empty, removed fields are gone, and a
@@ -122,6 +127,11 @@ Things to know:
   entry's type implements, its parents' included (`["featurables"]`; `[]` for none). The entry is also in each
   of those lists, so refresh them too: `shapioTags.changed(entry.routeKey, entry.id, entry.interfaces)` gives
   their [cache tags](delivery-api.md#nextjs-cache-tags).
+- **Shared entries.** A workspace that reads [shared entries](workspaces.md#shared-entries) from a home
+  workspace takes a new number each time they change there. The diff between two of its numbers lists the
+  shared entries that changed in the home between the home snapshots those numbers read, with
+  `revisionId: null` (revisions belong to the home). When a content type got its home in between, the home's
+  entries are listed as `published`; when its home was cleared, as `unpublished`.
 - **Deleting a locale** removes its history, so later diffs no longer mention it.
 - `to` beyond the current snapshot is `400 SNAPSHOT_INVALID`; a token or signed-in user who may read no
   model (or an instance with no models yet) gets an empty list; anonymous callers get 401 unless the
@@ -200,7 +210,8 @@ Server-rendered frameworks with on-demand revalidation can refresh just the chan
 [webhook](publishing.md) for publish events at a route in your app, remember the snapshot you last handled,
 and revalidate the routes of the changed entries. The [Next.js starter](starters.md#incremental-rebuilds)
 does this end to end (`examples/next/src/app/api/revalidate/route.ts`, with slug lookups, the snapshot kept
-across restarts and pinned builds left alone). In outline:
+across restarts and pinned builds left alone). Subscribe to `shared_entries.changed` too when the site shows
+[shared entries](workspaces.md#events-and-deploys) from a home workspace. In outline:
 
 ```ts
 // app/api/shapio-changed/route.ts

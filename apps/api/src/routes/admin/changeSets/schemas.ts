@@ -144,6 +144,8 @@ const summaryFields = {
   approval: ChangeSetApprovalSummarySchema,
   /** A pulled set's provenance (origin, then every hop; the direct upstream's hop names the environment). */
   promotedFrom: Nullable(PromotedFromSchema),
+  /** Bytes of the media files a pulled set keeps staged until it ships or is discarded; null when it keeps none. */
+  stagedMediaBytes: NullableInteger,
 };
 
 export const ChangeSetSummarySchema = Type.Object(summaryFields);

@@ -9,8 +9,8 @@ the job queue) and its **media files** (local `MEDIA_PATH`, or an S3/R2 bucket).
 first. Also keep your project files (`shapio.config.ts`, `extensions/`) in version control, back up `.env`
 somewhere safe (never commit it: it holds `SESSION_SECRET` and the database password).
 
-Keep `SESSION_SECRET` with the backup if you set one: webhook secrets, deploy hook URLs and provider tokens are
-stored encrypted with a key derived from it, and app-user sessions and signed media URLs depend on it (without
+Keep `SESSION_SECRET` with the backup if you set one: webhook secrets, deploy hook URLs, provider tokens, and
+[environments'](environments.md) read tokens are stored encrypted with a key derived from it, and app-user sessions and signed media URLs depend on it (without
 `SESSION_SECRET`, the secret is generated once and kept in the database, so the database backup carries it).
 
 ## Back up
@@ -108,7 +108,8 @@ Never in a bundle: admin accounts, sessions, API tokens (create new delivery and
 target; the imported delivery roles are there to bind them to), webhook and deployment secrets. Webhooks and
 deployment connections are exported without their secrets (only `${ENV:…}` references travel) and are imported
 **disabled**: enter their secrets and enable them. Imported webhooks get a new signing secret, which import
-prints once.
+prints once. [Environments](environments.md) and the record of past pulls are not in a bundle either: add the
+environments again on the target.
 
 > **An import never changes an existing model.** If the target has a model or component in another form
 > than the bundle, the import is refused, with that model listed as a conflict. Reconcile the schema first,

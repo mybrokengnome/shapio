@@ -6,6 +6,7 @@ import * as publicationsRepository from '../../repositories/publications.js';
 import * as transferImportRepository from '../../repositories/transferImport.js';
 import { olderClientsOf, type OlderClientsReview } from '../../services/changeSetReviewOlderClients.js';
 import type { ChangeSetServiceContext } from '../../services/changeSets.js';
+import { createFullReadOf } from '../../services/entryReadAccess.js';
 import { assertCanCreate, assertCanManage } from '../../services/schemaAccess.js';
 import { assertWritable } from '../../services/schemaDefinitions.js';
 import { OTHER_WORKSPACE_DETAIL } from '../transfer/classify.js';
@@ -230,11 +231,24 @@ const refusedForDefinitions = async (context: ChangeSetServiceContext, drafts: r
   return refused;
 };
 
-/** Every model the set touches needs an unrestricted write grant (no field list, no row condition). */
+/**
+ * Every model the set touches needs unrestricted read and write grants (no field list, no row condition): a
+ * puller writes every field, and sees what the plan says about every entry (security review N2).
+ */
 const refusedForModels = async (context: ChangeSetServiceContext, entries: readonly EntryPlanItem[]) => {
   const refused: RefusedRight[] = [];
   const models = new Map(entries.map((entry) => [entry.modelId, entry]));
+  const fullReadOf = createFullReadOf(context);
   for (const [modelId, entry] of models) {
+    if (!(await fullReadOf(modelId))) {
+      refused.push({
+        kind: 'model',
+        id: modelId,
+        apiKey: entry.modelApiKey,
+        action: 'read',
+        message: 'Pulling needs a read grant on every field of this model, with no row condition',
+      });
+    }
     const policy = await context.permissions.evaluate(context.actor, { action: 'update', modelId });
     const unrestricted =
       hasUnrestrictedGrant(policy, 'write') && policy.rowFilter === null && policy.rowWriteMasks === null;
@@ -294,6 +308,19 @@ export const planPromotion = async (
     ...(await refusedForDefinitions(context, definitions.drafts)),
     ...(await refusedForModels(context, entries.items)),
   ];
+  // An entry stored here under another model the caller may not read in full: its item is `restricted` too.
+  if (
+    entries.items.some((item) => item.status === 'restricted') &&
+    !refused.some((right) => right.action === 'read')
+  ) {
+    refused.push({
+      kind: 'model',
+      id: null,
+      apiKey: null,
+      action: 'read',
+      message: 'Pulling needs a read grant on every field of every entry the change set touches here',
+    });
+  }
   const conflicts =
     definitions.items.filter((item) => item.action === 'conflict').length +
     entries.items.filter((item) => item.status === 'conflict').length +

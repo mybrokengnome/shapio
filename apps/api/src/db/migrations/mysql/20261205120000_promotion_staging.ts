@@ -1,7 +1,12 @@
 import { sql, type Kysely } from 'kysely';
 import { executeIdempotentDdl } from '../../ddl.js';
 import type { DB } from '../../types.js';
-import { ITEM_SHAPE_BEFORE, ITEM_SHAPE_PULLED } from '../20261205120000_promotion_staging.js';
+import {
+  ITEM_SHAPE_BEFORE,
+  ITEM_SHAPE_PULLED,
+  STAGED_PURGE_JOB,
+  stagedPurges,
+} from '../20261205120000_promotion_staging.js';
 
 /**
  * MySQL twin of `20261205120000_promotion_staging`. The shape check is swapped in one statement (drop and
@@ -22,6 +27,13 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
 };
 
 export const down = async (db: Kysely<unknown>): Promise<void> => {
+  // The files sets still keep staged are purged by the media worker, as a discard does.
+  for (const purge of await stagedPurges(db)) {
+    await sql`
+      insert ignore into \`jobs\` (\`type\`, \`payload\`, \`max_attempts\`, \`idempotency_key\`)
+      values (${STAGED_PURGE_JOB.type}, cast(${purge.payload} as json), ${STAGED_PURGE_JOB.maxAttempts}, ${purge.idempotencyKey})
+    `.execute(db);
+  }
   await sql`alter table \`change_sets\` drop column \`promotion_media\``.execute(db);
   await sql`delete from \`change_set_items\` where \`kind\` = 'entry' and \`entry_id\` is null`.execute(db);
   await swapShapeCheck(db, ITEM_SHAPE_BEFORE);

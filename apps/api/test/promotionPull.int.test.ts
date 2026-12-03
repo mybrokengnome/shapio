@@ -313,7 +313,7 @@ describe('pulling a change set (target side)', () => {
   });
 
   describe('dry run and rights', () => {
-    it('lists a changed target entry as a conflict, with a diff the puller may read only', async () => {
+    it('lists a changed target entry as a conflict for a full reader, and nothing per entry for a field-limited one', async () => {
       const entryId = await publishedEntry('On target');
       const setId = randomUUID();
       upstream.serve(setId, [
@@ -321,23 +321,31 @@ describe('pulling a change set (target side)', () => {
         entryRecord(entryId, { [titleId]: 'From dev', [bodyId]: 'secret' }, null),
         end,
       ]);
-      const reader = await limitedClient([{ action: 'read', fieldIds: [titleId] }, { action: 'update' }]);
+      const reader = await limitedClient([{ action: 'read' }, { action: 'update' }]);
       const plan = expectStatus(await dryRun(reader, setId), 200).json<Plan>();
       expect(plan.ok).toBe(false);
       const [item] = plan.entries;
       expect(item).toMatchObject({ entryId, status: 'conflict', reason: 'changedOnTarget' });
       // An opaque pin, never a content hash a reader could test guesses of hidden fields against.
       expect(item?.targetPin).toMatch(/^pin:[0-9a-f]{64}$/);
-      expect(item?.fields.map((field) => field.apiKey)).toEqual(['title']);
+      expect(item?.fields.map((field) => field.apiKey)).toEqual(['title', 'body']);
       // The title is what the item publishes, read under the schema the set forms.
       expect(item?.title).toBe('From dev');
       expect(plan.permissions.refused).toEqual([]);
 
-      // A puller who may not read the title field sees no title either.
-      const masked = await limitedClient([{ action: 'read', fieldIds: [bodyId] }, { action: 'update' }]);
-      const [hidden] = expectStatus(await dryRun(masked, setId), 200).json<Plan>().entries;
-      expect(hidden).toMatchObject({ entryId, title: null });
-      expect(hidden?.fields.map((field) => field.apiKey)).toEqual(['body']);
+      // A puller who may read only some fields learns nothing per entry (security review N2) and may not pull.
+      const masked = await limitedClient([{ action: 'read', fieldIds: [titleId] }, { action: 'update' }]);
+      const limited = expectStatus(await dryRun(masked, setId), 200).json<Plan>();
+      expect(limited.entries[0]).toMatchObject({
+        status: 'restricted',
+        reason: null,
+        title: null,
+        targetPin: null,
+        fields: [],
+      });
+      expect(limited.permissions.refused).toEqual([
+        expect.objectContaining({ kind: 'model', action: 'read' }),
+      ]);
     });
 
     it('refuses a field-limited write grant, in the dry run and in the pull', async () => {
@@ -533,8 +541,14 @@ describe('pulling a change set (target side)', () => {
       });
       const again = await pull(admin, setId);
       expect(again.status).toBe('refused');
-      // Refused only because the overwrite was not chosen again (the target entry still differs).
-      expect(again.plan?.entries.map((entry) => entry.reason)).toContain('changedOnTarget');
+      // Refused only because the overwrite was not chosen again (the target entry still differs). The pull keeps
+      // statuses only; the dry run names the reason.
+      expect(again.plan?.entries.map((entry) => entry.status)).toContain('conflict');
+      expect(
+        expectStatus(await dryRun(admin, setId), 200)
+          .json<Plan>()
+          .entries.map((entry) => entry.reason),
+      ).toContain('changedOnTarget');
     });
   });
 

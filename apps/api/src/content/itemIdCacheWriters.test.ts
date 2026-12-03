@@ -35,7 +35,7 @@ const AUDITED: ReadonlyArray<{ file: string; pattern: string; count: number; why
     file: 'content/write/heads.ts',
     pattern: 'repo',
     count: 7,
-    why: 'writeDraft (save, autosave, fan-out, restore, duplicate), publishDraft (autosave revision + published head), movePublishedHead (publish, restore to snapshot, pulled item), pointDraftAt (a pulled item\'s draft follows its revision)',
+    why: "writeDraft (save, autosave, fan-out, restore, duplicate), publishDraft (autosave revision + published head), movePublishedHead (publish, restore to snapshot, pulled item), pointDraftAt (a pulled item's draft follows its revision)",
   },
   {
     file: 'content/write/heads.ts',

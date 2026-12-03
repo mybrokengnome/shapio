@@ -1,4 +1,11 @@
-import { createClient, ShapioApiError, type Environment, type ShapioClient } from '@shapio/client';
+import {
+  createClient,
+  PROMOTION_ERROR_CODES,
+  ShapioApiError,
+  type Environment,
+  type PromotionUpstreamBusyDetails,
+  type ShapioClient,
+} from '@shapio/client';
 import {
   CONNECTION_FLAGS,
   CONNECTION_USAGE,
@@ -21,12 +28,34 @@ export const EXIT_OK = 0;
 export const EXIT_FAILED = 1;
 export const EXIT_CONFLICTS = 2;
 
+/** The error code of a 429 answer (read from a copy, so the client still reads the body). */
+const codeOf = async (response: Response): Promise<string | undefined> => {
+  try {
+    const body = (await response.clone().json()) as { error?: { code?: unknown } };
+    return typeof body.error?.code === 'string' ? body.error.code : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** 429 answers reported at once with their wait, never waited out (the wait can be minutes). */
+const REPORTED_BUSY: ReadonlySet<string> = new Set([
+  PROMOTION_ERROR_CODES.upstreamBusy,
+  PROMOTION_ERROR_CODES.dryRunBusy,
+]);
+
+/**
+ * This instance's own request rate limit is waited out; the upstream's (relayed as PROMOTION_UPSTREAM_BUSY) and
+ * a busy dry run (PROMOTION_DRY_RUN_BUSY) are reported at once instead.
+ */
+const waitOutOwnLimit = async (response: Response) => !REPORTED_BUSY.has((await codeOf(response)) ?? '');
+
 export const clientFor = (connection: ConnectionOptions): ShapioClient =>
   createClient({
     baseUrl: connection.baseUrl,
     token: connection.token,
     ...(connection.site ? { site: connection.site } : {}),
-    fetch: createRateLimitedFetch(),
+    fetch: createRateLimitedFetch(globalThis.fetch, waitOutOwnLimit),
   });
 
 /** The connection from `--url`, `--token`, and `--workspace` (or their variables), and a client for it. */
@@ -52,12 +81,33 @@ export const findEnvironment = async (client: ShapioClient, ref: string): Promis
   return found;
 };
 
-/** One line for a refusal or failure: the server's code and message (plain text), never a stack. */
+const retryAfterOf = (details: unknown) => {
+  const seconds = (details as Partial<PromotionUpstreamBusyDetails> | undefined)?.retryAfter;
+  return typeof seconds === 'number' ? seconds : undefined;
+};
+
+/**
+ * One line for a refusal or failure: the server's code and message (plain text), never a stack. The upstream's
+ * rate limit reads as a plain sentence with the wait.
+ */
 export const describeError = (error: unknown): string => {
   if (error instanceof ShapioApiError) {
-    return `${error.code}: ${error.message}`;
+    return describeCode(error.code, error.message, error.details);
   }
   return error instanceof Error ? error.message : String(error);
+};
+
+/** `describeError` for an error a pull keeps (`Promotion.error`) or the server answered. */
+export const describeCode = (code: string, message: string, details?: unknown): string => {
+  const seconds = retryAfterOf(details);
+  const again = `try again ${seconds === undefined ? 'when it is done' : `in ${seconds} seconds`}`;
+  if (code === PROMOTION_ERROR_CODES.upstreamBusy) {
+    return `the upstream is rate limiting; try again ${seconds === undefined ? 'later' : `in ${seconds} seconds`}`;
+  }
+  if (code === PROMOTION_ERROR_CODES.dryRunBusy) {
+    return `another dry run is in progress; ${again}`;
+  }
+  return `${code}: ${message}`;
 };
 
 /**

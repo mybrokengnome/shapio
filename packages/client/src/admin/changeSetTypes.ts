@@ -167,6 +167,8 @@ export type ChangeSetSummary = {
   approval: ChangeSetApprovalSummary;
   /** A set pulled from another instance: its origin and every hop since; null for every other set. */
   promotedFrom: PromotedFrom | null;
+  /** Bytes of media files a pulled set keeps staged until it ships or is discarded; null when it keeps none. */
+  stagedMediaBytes: number | null;
 };
 
 export type ChangeSet = Omit<ChangeSetSummary, 'approval'> & {
@@ -429,11 +431,14 @@ export const SNAPSHOT_SOURCES = [
   'conversion',
   'import',
   'kind_change',
-  /** Taken because a home workspace's shared entries changed (see `Snapshot.home`). */
+  /** Taken because a home workspace's shared entries changed (see `Snapshot.homes`). */
   'shared',
   'legacy',
 ] as const;
 export type SnapshotSource = (typeof SNAPSHOT_SOURCES)[number];
+
+/** A home workspace a snapshot number reads shared entries from, at the home's own number `snapshot`. */
+export type SnapshotHome = { id: string; key: string | null; name: string | null; snapshot: number };
 
 export type Snapshot = {
   seq: number;
@@ -441,11 +446,14 @@ export type Snapshot = {
   source: SnapshotSource;
   changeSetId: string | null;
   changeSetTitle: string | null;
+  /** The change set that took the number, with its workspace (another workspace's set when it converted content here). */
+  changeSet: { id: string; title: string; site: { id: string; key: string } } | null;
   /**
-   * On `shared` numbers: the home workspace whose shared entries changed and the home's snapshot number this
-   * one reads them at (`key` and `name` null once the home was deleted); null otherwise.
+   * The home workspaces this number reads shared entries from, each with the home's snapshot number it reads
+   * at (`key` and `name` null once the home was deleted): the home whose shared entries changed on a `shared`
+   * number, or every home a workspace's first number after it appeared links. Empty for most numbers.
    */
-  home: { id: string; key: string | null; name: string | null; snapshot: number } | null;
+  homes: SnapshotHome[];
   /** `name`: the admin's or token's name; null for the system, or once the admin or token is deleted. */
   actor: { type: string; id: string | null; name: string | null };
   changedEntries: number;

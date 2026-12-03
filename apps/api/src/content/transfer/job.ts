@@ -12,8 +12,9 @@ import type { NetworkSchema, SchemaSnapshot } from '../../schema/snapshot.js';
 import { buildContentContext } from '../../services/contentContext.js';
 import { deleteEntry } from '../../services/contentEntries.js';
 import { findPreSitesSite, getSiteRef } from '../../services/sites.js';
+import { homedElsewhere } from '../homes.js';
 import { openStoredBundle, removeStoredBundle, type StoredBundle } from './bundleFile.js';
-import { homedElsewhere } from './classify.js';
+import { importedFamilyOf } from './classify.js';
 import type { AppUserRecord, BundleRecord, EntryRecord, MediaAssetRecord } from './format.js';
 import { importEntry } from './importEntry.js';
 import { importMediaBatch } from './importMedia.js';
@@ -205,32 +206,49 @@ const loadSiteSnapshot = async (run: Run): Promise<SchemaSnapshot> =>
 /**
  * Entry rows first (IDs only), so relations between bundle entries resolve whatever their order. Entries of a
  * model the target does not have, or of a type whose entries live in another workspace (plan shared-content D9),
- * get no row: the content phase reports them, and nothing of them is written here.
+ * get no row: the content phase reports them, and nothing of them is written here. The insert re-checks homes
+ * and scopes under the models' rows (a home set since the snapshot was read); a row it refuses is reported by the
+ * content phase too, as `sharedEntryHome` when its type is homed elsewhere. A row whose family changed since
+ * the snapshot (a re-parent) is not inserted: the schema is read again and the row retried under it.
  */
-const importEntryRows = (run: Run, snapshot: SchemaSnapshot) =>
-  forEachBatch<EntryRecord>(run, 'entry', async (batch) => {
+const importEntryRows = (run: Run, initial: SchemaSnapshot) => {
+  let snapshot = initial;
+  return forEachBatch<EntryRecord>(run, 'entry', async (batch) => {
     // This site's accounts only: another site's account never owns an entry here.
     const owners = await transferImportRepository.findAppUsers(
       run.payload.siteId,
       batch.flatMap((entry) => (entry.ownerAppUserId ? [entry.ownerAppUserId] : [])),
       [],
     );
-    await transferImportRepository.insertEntries(
-      run.payload.siteId,
-      batch
+    let pending: readonly EntryRecord[] = batch;
+    for (let attempt = 0; pending.length > 0; attempt += 1) {
+      if (attempt > 0) {
+        if (attempt > SCHEMA_RELOADS) {
+          // Retried by the job (with backoff) from this batch's checkpoint.
+          throw new Error('The schema kept changing while the import created its entries');
+        }
+        snapshot = await loadSiteSnapshot(run);
+      }
+      const current = snapshot;
+      const rows = pending
         .filter(
           (entry) =>
-            snapshot.byId.has(entry.modelId) &&
-            !homedElsewhere(snapshot.homeOf, entry.modelId, run.payload.siteId),
+            current.byId.has(entry.modelId) && !homedElsewhere(current, run.payload.siteId, entry.modelId),
         )
         .map((entry) => ({
           ...entry,
+          ...importedFamilyOf(current, entry.modelId),
           ownerAppUserId:
             entry.ownerAppUserId && owners.ids.has(entry.ownerAppUserId) ? entry.ownerAppUserId : null,
-        })),
-      run.deps.db,
-    );
+        }));
+      const refused = await transferImportRepository.insertEntries(run.payload.siteId, rows, run.deps.db);
+      pending = pending.filter((entry) => refused.moved.has(entry.id));
+    }
   });
+};
+
+/** Schema reads again within one batch of entry rows when families keep changing under it. */
+const SCHEMA_RELOADS = 3;
 
 /** Problems with one entry (invalid data, a conflict, a constraint the bundle breaks) are reported, not retried. */
 const entryFailure = (error: unknown): Omit<ImportError, 'id'> | undefined => {

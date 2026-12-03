@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startInstances, type InstanceClient, type TestInstances } from './helpers/instances.js';
 import { buildUploadForm, createPng, type MediaAssetBody, type UploadGrantBody } from './helpers/media.js';
+import { createRoleToken } from './helpers/schemaAdmin.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
@@ -151,15 +152,15 @@ describe('pulling change sets from a real upstream instance', { timeout: 240_000
   let imageId: string;
 
   /** Dry run, pull, wait for the pull, then ship the arrived set on the target. */
-  const pullAndShip = async (upstreamSetId: string) => {
+  const pullAndShip = async (upstreamSetId: string, through = environmentId) => {
     const plan = answerOf<Plan>(
-      await target.post(`/api/admin/environments/${environmentId}/dry-run`, { changeSetId: upstreamSetId }),
+      await target.post(`/api/admin/environments/${through}/dry-run`, { changeSetId: upstreamSetId }),
       200,
       'dry run',
     );
     expect(plan.ok).toBe(true);
     const started = answerOf<Promotion>(
-      await target.post('/api/admin/promotions', { environmentId, changeSetId: upstreamSetId }),
+      await target.post('/api/admin/promotions', { environmentId: through, changeSetId: upstreamSetId }),
       202,
       'pull',
     );
@@ -399,6 +400,115 @@ describe('pulling change sets from a real upstream instance', { timeout: 240_000
     expect(again.status).toBe(409);
     expect(again.body).toMatchObject({ error: { code: 'PROMOTION_ALREADY_PULLED' } });
   });
+  it('pulls an entry again after a field it held was removed, inside a component too, without a false conflict', async () => {
+    // Correctness review (second pass, 1): the target cuts a removed field's value when it ships a pulled entry
+    // while the upstream's revisions keep it; both sides hash only the fields the schema has. Pulled through an
+    // environment with its own token: the upstream limits bundle downloads per token.
+    const upstream = instances.get('dev');
+    const own = answerOf<{ id: string }>(
+      await target.post('/api/admin/environments', {
+        name: 'Dev, removed fields',
+        url: upstream.url,
+        upstreamSiteKey: upstream.workspaceKey,
+        token: await createRoleToken(upstream.database.db, 'owner'),
+        allowPrivateNetwork: true,
+      }),
+      201,
+      'create environment',
+    ).id;
+    const memoId = randomUUID();
+    const noteId = randomUUID();
+    const putDefinition = (setId: string, category: string, definition: object, baseVersion: number | null) =>
+      dev.put(`/api/admin/change-sets/${setId}/schema/${(definition as { id: string }).id}`, {
+        category,
+        definition,
+        baseVersion,
+      });
+    const memo = (fields: object[]) => ({
+      id: memoId,
+      kind: 'component',
+      apiKey: 'memo',
+      label: 'Memo',
+      fields,
+    });
+    const note = (fields: object[]) => ({
+      id: noteId,
+      kind: 'collection',
+      apiKey: 'note',
+      label: 'Note',
+      fields,
+    });
+    const memoField = { apiKey: 'memo', label: 'Memo', type: 'component', settings: { component: memoId } };
+    const title = { apiKey: 'title', label: 'Title', type: 'string', required: true };
+    const text = { apiKey: 'text', label: 'Text', type: 'string' };
+    const old = { apiKey: 'old', label: 'Old', type: 'string' };
+
+    const models = await createSet(dev, 'Notes');
+    answerOf(await putDefinition(models, 'component', memo([text, old]), null), 200, 'draft memo');
+    answerOf(await putDefinition(models, 'model', note([title, old, memoField]), null), 200, 'draft note');
+    await ship(dev, models);
+    await pullAndShip(models, own);
+
+    const entry = await createEntry(dev, 'note', {
+      title: 'A',
+      old: 'legacy',
+      memo: { text: 'inner', old: 'inner legacy' },
+    });
+    const first = await createSet(dev, 'Note A');
+    await addItem(dev, first, 'note', entry.id);
+    await ship(dev, first);
+    await pullAndShip(first, own);
+
+    // Step 1: the field goes, on the model and inside the component.
+    const removal = await createSet(dev, 'Remove old');
+    const fieldsOf = async (path: string) =>
+      answerOf<{ version: number; definition: { fields: Array<Record<string, unknown>> } }>(
+        await dev.get(path),
+        200,
+        path,
+      );
+    const noteNow = await fieldsOf(`/api/admin/models/${noteId}`);
+    const memoNow = await fieldsOf(`/api/admin/components/${memoId}`);
+    const keep = (fields: Array<Record<string, unknown>>) => fields.filter((field) => field.apiKey !== 'old');
+    answerOf(
+      await putDefinition(removal, 'component', memo(keep(memoNow.definition.fields)), memoNow.version),
+      200,
+      'remove old from memo',
+    );
+    answerOf(
+      await putDefinition(removal, 'model', note(keep(noteNow.definition.fields)), noteNow.version),
+      200,
+      'remove old from note',
+    );
+    await ship(dev, removal);
+    await pullAndShip(removal, own);
+
+    // Steps 2 and 3: the entry is edited upstream and pulled twice; the second pull used to be refused.
+    for (const [round, words] of [
+      [1, 'second'],
+      [2, 'third'],
+    ] as const) {
+      answerOf(
+        await dev.put(`/api/admin/content/note/${entry.id}`, {
+          locale: 'en',
+          expectedVersion: (await getEntry(dev, 'note', entry.id)).body.version,
+          data: { title: `A, ${words}`, memo: { text: `inner, ${words}` } },
+        }),
+        200,
+        `edit A (${round})`,
+      );
+      const edit = await createSet(dev, `Edit A ${round}`);
+      await addItem(dev, edit, 'note', entry.id);
+      await ship(dev, edit);
+      const { plan } = await pullAndShip(edit, own);
+      expect(plan.entries).toEqual([expect.objectContaining({ entryId: entry.id, status: 'updated' })]);
+    }
+    expect((await getEntry(target, 'note', entry.id)).body).toMatchObject({
+      status: 'published',
+      data: { title: 'A, third', memo: { text: 'inner, third' } },
+    });
+  });
+
   describe('a model created live on the upstream, outside any change set', () => {
     let modelId: string;
     let entryId: string;

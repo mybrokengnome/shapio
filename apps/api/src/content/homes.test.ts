@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { SchemaById } from '../schema/snapshot.js';
-import { homedElsewhere, homeElsewhere, liveHomes, readSiteOf, readsElsewhere, rowPrincipalOf } from './homes.js';
+import {
+  homedElsewhere,
+  homeElsewhere,
+  liveHomes,
+  readSiteOf,
+  readsElsewhere,
+  rowPrincipalOf,
+} from './homes.js';
 
 const HOME = 'home-site';
 const READER = 'reader-site';

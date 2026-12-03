@@ -5,6 +5,7 @@ import type { DB } from '../../db/types.js';
 import * as contentGuardsRepository from '../../repositories/contentGuards.js';
 import * as entriesRepository from '../../repositories/entries.js';
 import type { EntryRow } from '../../repositories/entries.js';
+import * as entryHeadsRepository from '../../repositories/entryHeads.js';
 import { imageUsesOf } from '../health/imageUses.js';
 import type { ContentModel } from '../model.js';
 import {
@@ -52,6 +53,19 @@ const onTargetSite = (entry: EntrySite, siteId: string, homeOf: HomeOf | undefin
 export type TargetCheckOptions = {
   siteId: string;
   lock: boolean;
+  /**
+   * Whether the write publishes the links it is checked for (default: `lock`). Only published links count
+   * across workspaces (D6), so only then are another workspace's shared entries held against the home's delete
+   * (`lockSharedEntryLinks`); a draft save takes no lock on another workspace.
+   */
+  linkLock?: boolean;
+  /**
+   * The relation targets the stored document the write is based on already holds. Given, a link to another
+   * workspace's shared entry that is not among them is new, and a new link needs the entry to have a published
+   * version (a reader workspace only sees published entries); otherwise it reads as missing, like any unknown ID
+   * (plan shared-content, D8). A link already stored stays valid when the home unpublishes its target.
+   */
+  existingTargets?: ReadonlySet<string>;
   storedMediaIds?: ReadonlySet<string>;
   /**
    * The relation targets the body itself names, by the position they are written at (`relationsByPath`). Given,
@@ -273,36 +287,44 @@ const liveIdsOfAnyModel = async (
     .map((entry) => entry.id);
 
 /**
- * In a write transaction, holds the shared entries of other workspaces the write links to FOR SHARE until commit
- * and re-reads whether they are live (plan shared-content, D8): the home's delete locks the entry FOR UPDATE
- * before it counts the links, so either it sees this write's link or this write sees the entry deleted. Entries
- * of the write's own workspace are not locked, as before: their delete and the write share one workspace.
+ * The shared entries of other workspaces among `entries` as the write may use them (plan shared-content, D8):
+ * held against the home's delete and re-read when the write publishes links (`linkLock`), and, for links the
+ * stored document does not hold yet (`existingTargets`), only when they have a published version. One that
+ * fails is dropped from `entries`, so it reads as missing.
  */
-const lockSharedTargets = async (
+const checkSharedTargets = async (
   executor: Executor,
   entries: Map<string, EntryRow>,
   siteId: string,
-  lock: boolean,
+  options: { linkLock: boolean; existingTargets?: ReadonlySet<string> },
 ): Promise<void> => {
   const shared = [...entries.values()].filter((entry) => entry.site_id !== siteId).map((entry) => entry.id);
-  if (!lock || !executor.isTransaction || shared.length === 0) {
+  if (shared.length === 0) {
     return;
   }
-  const locked = new Map(
-    (await contentGuardsRepository.lockEntries(shared, executor as Transaction<DB>)).map((row) => [
-      row.id,
-      row,
-    ]),
-  );
-  for (const id of shared) {
-    const row = locked.get(id);
-    const entry = entries.get(id);
-    if (!row || !entry) {
-      entries.delete(id);
-    } else {
-      entries.set(id, { ...entry, deleted_at: row.deleted_at });
+  if (options.linkLock && executor.isTransaction) {
+    await contentGuardsRepository.lockSharedEntryLinks(shared, executor as Transaction<DB>);
+    // Read again under the lock: a delete that committed while this write waited reads as deleted.
+    const current = new Map(
+      (await entriesRepository.findByIds(shared, executor)).map((row) => [row.id, row]),
+    );
+    for (const id of shared) {
+      const row = current.get(id);
+      if (row) {
+        entries.set(id, row);
+      } else {
+        entries.delete(id);
+      }
     }
   }
+  const added = shared.filter((id) => options.existingTargets && !options.existingTargets.has(id));
+  if (added.length === 0) {
+    return;
+  }
+  const published = new Set(
+    (await entryHeadsRepository.findPublishedLocales(added, executor)).map((row) => row.entry_id),
+  );
+  added.filter((id) => !published.has(id)).forEach((id) => entries.delete(id));
 };
 
 /**
@@ -316,7 +338,7 @@ const findRelationIssues = async (
   references: readonly RelationReference[],
   siteId: string,
   homeOf: HomeOf | undefined,
-  lock: boolean,
+  shared: { linkLock: boolean; existingTargets?: ReadonlySet<string> },
   sent?: ReadonlyMap<string, ReadonlySet<string>>,
 ): Promise<ContentIssue[]> => {
   const named = (reference: RelationReference, id: string) =>
@@ -327,7 +349,7 @@ const findRelationIssues = async (
       .filter((entry) => onTargetSite(entry, siteId, homeOf))
       .map((entry) => [entry.id, entry]),
   );
-  await lockSharedTargets(executor, entries, siteId, lock);
+  await checkSharedTargets(executor, entries, siteId, shared);
   const accepted = (reference: RelationReference, id: string) => {
     const entry = entries.get(id);
     if (!entry) {
@@ -349,9 +371,11 @@ const findRelationIssues = async (
       .map((id) => ({
         path: reference.path,
         code: 'RELATION_TARGET_MISSING' as const,
+        // One wording for an unknown ID, a deleted entry, an entry of a type the field does not take, and a
+        // shared entry this workspace may not link (plan shared-content, D8): none tells them apart.
         message: reference.accepts
-          ? `entry ${id} is not ${reference.accepts}`
-          : `entry ${id} does not exist in the target model in this workspace`,
+          ? `entry ${id} does not exist or cannot be linked from this workspace; this field takes ${reference.accepts}`
+          : `entry ${id} does not exist or cannot be linked from this workspace`,
       })),
   );
 };
@@ -410,7 +434,10 @@ export const findTargetIssues = async (
     outcome.relations,
     options.siteId,
     outcome.homeOf,
-    options.lock,
+    {
+      linkLock: options.linkLock ?? options.lock,
+      ...(options.existingTargets ? { existingTargets: options.existingTargets } : {}),
+    },
     options.sentRelations,
   )),
   ...(await findMediaIssues(executor, outcome.media, options)),
@@ -418,7 +445,7 @@ export const findTargetIssues = async (
 
 /**
  * Relation and media targets of a validated document on the entry's site, checked (and media locked) in the
- * write transaction.
+ * write transaction of a publish: links to another workspace's shared entries are held against its delete.
  */
 export const assertTargets = async (
   trx: Transaction<DB>,
@@ -437,3 +464,28 @@ export const assertTargets = async (
     throw contentInvalid(issues);
   }
 };
+
+/**
+ * `assertTargets` for a draft write (create, save, autosave, restore, duplicate): no lock on another workspace,
+ * and a new link to another workspace's shared entry needs it published (`existingTargets`: the targets of the
+ * stored document the write is based on; empty for a new entry).
+ */
+export const assertDraftTargets = async (
+  trx: Transaction<DB>,
+  outcome: TargetOutcome,
+  siteId: string,
+  options: {
+    existingTargets: ReadonlySet<string>;
+    storedMediaIds?: ReadonlySet<string>;
+    sentRelations?: ReadonlyMap<string, ReadonlySet<string>>;
+  },
+) => {
+  const issues = await findTargetIssues(trx, outcome, { siteId, lock: true, linkLock: false, ...options });
+  if (issues.length > 0) {
+    throw contentInvalid(issues);
+  }
+};
+
+/** Every relation target ID a stored document (storage form) holds, components and zone items included. */
+export const relationTargetIdsOf = (model: ContentModel, data: Readonly<ContentData> | undefined) =>
+  new Set(data ? [...relationsByPath(model, data).values()].flatMap((ids) => [...ids]) : []);

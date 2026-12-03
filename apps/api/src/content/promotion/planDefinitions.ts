@@ -28,7 +28,13 @@ import { promotionPin } from './hash.js';
  * see `decideDependency`.
  */
 export type DefinitionConflictReason =
-  SyncConflictReason | 'otherWorkspace' | 'otherScope' | 'invalid' | 'definitionDiffers';
+  | SyncConflictReason
+  | 'otherWorkspace'
+  | 'otherScope'
+  | 'invalid'
+  | 'definitionDiffers'
+  /** An overwrite choice whose pin is out of date (changed here since the dry run, or the signing secret did): run it again. */
+  | 'staleOverwrite';
 
 export type DefinitionPlanItem = {
   id: string;
@@ -213,14 +219,16 @@ export const decideDependency = async (
   if ((await hashDefinition(after)) === active.hash) {
     return { item: null };
   }
-  const chosen = overwrite.some(
+  const choices = overwrite.filter(
+    (candidate) => isDefinitionOverwrite(candidate) && candidate.definitionId === record.id,
+  );
+  const chosen = choices.some(
     (candidate) =>
-      isDefinitionOverwrite(candidate) &&
-      candidate.definitionId === record.id &&
-      safeEqual(candidate.targetPin, pinOf(pinning, record.id, active)),
+      isDefinitionOverwrite(candidate) && safeEqual(candidate.targetPin, pinOf(pinning, record.id, active)),
   );
   if (!chosen) {
-    return { item: conflict(record, active, pinning, 'definitionDiffers', after) };
+    const reason = choices.length > 0 ? 'staleOverwrite' : 'definitionDiffers';
+    return { item: conflict(record, active, pinning, reason, after) };
   }
   return {
     item: {

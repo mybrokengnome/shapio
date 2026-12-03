@@ -48,6 +48,7 @@ const SHIPPED_SET: ChangeSet = {
     approvedAt: null,
   },
   promotedFrom: null,
+  stagedMediaBytes: null,
   items: [],
   shippedBy: { type: 'admin', id: 'a2', name: 'Grace Shipper' },
 };

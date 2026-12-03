@@ -10,8 +10,8 @@ type RowStatusProps = {
 };
 
 /**
- * Pulled here already (and shipped here, once its set shipped), a pull under way or how the last one ended,
- * or "Not pulled".
+ * Pulled here already (and shipped here, once its set shipped), nothing to change here, a pull under way or
+ * how the last one ended, or "Not pulled".
  */
 export const RowStatus = ({ set, latest }: RowStatusProps) => {
   const { t } = useTranslation();
@@ -21,6 +21,9 @@ export const RowStatus = ({ set, latest }: RowStatusProps) => {
     ) : (
       <StatusChip tone="neutral" size="sm" label={t('incoming.pulled')} />
     );
+  }
+  if (latest?.status === 'done' && latest.nothingToChange) {
+    return <StatusChip tone="muted" size="sm" label={t('incoming.nothingToChange')} />;
   }
   if (latest && latest.status !== 'done') {
     const display = PROMOTION_STATUS_DISPLAY[latest.status];

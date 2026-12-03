@@ -12,6 +12,8 @@ These live under **Develop → Changes** and **Develop → Snapshots** in the ad
 sets for someone else to ship: give it to API tokens used by coding agents ([MCP server](mcp.md)). Approving a set
 needs `changes.approve` (every role that can ship has it by default; see [Approval](#approval)).
 Adding an entry to a set needs `update` on its model; whoever ships the set needs `publish` on it.
+`changes.export` lets another instance read this workspace's shipped change sets to pull them; give it to a role
+of its own ([Environments](environments.md#set-up-the-upstream)).
 
 On an instance with several [workspaces](workspaces.md), change sets and snapshot numbers are per workspace: a
 set holds its workspace's entries only and ships as one snapshot there. Its schema items are drafts of
@@ -21,6 +23,10 @@ shared) needs schema permission held on all workspaces and is marked "Shared, af
 review lists affected entries per workspace, and a conversion takes a snapshot in every workspace whose
 published content it changes, recorded there as a conversion naming the
 set.
+
+A change set shipped on another Shapio instance can be **pulled** into a workspace here: it arrives as an open
+change set of that workspace and goes through its review, approval, and ship like any other
+([Environments](environments.md)).
 
 ## A change set
 
@@ -168,8 +174,10 @@ Holding a set back until a preview build of it succeeds is not supported yet.
 ## Snapshots
 
 **Develop → Snapshots** lists every snapshot number: when, why (publish, unpublish, delete, scheduled,
-change set, schema conversion, import), who, the schema version live with it, how many entries changed, and the
-deployment runs that built it. Snapshots taken before Shapio recorded this show as _Before the ledger_.
+change set, schema conversion, import, shared entries), who, the schema version live with it, how many entries
+changed, and the deployment runs that built it. A _Shared entries_ row is a number this workspace took because
+the [shared entries](workspaces.md#shared-entries) of a home workspace changed; it names the home and the home's
+snapshot it reads. Snapshots taken before Shapio recorded this show as _Before the ledger_.
 
 A schema change that only renames labels or similar metadata does not take a snapshot: every API response stays
 the same. A change that converts stored values does: converted published content is recorded at that number,
@@ -200,7 +208,8 @@ the review shows schema differences as information only.
 Entries that cannot be restored are listed in the review with the reason, never skipped silently: the entry was
 deleted, its model is gone or no longer has drafts, its localization or locale changed, it changed kind since
 (`kindChanged`), the old version no longer fits the current schema, or a unique value is now used by another
-entry. A restore holds at most 5,000 items;
+entry. A [shared entry](workspaces.md#shared-entries) read from another workspace is listed too (`sharedEntry`):
+restore it in its home workspace. A restore holds at most 5,000 items;
 restore a newer snapshot if you hit that (`422 CHANGE_SET_TOO_LARGE`).
 
 ## Field usage
@@ -308,17 +317,18 @@ is shipping, shipped or discarded cannot change), `409 CHANGE_SET_NOT_SHIPPABLE`
 
 Subscribe to `change_set.*` or single events ([Webhooks](publishing.md#webhooks)):
 
-| Event                                 | When                                                                                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `change_set.scheduled`                | a set was scheduled (`at`)                                                                                                                                      |
-| `change_set.shipping`                 | a ship started its background checks                                                                                                                            |
-| `change_set.shipped`                  | the set is live: `snapshot`, `schemaVersion`, `schemaItems`, the items, and `draftKept` (the pulled items' entry and locale pairs whose draft stayed as it was) |
-| `change_set.failed`                   | the ship failed and nothing went live: `failedItemId`, `error`                                                                                                  |
-| `change_set.discarded`                | the set was discarded                                                                                                                                           |
-| `change_set.approval_requested`       | someone asked for approval (`note`, `round`, the first `stage`)                                                                                                 |
-| `change_set.approval_stage_completed` | a stage got its sign-offs (`round`, `stage`), the last one included                                                                                             |
-| `change_set.approved`                 | the last stage completed: the set is approved (`round`, `stage`)                                                                                                |
-| `change_set.changes_requested`        | the set was sent back (`note`, `round`, `stage`)                                                                                                                |
+| Event                                 | When                                                                                                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `change_set.scheduled`                | a set was scheduled (`at`)                                                                                                                                         |
+| `change_set.shipping`                 | a ship started its background checks                                                                                                                               |
+| `change_set.shipped`                  | the set is live: `snapshot`, `schemaVersion`, `schemaItems`, the items, and `draftKept` (the pulled items' entry and locale pairs whose draft stayed as it was)    |
+| `change_set.failed`                   | the ship failed and nothing went live: `failedItemId`, `error`                                                                                                     |
+| `change_set.discarded`                | the set was discarded                                                                                                                                              |
+| `change_set.pulled`                   | a set pulled from another instance arrived here: `changeSetId`, `title`, `promotionId`, `environmentName`, `upstreamChangeSetId` ([Environments](environments.md)) |
+| `change_set.approval_requested`       | someone asked for approval (`note`, `round`, the first `stage`)                                                                                                    |
+| `change_set.approval_stage_completed` | a stage got its sign-offs (`round`, `stage`), the last one included                                                                                                |
+| `change_set.approved`                 | the last stage completed: the set is approved (`round`, `stage`)                                                                                                   |
+| `change_set.changes_requested`        | the set was sent back (`note`, `round`, `stage`)                                                                                                                   |
 
 Approval events also carry the `actor` (`type` and `id`); `stage` is `{ index, id, name }`. Each entry item also
 sends its own `entry.published` or `entry.unpublished`.

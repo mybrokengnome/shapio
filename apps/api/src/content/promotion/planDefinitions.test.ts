@@ -78,7 +78,7 @@ describe("a definition the set's entries need (plan promotion §5)", () => {
     });
     expect(refused.draft).toBeUndefined();
 
-    // A choice pinned to another version of the definition here does not count.
+    // A choice pinned to another version of the definition here does not count: it is out of date.
     const stale = await decideDependency(
       record(upstream),
       here,
@@ -86,7 +86,7 @@ describe("a definition the set's entries need (plan promotion §5)", () => {
       [{ definitionId: uuid(1), targetPin: pinOf(`sha256:${'0'.repeat(64)}`) }],
       pinning,
     );
-    expect(stale.item).toMatchObject({ action: 'conflict', reason: 'definitionDiffers' });
+    expect(stale.item).toMatchObject({ action: 'conflict', reason: 'staleOverwrite' });
 
     // The raw hash is not a pin: a client cannot choose by a content hash it computed itself.
     const byHash = await decideDependency(
@@ -96,7 +96,7 @@ describe("a definition the set's entries need (plan promotion §5)", () => {
       [{ definitionId: uuid(1), targetPin: `pin:${here.hash.slice('sha256:'.length)}` }],
       pinning,
     );
-    expect(byHash.item).toMatchObject({ action: 'conflict', reason: 'definitionDiffers' });
+    expect(byHash.item).toMatchObject({ action: 'conflict', reason: 'staleOverwrite' });
     // A pin made for another workspace does not count here.
     const elsewhere = await decideDependency(
       record(upstream),
@@ -114,7 +114,7 @@ describe("a definition the set's entries need (plan promotion §5)", () => {
       ],
       pinning,
     );
-    expect(elsewhere.item).toMatchObject({ action: 'conflict', reason: 'definitionDiffers' });
+    expect(elsewhere.item).toMatchObject({ action: 'conflict', reason: 'staleOverwrite' });
 
     const chosen = await decideDependency(
       record(upstream),

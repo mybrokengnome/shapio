@@ -25,7 +25,12 @@ import {
   type WriteContext,
 } from '../content/write/heads.js';
 import { withUniqueItemIds } from '../content/write/itemIdUniqueness.js';
-import { assertTargets, mediaIdsOf } from '../content/write/references.js';
+import {
+  assertTargets,
+  findTargetIssues,
+  mediaIdsOf,
+  relationTargetIdsOf,
+} from '../content/write/references.js';
 import { runEntryWrite } from '../content/write/transaction.js';
 import type { ContentData } from '../db/contentData.js';
 import type { DB } from '../db/types.js';
@@ -230,15 +235,20 @@ export const publishPromotionInTransaction = async (
     data: withUniqueItemIds(validated.data, model.definition.fields, componentOf),
   };
   const ofLocale = heads.filter((head) => head.locale === locale);
-  await assertTargets(
-    trx,
-    outcome,
-    site.id,
-    mediaIdsOf(
+  // Pulled data never passed a draft save: a link it adds to another workspace's shared entry needs that entry
+  // published, as a draft write's would; links the entry already holds here stay valid (plan shared-content D8).
+  const issues = await findTargetIssues(trx, outcome, {
+    siteId: site.id,
+    lock: true,
+    storedMediaIds: mediaIdsOf(
       model,
       ofLocale.map((head) => head.data),
     ),
-  );
+    existingTargets: new Set(ofLocale.flatMap((head) => [...relationTargetIdsOf(model, head.data)])),
+  });
+  if (issues.length > 0) {
+    throw contentInvalid(issues);
+  }
   const published = ofLocale.find((head) => head.state === 'published');
   const draft = ofLocale.find((head) => head.state === 'draft');
   const context = {

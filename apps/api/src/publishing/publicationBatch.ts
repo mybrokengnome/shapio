@@ -1,4 +1,5 @@
 import type { Transaction } from 'kysely';
+import type { EntryOwnership } from '../content/compiler/policy.js';
 import { publishingDisabled, unknownLocale } from '../content/errors.js';
 import { writeLocaleFor } from '../content/locales.js';
 import { resolveModelById, modelNotFound, type ContentModel } from '../content/model.js';
@@ -33,10 +34,12 @@ import {
   publishRevisionInTransaction,
   type PublishTransaction,
 } from '../services/contentPublishing.js';
+import { createReadableFieldsOf } from '../services/entryReadAccess.js';
 import {
   findGuardFailures,
   loadPreShipState,
   promotionTargetMoved,
+  type GuardFailure,
   type GuardTarget,
 } from './promotionGuard.js';
 
@@ -84,7 +87,10 @@ export type PublicationResult = {
   draftKept?: boolean;
 };
 
-/** Which item stopped the batch, and why. Thrown after the transaction rolled back. */
+/**
+ * Which item stopped the batch, and why. Thrown after the transaction rolled back. An empty `ref` names no item
+ * (the failing item is on an entry the caller may not read in full): `details.ref` is then left out.
+ */
 export class PublicationItemError extends AppError {
   readonly ref: string;
 
@@ -94,7 +100,10 @@ export class PublicationItemError extends AppError {
       cause instanceof AppError ? cause.statusCode : 500,
       cause instanceof AppError ? cause.code : 'PUBLICATION_FAILED',
       message,
-      { ref, ...(cause instanceof AppError && cause.details !== undefined ? { cause: cause.details } : {}) },
+      {
+        ...(ref ? { ref } : {}),
+        ...(cause instanceof AppError && cause.details !== undefined ? { cause: cause.details } : {}),
+      },
       { cause },
     );
     this.name = 'PublicationItemError';
@@ -485,13 +494,17 @@ const guardPromotions = async (
   // Taken already only when this transaction's schema activation rolled live heads' log rows (a conversion).
   const activatedSeq = batch.seq.taken();
   const heads: HeadRecord[] = [];
+  const rows = new Map<string, EntryOwnership>();
   for (const entryId of batch.entries.ids) {
-    await entriesRepository.lockLive(
+    const row = await entriesRepository.lockLive(
       entryId,
       batch.entries.byId.get(entryId)?.[0]?.modelId ?? '',
       context.site.id,
       trx,
     );
+    if (row) {
+      rows.set(entryId, row);
+    }
     heads.push(...(await entryHeadsRepository.lockForEntry(entryId, trx)));
   }
   const state = await loadPreShipState(trx, {
@@ -514,8 +527,36 @@ const guardPromotions = async (
   });
   const failures = findGuardFailures(targets);
   if (failures.length > 0) {
-    throw new PublicationItemError(failures[0]?.itemId ?? '', promotionTargetMoved(failures));
+    const shown = await readableFailures(context, trx, failures, { rows, targets });
+    // Only an item the shipper may read in full is named (security review L-A): the error, the set's stored
+    // error, its failed item, the audit row and the outbox event all take it from here.
+    throw new PublicationItemError(
+      shown[0]?.itemId ?? '',
+      promotionTargetMoved(shown, failures.length - shown.length),
+    );
   }
+};
+
+/** The guard failures on entries the shipper may read in full (every field, row condition included). */
+const readableFailures = async (
+  context: ContentServiceContext,
+  trx: Transaction<DB>,
+  failures: readonly GuardFailure[],
+  { rows, targets }: { rows: ReadonlyMap<string, EntryOwnership>; targets: readonly GuardTarget[] },
+) => {
+  const readableFieldsOf = createReadableFieldsOf(context, trx);
+  const models = new Map(targets.map((target) => [target.ref, target.model]));
+  const shown: GuardFailure[] = [];
+  for (const failure of failures) {
+    const model = models.get(failure.itemId) as ContentModel | undefined;
+    const fields = model
+      ? await readableFieldsOf(model, model.definition.id, rows.get(failure.entryId) ?? null)
+      : [];
+    if (model && fields.length === model.definition.fields.length) {
+      shown.push(failure);
+    }
+  }
+  return shown;
 };
 
 /**

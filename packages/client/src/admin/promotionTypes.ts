@@ -66,9 +66,57 @@ export const PROMOTION_ERROR_CODES = {
   upstreamFailed: 'PROMOTION_UPSTREAM_FAILED',
   /** A retried pull downloaded a bundle other than the one it planned. */
   bundleChanged: 'PROMOTION_BUNDLE_CHANGED',
+  /** The pull ran past its run deadline or its whole life (PROMOTION_RUN_DEADLINE_MS, PROMOTION_MAX_PULL_AGE_MS). */
+  timedOut: 'PROMOTION_TIMED_OUT',
   /** The environment is turned off: nothing is fetched or pulled through it. */
   environmentDisabled: 'ENVIRONMENT_DISABLED',
+  /**
+   * 429: another dry run of the caller's is running in this workspace, or too many run on the server
+   * (`PromotionDryRunBusyDetails`, with a `Retry-After` header).
+   */
+  dryRunBusy: 'PROMOTION_DRY_RUN_BUSY',
+  /** 504: the dry run ran past PROMOTION_DRY_RUN_TIMEOUT_MS and was stopped. */
+  dryRunTimeout: 'PROMOTION_DRY_RUN_TIMEOUT',
+  /** 413: the pull would take the workspace's staged media past its limit (`PromotionStagedLimitDetails`). */
+  stagedLimit: 'PROMOTION_STAGED_LIMIT',
+  /** 429: the upstream is rate limiting this instance (`PromotionUpstreamBusyDetails`). */
+  upstreamBusy: 'PROMOTION_UPSTREAM_BUSY',
 } as const;
+
+/**
+ * `details` of 413 PROMOTION_STAGED_LIMIT: bytes the pull would stage, bytes already staged in pulled sets that
+ * have not shipped, and PROMOTION_STAGED_MAX_BYTES.
+ */
+export type PromotionStagedLimitDetails = { adding: number; held: number; limit: number };
+
+/** `details` of 429 PROMOTION_DRY_RUN_BUSY: the seconds to wait (absent when the wait is for your own dry run). */
+export type PromotionDryRunBusyDetails = { retryAfter?: number };
+
+/** `details` of 429 PROMOTION_UPSTREAM_BUSY: the upstream's status and the seconds to wait (`Retry-After`). */
+export type PromotionUpstreamBusyDetails = { status: number; retryAfter: number };
+
+/**
+ * `details` of 409 PROMOTION_TARGET_MOVED at ship: the entry locales that changed here since the pull, among
+ * those the shipper may read in full (`itemId`: the set's item); the others are only counted (`hidden`).
+ */
+export type PromotionTargetMovedDetails = {
+  items: Array<{ itemId: string; entryId: string; locale: string }>;
+  hidden: number;
+};
+
+/**
+ * The only server variables an environment's read token may come from (`${ENV:SHAPIO_UPSTREAM_TOKEN_<NAME>}`);
+ * the server refuses any other reference. The server operator binds each one: it is sent only to the URL in
+ * `SHAPIO_UPSTREAM_URL_<NAME>`, and only an environment of the workspace whose key is in
+ * `SHAPIO_UPSTREAM_WORKSPACE_<NAME>` may use it (else 400 SECRET_ENV_NOT_ALLOWED, which never says which).
+ */
+export const UPSTREAM_TOKEN_ENV_PREFIX = 'SHAPIO_UPSTREAM_TOKEN_';
+
+/** The server variable that binds `SHAPIO_UPSTREAM_TOKEN_<NAME>` to the environment's URL. */
+export const UPSTREAM_URL_ENV_PREFIX = 'SHAPIO_UPSTREAM_URL_';
+
+/** The server variable that binds `SHAPIO_UPSTREAM_TOKEN_<NAME>` to the key of the workspace that uses it. */
+export const UPSTREAM_WORKSPACE_ENV_PREFIX = 'SHAPIO_UPSTREAM_WORKSPACE_';
 
 // ---- Provenance (`PromotedFromSchema`) ----
 
@@ -121,7 +169,11 @@ export type CreateEnvironmentInput = {
   name: string;
   url: string;
   upstreamSiteKey: string;
-  /** The upstream's read token (a token whose role holds only `changes.export`), or `${ENV:NAME}`. */
+  /**
+   * The upstream's read token (a token whose role holds only `changes.export`), or
+   * `${ENV:SHAPIO_UPSTREAM_TOKEN_<NAME>}`, bound by the server operator to this URL and workspace (see
+   * `UPSTREAM_TOKEN_ENV_PREFIX`).
+   */
   token: string;
   allowPrivateNetwork?: boolean;
   enabled?: boolean;
@@ -183,9 +235,18 @@ export type IncomingQuery = { cursor?: string };
 
 export type PromotionIssue = { path: string; code: string; message: string };
 
-/** Why a definition conflicts (or is skipped); `definitionDiffers`: a dependency that differs here. */
+/**
+ * Why a definition conflicts (or is skipped); `definitionDiffers`: a dependency that differs here;
+ * `staleOverwrite`: the `overwrite` choice's pin is out of date (run the dry run again).
+ */
 export type PromotionDefinitionReason =
-  SyncSkipReason | SyncConflictReason | 'otherWorkspace' | 'otherScope' | 'invalid' | 'definitionDiffers';
+  | SyncSkipReason
+  | SyncConflictReason
+  | 'otherWorkspace'
+  | 'otherScope'
+  | 'invalid'
+  | 'definitionDiffers'
+  | 'staleOverwrite';
 
 export type PromotionPlanDefinition = {
   id: string;
@@ -229,10 +290,18 @@ export type PromotionPlanField = {
   after: unknown;
 };
 
-export type PromotionPlanEntryStatus = 'added' | 'updated' | 'unchanged' | 'conflict';
+/**
+ * `restricted`: the caller may not read every field of the entry's content type here (row condition included),
+ * so the plan says nothing about it (no reason, title, pin, or fields) and the caller cannot pull the set.
+ */
+export type PromotionPlanEntryStatus = 'added' | 'updated' | 'unchanged' | 'conflict' | 'restricted';
 
-/** Why an entry conflicts. */
+/**
+ * Why an entry conflicts. `changedOnTarget` and `missingOnTarget` are resolved by an overwrite
+ * (`isOverwritable`); `homeElsewhere`: a shared entry, published in its home workspace only (pull the set there).
+ */
 export type PromotionEntryReason =
+  | 'homeElsewhere'
   | 'changedOnTarget'
   | 'missingOnTarget'
   | 'otherWorkspace'
@@ -243,7 +312,9 @@ export type PromotionEntryReason =
   | 'uniqueTaken'
   | 'localeMissing'
   | 'invalidItemIds'
-  | 'pendingInOtherSet';
+  | 'pendingInOtherSet'
+  /** The `overwrite` choice's pin is out of date (changed here since the dry run): run the dry run again. */
+  | 'staleOverwrite';
 
 export type PromotionPlanEntry = {
   /** The entry here (a singleton maps to this workspace's own). */
@@ -264,8 +335,11 @@ export type PromotionPlanEntry = {
   reason: string | null;
   /** Server text that narrows the reason down; null when there is none. */
   detail: string | null;
-  /** Opaque pin of this workspace's published content now: send it back in `overwrite` to replace it. */
-  targetPin: string;
+  /**
+   * Opaque pin of this workspace's published content now: send it back in `overwrite` to replace it. Null for a
+   * `restricted` item.
+   */
+  targetPin: string | null;
   /** The request chose to overwrite this workspace's content. */
   overwrite: boolean;
   /** The ship will publish but leave this workspace's draft as it is (it has unpublished edits). */
@@ -274,12 +348,16 @@ export type PromotionPlanEntry = {
   fields: PromotionPlanField[];
 };
 
+/** Why a media asset conflicts; `typeNotAllowed`: its MIME type is not in this instance's MEDIA_ALLOWED_TYPES. */
+export type PromotionMediaReason = 'otherWorkspace' | 'checksum' | 'typeNotAllowed';
+
 export type PromotionPlanMediaConflict = {
   assetId: string;
-  reason: 'otherWorkspace' | 'checksum' | 'typeNotAllowed';
+  reason: PromotionMediaReason;
   detail: string | null;
 };
 
+/** A right the pull needs that the caller lacks; `{ kind: 'model', action: 'read' }`: a full read of a type. */
 export type PromotionRefusedRight = {
   kind: 'model' | 'definition' | 'schema';
   id: string | null;
@@ -327,6 +405,19 @@ export type PromotionPlan = {
   ok: boolean;
 };
 
+/**
+ * `POST /environments/:id/dry-run`: the plan, and the set of this workspace that already holds the upstream set
+ * (open, shipped, or failed), if any. A pull is then refused (`PROMOTION_ALREADY_PULLED`); `ok` describes the
+ * plan alone.
+ */
+export type PromotionDryRun = PromotionPlan & {
+  /**
+   * Set when a set here already holds the upstream set: the plan is then empty (no definitions, entries, or
+   * media, `conflicts: 0`).
+   */
+  alreadyPulled: { changeSetId: string; status: string } | null;
+};
+
 // ---- Pulls (`/api/admin/promotions`) ----
 
 /** Replace this workspace's content of one entry locale with the upstream's (`targetPin` from the plan). */
@@ -349,26 +440,24 @@ export type PullChangeSetInput = {
   overwrite?: PromotionOverwrite[];
 };
 
-/** `PromotionPlanSummarySchema`: what a pull keeps of its plan. */
+/**
+ * `PromotionPlanSummarySchema`: what a pull keeps of its plan (IDs and statuses per item, plus counts; no reason,
+ * title, or field value). Entry items of content types the reader may not read in full are left out and
+ * counted in `restrictedEntries`.
+ */
 export type PromotionPlanSummary = {
   bundleDigest: string;
   ok: boolean;
   conflicts: number;
-  definitions: Array<{
-    id: string;
-    kind: string;
-    action: PromotionPlanDefinition['action'];
-    reason: string | null;
-    dependency: boolean;
-  }>;
+  definitions: Array<{ id: string; kind: string; action: PromotionPlanDefinition['action'] }>;
   entries: Array<{
     entryId: string;
     modelId: string;
     locale: string;
     action: PublicationAction;
     status: PromotionPlanEntryStatus;
-    reason: string | null;
   }>;
+  restrictedEntries: number;
   media: { files: number; folders: number; conflicts: Array<{ assetId: string; reason: string }> };
   permissions: { refused: Array<{ kind: string; id: string | null; action: string }> };
 };
@@ -391,6 +480,8 @@ export type Promotion = {
   error: { code: string; message: string; details?: unknown } | null;
   /** The arrived change set, once created. */
   changeSetId: string | null;
+  /** Done and created no set (`changeSetId` null): everything was already as the upstream set leaves it here. */
+  nothingToChange: boolean;
   requestedBy: string | null;
   requestedByToken: string | null;
   createdAt: string;
@@ -399,3 +490,6 @@ export type Promotion = {
 };
 
 export type PromotionQuery = { changeSetId?: string; environmentId?: string };
+
+/** `GET /api/admin/promotions` (`promotions.list`). */
+export type PromotionList = { items: Promotion[] };

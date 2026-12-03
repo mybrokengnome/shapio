@@ -8,7 +8,8 @@ import { toClientInfo } from '../helpers/requestContext.js';
 import type { GlobalAction, Principal } from '../permissions/types.js';
 import { resolveSession } from '../services/adminSessions.js';
 import { isApiTokenFormat, resolveApiToken } from '../services/apiTokens.js';
-import { getRequestPermissions } from './requestState.js';
+import { isExportOnlyPrincipal } from '../services/exportOnlyPrincipal.js';
+import { getRequestPermissions, getRequestState } from './requestState.js';
 
 /** `appToken`: an app-user JWT, resolved by plugins/appUserAuth.ts. */
 export type AuthMethod = 'none' | 'session' | 'token' | 'appToken';
@@ -123,6 +124,47 @@ export const adminSessionPlugin = fp<AdminSessionOptions>(
       const sessionToken = request.cookies[SESSION_COOKIE_NAME];
       if (sessionToken) {
         await authenticateWithSession(request, reply, sessionToken);
+      }
+    });
+
+    // An export-only credential (roles holding nothing but `changes.export`, plan promotion §8) reaches the
+    // export routes and nothing else, whatever a route's own guard says: one check for every route. The probes
+    // need no identity and stay open. A person signed in with such an account may still read their own
+    // session (`GET /auth/me`, which also hands the admin its CSRF token) and sign out.
+    const exportPrefix = urls.withBasePath('/api/admin/promotion-export');
+    const openPaths = new Set(
+      ['/api/health', '/api/ready', '/api/version'].map((path) => urls.withBasePath(path)),
+    );
+    const sessionPaths = new Set(
+      [
+        ['GET', '/api/admin/auth/me'],
+        ['POST', '/api/admin/auth/logout'],
+      ].map(([method, path]) => `${method} ${urls.withBasePath(path as string)}`),
+    );
+    const exportOnlyReaches = (request: FastifyRequest) => {
+      const path = request.url.split('?')[0] ?? request.url;
+      return (
+        path === exportPrefix ||
+        path.startsWith(`${exportPrefix}/`) ||
+        openPaths.has(path) ||
+        (request.principal.kind === 'admin' && sessionPaths.has(`${request.method} ${path}`))
+      );
+    };
+    app.addHook('preHandler', async (request) => {
+      if (
+        !isAdminPrincipal(request.principal) ||
+        !request.url.startsWith(apiPrefix) ||
+        exportOnlyReaches(request)
+      ) {
+        return;
+      }
+      const { versions } = await getRequestState(request);
+      if (await isExportOnlyPrincipal(request.principal, versions.permissionsVersion)) {
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'This credential may only read shipped change sets (/api/admin/promotion-export)',
+        );
       }
     });
 

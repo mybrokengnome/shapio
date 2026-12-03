@@ -21,6 +21,8 @@ export type NewEntry = {
   /** The site the entry belongs to, for good: entries never move between sites. */
   siteId: string;
   modelId: string;
+  /** The root of the model's family (the model itself for a root), from the caller's schema: where a home is stored. */
+  rootModelId: string;
   ownerAppUserId: string | null;
   createdByAdminId: string | null;
 };
@@ -30,16 +32,26 @@ export type NewEntry = {
  * without a home workspace or with this site as its home (plan shared-content, D5). Otherwise the subquery
  * is empty and the insert fails (the model column is required), so an entry can never land on a site whose
  * view lacks its model, or outside its type's home, whatever resolved it. The home is stored on a family's
- * root; a kind's write is held back by the write path's re-check of its ancestors (`findActiveVersions`).
+ * root only, so a child kind is checked through its root (`rootModelId`), as the transfer import does.
  */
-const modelInScope = (modelId: string, siteId: string) => (eb: ExpressionBuilder<DB, 'entries'>) =>
+const modelInScope = (entry: NewEntry) => (eb: ExpressionBuilder<DB, 'entries'>) =>
   eb
     .selectFrom('models')
     .select('models.id')
-    .where('models.id', '=', modelId)
-    .where((scope) => scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', siteId)]))
-    .where((home) =>
-      home.or([home('models.home_site_id', 'is', null), home('models.home_site_id', '=', siteId)]),
+    .where('models.id', '=', entry.modelId)
+    .where((scope) =>
+      scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', entry.siteId)]),
+    )
+    .where((root) =>
+      root.exists(
+        root
+          .selectFrom('models as root')
+          .select('root.id')
+          .where('root.id', '=', entry.rootModelId)
+          .where((home) =>
+            home.or([home('root.home_site_id', 'is', null), home('root.home_site_id', '=', entry.siteId)]),
+          ),
+      ),
     );
 
 export const insert = (entry: NewEntry, trx: Executor = db) =>
@@ -48,7 +60,7 @@ export const insert = (entry: NewEntry, trx: Executor = db) =>
     .values({
       ...(entry.id ? { id: entry.id } : {}),
       site_id: entry.siteId,
-      model_id: modelInScope(entry.modelId, entry.siteId),
+      model_id: modelInScope(entry),
       owner_app_user_id: entry.ownerAppUserId,
       created_by_admin_id: entry.createdByAdminId,
     })
@@ -78,9 +90,26 @@ export const findLive = (id: string, modelId: ModelScope, siteId: string, execut
 
 /**
  * Locks a live entry of one site for the rest of the transaction: every write to one entry is serialized.
- * Another site's entry reads as missing.
+ * Another site's entry reads as missing. The no-key level (PostgreSQL; MySQL and SQLite take their exclusive
+ * row lock): other transactions that only reference the row, such as another workspace's link to a shared
+ * entry (its foreign-key check), never make the entry's own editors wait (plan shared-content, D8).
  */
 export const lockLive = (id: string, modelId: ModelScope, siteId: string, trx: Transaction<DB>) =>
+  trx
+    .selectFrom('entries')
+    .select(COLUMNS)
+    .where('id', '=', id)
+    .where('model_id', 'in', modelIdsOf(modelId))
+    .where('site_id', '=', siteId)
+    .where('deleted_at', 'is', null)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
+
+/**
+ * `lockLive` for a delete: the full exclusive row lock, so the delete waits for every transaction still adding
+ * a reference to the entry, and they wait for it.
+ */
+export const lockLiveForDelete = (id: string, modelId: ModelScope, siteId: string, trx: Transaction<DB>) =>
   trx
     .selectFrom('entries')
     .select(COLUMNS)
@@ -239,6 +268,24 @@ export const entrySiteOf = (executor: Executor, entryId: string) =>
 /** The entry's creation time, copied onto each head (`entry_heads.entry_created_at`, the default list order). */
 export const entryCreatedAtOf = (executor: Executor, entryId: string) =>
   executor.selectFrom('entries').select('entries.created_at').where('entries.id', '=', entryId);
+
+/** Which of these models have a live entry in any site (one query). */
+export const findModelsWithLiveEntries = async (
+  modelIds: readonly string[],
+  executor: Executor = db,
+): Promise<Set<string>> => {
+  if (modelIds.length === 0) {
+    return new Set();
+  }
+  const rows = await executor
+    .selectFrom('entries')
+    .select('model_id')
+    .distinct()
+    .where('model_id', 'in', [...new Set(modelIds)])
+    .where('deleted_at', 'is', null)
+    .execute();
+  return new Set(rows.map((row) => row.model_id));
+};
 
 /**
  * Live entries of a model on sites other than `siteId`, per site (a definition can only move to one site

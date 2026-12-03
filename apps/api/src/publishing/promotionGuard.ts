@@ -27,13 +27,12 @@ export type GuardTarget = {
   model: HashModel;
 };
 
-export type GuardFailure = {
-  itemId: string;
-  entryId: string;
-  locale: string;
-  expectedHash: string | null;
-  currentHash: string | null;
-};
+/**
+ * One item whose expected state is not this instance's. Never a content hash (security review N3): the
+ * hashes cover fields a reader may not read, so a hash in an error, log, audit row or webhook would let anyone
+ * who sees it test guesses of those fields offline.
+ */
+export type GuardFailure = { itemId: string; entryId: string; locale: string };
 
 /** The state the ship expects: the one the dry run saw when an overwrite was chosen, else the upstream's. */
 export const expectedStateHash = (promotion: PromotionItem): string | null =>
@@ -46,19 +45,25 @@ export const findGuardFailures = (targets: readonly GuardTarget[]): GuardFailure
     const currentHash = promotionStateHash(target.current, target.model);
     return expectedHash === currentHash
       ? []
-      : [{ itemId: target.ref, entryId: target.entryId, locale: target.locale, expectedHash, currentHash }];
+      : [{ itemId: target.ref, entryId: target.entryId, locale: target.locale }];
   });
 
-/** 409: the content here changed since the set was pulled (or since the dry run chose to overwrite it). */
-export const promotionTargetMoved = (failures: readonly GuardFailure[]) =>
-  new AppError(
+/**
+ * 409: the content here changed since the set was pulled (or since the dry run chose to overwrite it). `shown`
+ * are the failures on entries the shipper may read in full; the others are only counted (`hidden`).
+ */
+export const promotionTargetMoved = (shown: readonly GuardFailure[], hidden: number) => {
+  const total = shown.length + hidden;
+  const [only] = shown;
+  return new AppError(
     409,
     PROMOTION_ERRORS.targetMoved,
-    failures.length === 1
-      ? `Entry ${failures[0]?.entryId ?? ''} (${failures[0]?.locale ?? ''}) changed on this workspace since the change set was pulled`
-      : `${failures.length} entries changed on this workspace since the change set was pulled`,
-    { items: failures },
+    total === 1 && only
+      ? `Entry ${only.entryId} (${only.locale}) changed on this workspace since the change set was pulled`
+      : `${total} ${total === 1 ? 'entry' : 'entries'} changed on this workspace since the change set was pulled`,
+    { items: shown, hidden },
   );
+};
 
 /** Past any publication number: the log rows live "now" are the open ones. */
 const OPEN_NOW = Number.MAX_SAFE_INTEGER;

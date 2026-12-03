@@ -56,6 +56,7 @@ const DEFINITION_REASON_KEYS = {
   otherScope: 'incoming.definitions.reasons.otherScope',
   invalid: 'incoming.definitions.reasons.invalid',
   definitionDiffers: 'incoming.definitions.reasons.definitionDiffers',
+  staleOverwrite: 'incoming.staleOverwrite',
 } as const;
 
 /** The label key of a definition's reason; a reason this admin doesn't know reads generically. */
@@ -69,6 +70,7 @@ export const ENTRY_STATUS_DISPLAY = {
   updated: { labelKey: 'incoming.entries.outcomes.updated', tone: 'neutral' },
   unchanged: { labelKey: 'incoming.entries.outcomes.unchanged', tone: 'muted' },
   conflict: { labelKey: 'incoming.entries.outcomes.conflict', tone: 'danger' },
+  restricted: { labelKey: 'incoming.entries.outcomes.restricted', tone: 'muted' },
 } as const satisfies Record<PromotionPlanEntry['status'], Display>;
 
 /** Why an entry conflicts; read through `entryReasonKey`. */
@@ -85,6 +87,7 @@ const ENTRY_REASON_KEYS = {
   invalidItemIds: 'incoming.entries.reasons.invalidItemIds',
   pendingInOtherSet: 'incoming.entries.reasons.pendingInOtherSet',
   homeElsewhere: 'incoming.entries.reasons.homeElsewhere',
+  staleOverwrite: 'incoming.staleOverwrite',
 } as const;
 
 /** The label key of an entry's reason; a reason this admin doesn't know reads generically. */

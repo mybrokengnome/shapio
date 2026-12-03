@@ -1,4 +1,4 @@
-import { ShapioApiError } from '@shapio/client';
+import { LOCK_CONFLICT_CODE, ShapioApiError } from '@shapio/client';
 
 export const isUnauthorized = (error: unknown) => error instanceof ShapioApiError && error.status === 401;
 
@@ -30,6 +30,10 @@ export const isShapioErrorText = (text: string) => {
 /** Shapio refused the request: the admin's roles don't grant it (a blocked request is not that). */
 export const isForbidden = (error: unknown) =>
   error instanceof ShapioApiError && error.status === 403 && !isBlockedRequest(error);
+
+/** A write lost a lock wait to another one (409 `LOCK_CONFLICT`): nothing was saved, and trying again works. */
+export const isLockConflict = (error: unknown) =>
+  error instanceof ShapioApiError && error.code === LOCK_CONFLICT_CODE;
 
 export const isNotFound = (error: unknown) => error instanceof ShapioApiError && error.status === 404;
 

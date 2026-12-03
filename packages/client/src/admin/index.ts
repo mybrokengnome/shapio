@@ -150,6 +150,7 @@ export { buildUploadForm, resolveUploadUrl } from './media.js';
 export { HEALTH_RULES } from './editingTypes.js';
 export { ASSIST_PATHS } from './assist.js';
 export {
+  isDefinitionOverwritable,
   isOverwritable,
   selectOverwrites,
   type OverwritePick,

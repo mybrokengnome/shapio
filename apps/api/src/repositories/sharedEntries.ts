@@ -171,7 +171,9 @@ export type FanOutState = {
  * Starts tracking a workspace as a home (when a type first gets it as home), from the home's current number;
  * a workspace that is a home already keeps its progress. The conflict path writes the row, so it waits for a
  * fan-out run that holds it (`lockFanOutState`) and that run never drops the state of a workspace becoming a
- * home again under it.
+ * home again under it. Both paths record the activation's schema version (`homed_version`; the activation
+ * bumped it earlier in this transaction): a reader last linked before it links the home again with its next
+ * number (`publications.nextSeq`).
  */
 export const ensureFanOutState = (homeSiteId: string, trx: Executor = db) =>
   trx
@@ -181,37 +183,62 @@ export const ensureFanOutState = (homeSiteId: string, trx: Executor = db) =>
         .selectFrom('publication_state')
         .select('last_seq')
         .where('publication_state.site_id', '=', homeSiteId);
-      return { home_site_id: homeSiteId, requested_seq: current, linked_seq: current };
+      return {
+        home_site_id: homeSiteId,
+        requested_seq: current,
+        linked_seq: current,
+        homed_version: eb.selectFrom('system_versions').select('schema_version'),
+      };
     })
-    .onConflict((oc) => oc.column('home_site_id').doUpdateSet({ updated_at: new Date() }))
+    .onConflict((oc) =>
+      oc.column('home_site_id').doUpdateSet((eb) => ({
+        updated_at: new Date(),
+        homed_version: eb.selectFrom('system_versions').select('schema_version'),
+      })),
+    )
     .execute();
+
+/** A home, and the schema version of the activation that last made it a type's home (null: not recorded). */
+export type FanOutHome = { homeSiteId: string; homedVersion: number | null };
 
 /**
  * Every workspace that is a home (has fan-out state). A plain read, no lock: `publications.nextSeq` asks it on
  * every number, so a workspace that is no home never touches a row of this table (no gap lock on MySQL).
  */
-export const listFanOutHomes = async (executor: Executor = db): Promise<string[]> =>
-  (await executor.selectFrom('shared_fanout_state').select('home_site_id').execute()).map(
-    (row) => row.home_site_id,
+export const listFanOutHomes = async (executor: Executor = db): Promise<FanOutHome[]> =>
+  (await executor.selectFrom('shared_fanout_state').select(['home_site_id', 'homed_version']).execute()).map(
+    (row) => ({
+      homeSiteId: row.home_site_id,
+      homedVersion: row.homed_version === null ? null : Number(row.homed_version),
+    }),
   );
 
-/** Which of `homeSiteIds` a reading workspace has any link to. */
-export const findLinkedHomes = async (
+/**
+ * Per home a reading workspace has links to, the schema version its latest link was taken at (the ledger's
+ * version of that number; schema versions only grow, so the largest is the latest link's). Homes it has no
+ * link to are absent. Plain reads.
+ */
+export const findLatestLinkVersions = async (
   siteId: string,
   homeSiteIds: readonly string[],
   executor: Executor = db,
-): Promise<Set<string>> => {
+): Promise<Map<string, number | null>> => {
   if (homeSiteIds.length === 0) {
-    return new Set();
+    return new Map();
   }
   const rows = await executor
-    .selectFrom('shared_content_links')
-    .select('home_site_id')
-    .distinct()
-    .where('site_id', '=', siteId)
-    .where('home_site_id', 'in', [...new Set(homeSiteIds)])
+    .selectFrom('shared_content_links as link')
+    .leftJoin('publication_snapshots as ledger', (join) =>
+      join.onRef('ledger.site_id', '=', 'link.site_id').onRef('ledger.seq', '=', 'link.seq'),
+    )
+    .select((eb) => ['link.home_site_id', eb.fn.max('ledger.schema_version').as('version')])
+    .where('link.site_id', '=', siteId)
+    .where('link.home_site_id', 'in', [...new Set(homeSiteIds)])
+    .groupBy('link.home_site_id')
     .execute();
-  return new Set(rows.map((row) => row.home_site_id));
+  return new Map(
+    rows.map((row) => [row.home_site_id, row.version === null ? null : Number(row.version)] as const),
+  );
 };
 
 /** Stops tracking a workspace that is no longer any type's home. */
@@ -235,14 +262,6 @@ export const requestFanOut = async (
     .executeTakeFirst();
   return Number(result.numUpdatedRows) > 0;
 };
-
-/** Makes the next run link every reader whatever changed (a home was set, moved, or cleared). */
-export const forceFanOut = (homeSiteId: string, now: Date, trx: Executor = db) =>
-  trx
-    .updateTable('shared_fanout_state')
-    .set({ force: true, updated_at: now })
-    .where('home_site_id', '=', homeSiteId)
-    .execute();
 
 const toFanOutState = (row: {
   home_site_id: string;

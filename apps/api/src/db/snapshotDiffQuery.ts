@@ -45,8 +45,12 @@ export type SnapshotDiffParams = {
   arms: readonly SnapshotDiffArm[];
   /** Keyset cursor: only entries with a greater ID. */
   after: string | undefined;
-  /** A compiled condition over the `entries` row aliased `e`. */
+  /** The reading workspace: rows from its own log take `rowFilter`, rows from a home's log `homeRowFilter`. */
+  siteId: string;
+  /** A compiled condition over the `entries` row aliased `e`, for the workspace's own rows. */
   rowFilter: RawBuilder<unknown> | null;
+  /** The same for rows read from a home's log (compiled for a principal that owns nothing there). */
+  homeRowFilter: RawBuilder<unknown> | null;
   maxRows: number;
 };
 
@@ -197,7 +201,8 @@ export const selectSnapshotDiffRows = async (
           )`)} as locales
       from changes ch
       join entries e on e.id = ch.entry_id
-      where ${params.rowFilter ?? sql`true`}
+      where (ch.site_id = ${dialect.uuid(params.siteId)} and ${params.rowFilter ?? sql`true`})
+        or (ch.site_id <> ${dialect.uuid(params.siteId)} and ${params.homeRowFilter ?? sql`true`})
       group by ch.entry_id, ch.site_id, ch.arm_high
       order by ch.entry_id
       limit ${params.maxRows}

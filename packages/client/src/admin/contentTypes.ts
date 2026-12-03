@@ -26,7 +26,9 @@ export type AdminEntry = {
   /** The model's API key. */
   model: string;
   locale: string;
+  /** 0 on a shared entry read from another workspace (`readOnly`): the home's versions are its own history. */
   version: number;
+  /** `''` on a shared entry read from another workspace (`readOnly`), which names no revision of the home. */
   revisionId: string;
   status: EntryStatus;
   /** Saved without full validation (autosave or duplicate): Save or Publish validates it. */
@@ -47,13 +49,29 @@ export type AdminEntry = {
 export const SHARED_ENTRY_ERROR_CODES = {
   /** 403: a write to an entry of a type whose home is another workspace. */
   homeOnly: 'SHARED_ENTRY_HOME_ONLY',
-  /** 409: setting, moving, or clearing a home while entries elsewhere hold it back. */
+  /** 409: setting, moving, or clearing a home while entries elsewhere hold it back (`HomeInUseDetails`). */
   homeInUse: 'HOME_IN_USE',
+  /**
+   * 403: the caller may not read and publish the type in the workspace whose entries a home change would
+   * publish to every workspace (the new home), or withdraw from them (the home being cleared).
+   */
+  homeForbidden: 'HOME_FORBIDDEN',
   /** 400: a home on a component, an interface, or a kind. */
   homeNotAllowed: 'HOME_NOT_ALLOWED',
   /** `SCHEMA_INVALID` issue: a type with a home must stay shared with every workspace. */
   homeRequiresShared: 'HOME_REQUIRES_SHARED',
 } as const;
+
+/**
+ * `details` of 409 HOME_IN_USE: other workspaces still hold entries of the type (`entriesElsewhere`, setting or
+ * moving a home), or entries of other workspaces link to its entries (`linkedFromElsewhere`, clearing it).
+ * `entries` is the total; `sites` (per workspace) only for a caller who sees every workspace.
+ */
+export type HomeInUseDetails = {
+  reason: 'entriesElsewhere' | 'linkedFromElsewhere';
+  entries: number;
+  sites?: Array<{ siteId: string; key: string | null; entries: number }>;
+};
 
 /**
  * Entries of a type whose home is another workspace, read from this one: published only, edited in the home
@@ -96,7 +114,11 @@ export type AdminEntryPage = {
   pagination: ContentPagination;
   /** The locale the list was read in. */
   locale: string;
-  /** Set when the type's home is another workspace: these are the home's published entries, read-only. */
+  /**
+   * Set when the type's home is another workspace: these are the home's published entries, read-only. Each
+   * item then has `version: 0` and `author: null`, and the list refuses the `status` and `author` filters
+   * (400 INVALID_QUERY).
+   */
   readOnly?: EntryReadOnly;
 };
 
@@ -147,9 +169,12 @@ export type ContentListQuery = {
   fields?: readonly string[];
   /** Relation paths to expand, e.g. `author` or `author.company`. */
   populate?: readonly string[];
-  /** Admin list only: entries in this status (in the locale the list is read in). */
+  /**
+   * Admin list only: entries in this status (in the locale the list is read in). Refused (400) on a shared
+   * content type read from a workspace other than its home.
+   */
   status?: EntryStatus;
-  /** Admin list only: entries created by this admin user (ID). */
+  /** Admin list only: entries created by this admin user (ID). Refused (400) like `status` on a shared type. */
   author?: string;
 };
 

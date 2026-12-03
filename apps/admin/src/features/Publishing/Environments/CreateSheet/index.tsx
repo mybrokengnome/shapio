@@ -13,7 +13,7 @@ type CreateSheetProps = {
 
 export const CreateSheet = ({ open, onOpenChange, onCreated }: CreateSheetProps) => {
   const { t } = useTranslation();
-  const { form, onSubmit, createEnvironment } = useCreateEnvironmentForm(open, onCreated);
+  const { form, onSubmit, createEnvironment, error } = useCreateEnvironmentForm(open, onCreated);
   return (
     <FormSheet
       open={open}
@@ -27,7 +27,7 @@ export const CreateSheet = ({ open, onOpenChange, onCreated }: CreateSheetProps)
       onSubmit={(event) => void onSubmit(event)}
     >
       <Form control={form.control} />
-      <FormError error={createEnvironment.error} />
+      <FormError error={error} />
     </FormSheet>
   );
 };

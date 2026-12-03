@@ -9,6 +9,7 @@ import { createWorker, type Worker } from '../src/jobs/worker.js';
 import type { ModelAction } from '../src/permissions/types.js';
 import * as publicationsRepository from '../src/repositories/publications.js';
 import * as sharedEntriesRepository from '../src/repositories/sharedEntries.js';
+import { createAdmin, login } from './helpers/adminIdentity.js';
 import {
   createRole,
   createTokenForRole,
@@ -171,7 +172,7 @@ describe('shared entries: re-parenting across a home', () => {
   });
 
   describe('into a homed family', () => {
-    it('refuses a model PUT while another workspace holds entries of the type', async () => {
+    it('refuses a model PUT that applies at once while another workspace holds entries of the type', async () => {
       const person = await createShared(collection('person', { pluralApiKey: 'people' }));
       await createEntry(onB(), 'person', { personNote: 'In B' });
       const refused = await update(person, (definition) => ({
@@ -186,11 +187,60 @@ describe('shared entries: re-parenting across a home', () => {
       expect(await extendsOf(person.definition.id)).toBeUndefined();
     });
 
-    it('allows it with no entries elsewhere, and the readers take a new number', async () => {
+    it('refuses a model PUT that converts in a job while another workspace holds entries of the type', async () => {
+      // Leaving `carton` drops its field, so the change converts entries in a job.
+      const carton = await createShared(collection('carton', { pluralApiKey: 'cartons' }));
+      const parcel = await createShared(
+        collection('parcel', { pluralApiKey: 'parcels', extends: carton.definition.id }),
+      );
+      await createEntry(onB(), 'parcel', { parcelNote: 'In B' });
+      const refused = await update(parcel, (definition) => ({
+        ...definition,
+        extends: author.definition.id,
+      }));
+      expect(refused.statusCode).toBe(409);
+      expect(errorOf(refused)).toMatchObject({
+        code: 'HOME_IN_USE',
+        details: { reason: 'entriesElsewhere', entries: 1 },
+      });
+      // Requested for a job: no caller to show per-workspace detail to.
+      expect(errorOf(refused).details).not.toHaveProperty('sites');
+      expect(await extendsOf(parcel.definition.id)).toBe(carton.definition.id);
+    });
+
+    it('moves a type with entries only in the home at once, and the readers take a new number', async () => {
+      const writer = await createShared(collection('writer', { pluralApiKey: 'writers' }));
+      await createEntry(onA(), 'writer', { writerNote: 'In the home' });
+      const before = await publicationsRepository.currentSeq(siteB, db());
+      const moved = await update(writer, (definition) => ({ ...definition, extends: author.definition.id }));
+      expect(moved.statusCode).toBe(200);
+      expect((await getModel(writer.definition.id)).home?.siteId).toBe(PRIMARY_SITE_ID);
+      await expectReaderNumbered(before);
+    });
+
+    it('refuses a type with entries only in the home when the move converts them in a job', async () => {
+      const tray = await createShared(collection('tray', { pluralApiKey: 'trays' }));
+      const pallet = await createShared(
+        collection('pallet', { pluralApiKey: 'pallets', extends: tray.definition.id }),
+      );
+      await createEntry(onA(), 'pallet', { palletNote: 'In the home' });
+      const refused = await update(pallet, (definition) => ({
+        ...definition,
+        extends: author.definition.id,
+      }));
+      expect(refused.statusCode).toBe(403);
+      expect(errorOf(refused).code).toBe('HOME_FORBIDDEN');
+      expect(refused.json<{ error: { message: string } }>().error.message).toBe(
+        'This change converts existing entries in the background, so it cannot move a content type into or out of a family that has a home workspace. Clear the home workspace in the content type editor, make the change, then set the home again.',
+      );
+      expect(await extendsOf(pallet.definition.id)).toBe(tray.definition.id);
+    });
+
+    it('moves an empty type at once, and the readers take a new number', async () => {
       const editor = await createShared(collection('editor', { pluralApiKey: 'editors' }));
       const before = await publicationsRepository.currentSeq(siteB, db());
       const moved = await update(editor, (definition) => ({ ...definition, extends: author.definition.id }));
-      expect([200, 202]).toContain(moved.statusCode);
+      expect(moved.statusCode).toBe(200);
       expect(await extendsOf(editor.definition.id)).toBe(author.definition.id);
       expect((await getModel(editor.definition.id)).home?.siteId).toBe(PRIMARY_SITE_ID);
       await expectReaderNumbered(before);
@@ -221,12 +271,9 @@ describe('shared entries: re-parenting across a home', () => {
         acknowledgeBreaking: true,
         acknowledgeDestructive: true,
       });
-      if (applied.statusCode === 200) {
-        await runContentSchemaJobs(db());
-      } else {
-        // Refused at once: no entries move (or the path is not allowed to move them).
-        expect(['HOME_IN_USE', 'HOME_FORBIDDEN']).toContain(errorOf(applied).code);
-      }
+      // A schema apply applies at once without the editor's rights check: refused before anything moves.
+      expect(applied.statusCode).toBe(403);
+      expect(errorOf(applied).code).toBe('HOME_FORBIDDEN');
       expect(await extendsOf(guest.definition.id)).toBeUndefined();
 
       const set = expectStatus(await onA().post('/api/admin/change-sets', { title: 'Re-parent' }), 201).json<{
@@ -249,9 +296,12 @@ describe('shared entries: re-parenting across a home', () => {
         acknowledgeBreaking: true,
         acknowledgeDestructive: true,
       });
-      if (shipped.statusCode >= 400) {
-        expect(['HOME_IN_USE', 'HOME_FORBIDDEN']).toContain(errorOf(shipped).code);
-      }
+      // The ship is accepted and runs; the activation refuses it, so the set ends failed with the reason.
+      expect(shipped.statusCode).toBe(200);
+      expect(shipped.json<{ status: string; error: { code: string } | null }>()).toMatchObject({
+        status: 'failed',
+        error: { code: 'HOME_FORBIDDEN' },
+      });
       await runContentSchemaJobs(db());
       expect(await extendsOf(guest.definition.id)).toBeUndefined();
       // B's entry is still B's, readable and deletable there.
@@ -263,7 +313,7 @@ describe('shared entries: re-parenting across a home', () => {
   });
 
   describe('out of a homed family', () => {
-    it('refuses while other workspaces link to its entries, allows it once none do', async () => {
+    it('refuses while other workspaces link to its entries', async () => {
       const guest = await createShared(
         collection('guest', {
           pluralApiKey: 'guests',
@@ -307,16 +357,20 @@ describe('shared entries: re-parenting across a home', () => {
           fields: [...guest.definition.fields, { apiKey: 'name', label: 'Name', type: 'string' }],
         };
       };
-      // Leaving the family drops the inherited fields of its entries, so the change runs later as a job,
-      // which cannot check the requester's rights in the home: refused at once, before any count.
+      // Leaving the family drops the inherited fields of its entries, so the change is requested for a job;
+      // the link from B refuses it as on every path (totals only: no caller to show detail to).
       const refused = await update(current, withoutParent);
-      expect(refused.statusCode).toBe(403);
-      expect(errorOf(refused).code).toBe('HOME_FORBIDDEN');
+      expect(refused.statusCode).toBe(409);
+      expect(errorOf(refused)).toMatchObject({
+        code: 'HOME_IN_USE',
+        details: { reason: 'linkedFromElsewhere', entries: 1 },
+      });
+      expect(errorOf(refused).details).not.toHaveProperty('sites');
       expect(await extendsOf(guest.definition.id)).toBe(author.definition.id);
       expectStatus(await onB().get(`/api/admin/content/post/${linking.id}`), 200);
     });
 
-    it('refuses an empty kind too, and leaves through clearing the home first', async () => {
+    it('refuses a kind with entries that would convert in a job, and leaves through clearing the home first', async () => {
       const team = await createShared(collection('team', { pluralApiKey: 'teams' }));
       expectStatus(
         await onA().put(`/api/admin/models/${team.definition.id}/home`, {
@@ -328,11 +382,12 @@ describe('shared entries: re-parenting across a home', () => {
       const squad = await createShared(
         collection('squad', { pluralApiKey: 'squads', extends: team.definition.id }),
       );
-      expect((await getModel(squad.definition.id)).home?.siteId).toBe(PRIMARY_SITE_ID);
+      await createEntry(onA(), 'squad', { squadNote: 'In the home' });
       const { extends: _parent, ...withoutParent } = squad.definition;
       const refused = await update(squad, () => withoutParent);
       expect(refused.statusCode).toBe(403);
       expect(errorOf(refused).code).toBe('HOME_FORBIDDEN');
+      expect(await extendsOf(squad.definition.id)).toBe(team.definition.id);
 
       // Clear the home, make the change, set the home again; each home change numbers the readers.
       const homed = await getModel(team.definition.id);
@@ -344,7 +399,7 @@ describe('shared entries: re-parenting across a home', () => {
         200,
       );
       const left = await update(await getModel(squad.definition.id), () => withoutParent);
-      expect([200, 202]).toContain(left.statusCode);
+      expect(left.statusCode).toBe(202);
       expect(await extendsOf(squad.definition.id)).toBeUndefined();
       const before = await publicationsRepository.currentSeq(siteB, db());
       const cleared = await getModel(team.definition.id);
@@ -357,6 +412,31 @@ describe('shared entries: re-parenting across a home', () => {
       );
       expect((await getModel(squad.definition.id)).home).toBeNull();
       await expectReaderNumbered(before);
+    });
+
+    it('moves an empty type out of and into a homed family through a change that runs as a job', async () => {
+      const box = await createShared(collection('box', { pluralApiKey: 'boxes' }));
+      const crate = await createShared(
+        collection('crate', { pluralApiKey: 'crates', extends: box.definition.id }),
+      );
+      // Into: leaving `box` drops its field, so the change converts in a job; nothing to convert or publish.
+      let before = await publicationsRepository.currentSeq(siteB, db());
+      const into = await update(crate, (definition) => ({ ...definition, extends: author.definition.id }));
+      expect(into.statusCode).toBe(202);
+      expect(await extendsOf(crate.definition.id)).toBe(author.definition.id);
+      expect((await getModel(crate.definition.id)).home?.siteId).toBe(PRIMARY_SITE_ID);
+      await expectReaderNumbered(before);
+
+      // Out again: the same, the other way.
+      before = await publicationsRepository.currentSeq(siteB, db());
+      const current = await getModel(crate.definition.id);
+      const { extends: _parent, ...withoutParent } = current.definition;
+      const out = await update(current, () => withoutParent);
+      expect(out.statusCode).toBe(202);
+      expect(await extendsOf(crate.definition.id)).toBeUndefined();
+      expect((await getModel(crate.definition.id)).home).toBeNull();
+      await runFanOut();
+      expect(await publicationsRepository.currentSeq(siteB, db())).toBeGreaterThan(before);
     });
   });
 
@@ -423,6 +503,122 @@ describe('shared entries: re-parenting across a home', () => {
       });
       expect(refused.statusCode).toBe(403);
       expect(await extendsOf(memo.definition.id)).toBeUndefined();
+    });
+
+    /**
+     * An admin with the network schema rights on the type, and read and publish of it only in the listed
+     * workspaces (a role assigned on each of them).
+     */
+    const adminWithContentIn = async (modelIds: readonly string[], siteIds: readonly string[]) => {
+      const schemaRole = await createRole(db(), 'admin', [
+        { action: 'schema.create' as ModelAction, modelId: null },
+        ...modelIds.map((modelId) => ({ action: 'schemaManage' as const, modelId })),
+      ]);
+      const contentRole = await createRole(
+        db(),
+        'admin',
+        modelIds.flatMap((modelId) => [
+          { action: 'read' as const, modelId },
+          { action: 'publish' as const, modelId },
+        ]),
+      );
+      const owner = await login(testApp.app, await createAdmin(db()));
+      const admin = await createAdmin(db(), { roleKeys: [] });
+      expectStatus(
+        await testApp.app.inject({
+          method: 'PATCH',
+          url: `/api/admin/users/${admin.id}`,
+          headers: { ...owner.headers, [SITE_HEADER]: 'default' },
+          payload: {
+            assignments: [
+              { roleId: schemaRole, siteId: null },
+              ...siteIds.map((siteId) => ({ roleId: contentRole, siteId })),
+            ],
+          },
+        }),
+        200,
+      );
+      const session = await login(testApp.app, admin);
+      const headers = { ...session.headers, [SITE_HEADER]: 'default' };
+      return {
+        put: (url: string, payload: unknown) =>
+          testApp.app.inject({ method: 'PUT', url, payload: payload as object, headers }),
+      };
+    };
+
+    it('refuses moving a home unless the caller may read and publish in both the old and the new home', async () => {
+      const ledger = await createShared(collection('ledger', { pluralApiKey: 'ledgers' }));
+      expectStatus(
+        await onA().put(`/api/admin/models/${ledger.definition.id}/home`, {
+          siteId: PRIMARY_SITE_ID,
+          version: ledger.version,
+        }),
+        200,
+      );
+      const homed = await getModel(ledger.definition.id);
+      for (const only of [[PRIMARY_SITE_ID], [siteB]]) {
+        const caller = await adminWithContentIn([ledger.definition.id], only);
+        const refused = await caller.put(`/api/admin/models/${ledger.definition.id}/home`, {
+          siteId: siteB,
+          version: homed.version,
+        });
+        expect(refused.statusCode).toBe(403);
+        expect(errorOf(refused).code).toBe('HOME_FORBIDDEN');
+      }
+      expect((await getModel(ledger.definition.id)).home?.siteId).toBe(PRIMARY_SITE_ID);
+      const both = await adminWithContentIn([ledger.definition.id], [PRIMARY_SITE_ID, siteB]);
+      expectStatus(
+        await both.put(`/api/admin/models/${ledger.definition.id}/home`, {
+          siteId: siteB,
+          version: homed.version,
+        }),
+        200,
+      );
+      expect((await getModel(ledger.definition.id)).home?.siteId).toBe(siteB);
+    });
+
+    it('refuses a re-parent between homes for a caller with rights in only one of them', async () => {
+      // Roots without fields of their own, so the kind's move converts nothing and applies at once.
+      const rootA = await createShared(collection('shelf', { pluralApiKey: 'shelves', fields: [] }));
+      const rootB = await createShared(collection('rack', { pluralApiKey: 'racks', fields: [] }));
+      for (const [root, siteId] of [
+        [rootA, PRIMARY_SITE_ID],
+        [rootB, siteB],
+      ] as const) {
+        expectStatus(
+          await onA().put(`/api/admin/models/${root.definition.id}/home`, { siteId, version: root.version }),
+          200,
+        );
+      }
+      const bin = await createShared(
+        collection('bin', { pluralApiKey: 'bins', extends: rootA.definition.id }),
+      );
+      const ids = [bin.definition.id, rootA.definition.id, rootB.definition.id];
+      for (const only of [[PRIMARY_SITE_ID], [siteB]]) {
+        const caller = await adminWithContentIn(ids, only);
+        const current = await getModel(bin.definition.id);
+        const refused = await caller.put(`/api/admin/models/${bin.definition.id}`, {
+          definition: { ...current.definition, extends: rootB.definition.id },
+          expectedVersion: current.version,
+          acknowledgeBreaking: true,
+          acknowledgeDestructive: true,
+        });
+        expect(refused.statusCode).toBe(403);
+        expect(errorOf(refused).code).toBe('HOME_FORBIDDEN');
+      }
+      expect(await extendsOf(bin.definition.id)).toBe(rootA.definition.id);
+      const both = await adminWithContentIn(ids, [PRIMARY_SITE_ID, siteB]);
+      const current = await getModel(bin.definition.id);
+      expectStatus(
+        await both.put(`/api/admin/models/${bin.definition.id}`, {
+          definition: { ...current.definition, extends: rootB.definition.id },
+          expectedVersion: current.version,
+          acknowledgeBreaking: true,
+          acknowledgeDestructive: true,
+        }),
+        200,
+      );
+      expect((await getModel(bin.definition.id)).home?.siteId).toBe(siteB);
     });
   });
 });

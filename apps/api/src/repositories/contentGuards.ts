@@ -1,6 +1,6 @@
 import type { Kysely, Transaction } from 'kysely';
 import { LOCK_NAMESPACE } from '../constants/lockKeys.js';
-import { acquireXactLock, lockKeyFromId } from '../db/advisoryLocks.js';
+import { acquireXactLock, acquireXactLockShared, lockKeyFromId } from '../db/advisoryLocks.js';
 import type { DB } from '../db/types.js';
 
 /**
@@ -56,18 +56,24 @@ export const lockSingleton = (modelId: string, siteId: string, trx: Transaction<
   acquireXactLock(trx, LOCK_NAMESPACE.singletons, lockKeyFromId(`${modelId}:${siteId}`));
 
 /**
- * Entry rows held FOR SHARE until commit, in ID order (plan shared-content, D8): a write linking to another
- * workspace's shared entries, so the home's delete (which locks the row FOR UPDATE) waits for it, or it waits
- * for the delete and then reads the entry as deleted.
+ * Shared entries of another workspace a publish links to, held until commit (plan shared-content, D8): a shared
+ * advisory lock per entry, in key order. Only the home's delete of that entry takes it exclusively
+ * (`lockSharedEntryForDelete`), so the home's edits and publishes never wait for it, and a publish's links and a
+ * delete never cross: either the delete counts the link, or the publish re-reads the entry as deleted.
  */
-export const lockEntries = (ids: readonly string[], trx: Transaction<DB>) =>
-  trx
-    .selectFrom('entries')
-    .select(['id', 'deleted_at'])
-    .where('id', 'in', ids)
-    .orderBy('id')
-    .forShare()
-    .execute();
+export const lockSharedEntryLinks = async (
+  entryIds: readonly string[],
+  trx: Transaction<DB>,
+): Promise<void> => {
+  const keys = [...new Set(entryIds.map((id) => lockKeyFromId(id)))].sort((a, b) => a - b);
+  for (const key of keys) {
+    await acquireXactLockShared(trx, LOCK_NAMESPACE.sharedEntryLinks, key);
+  }
+};
+
+/** The home's side of `lockSharedEntryLinks`: exclusive, taken by a delete before it locks the entry's row. */
+export const lockSharedEntryForDelete = (entryId: string, trx: Transaction<DB>) =>
+  acquireXactLock(trx, LOCK_NAMESPACE.sharedEntryLinks, lockKeyFromId(entryId));
 
 /**
  * Live media assets of one site among `ids` (another site's asset reads as missing), held FOR SHARE until commit: an asset cannot be deleted (package G locks it

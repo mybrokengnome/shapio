@@ -796,7 +796,9 @@ const projectRowsThroughLens = async (
     return current !== undefined && !current.deprecated && (current.public || !publicOnly);
   };
   return rows.map((row) => {
-    const mask = policy.rowReadMasks ? rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row) : policy.readMask;
+    const mask = policy.rowReadMasks
+      ? rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row)
+      : policy.readMask;
     const unrestricted = hasUnrestrictedGrant(policy, 'read');
     const readable = (fieldId: string) => {
       const current = today.get(fieldId);

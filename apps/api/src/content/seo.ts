@@ -59,7 +59,10 @@ const fallbackTitleOf = (
   row: HeadRow,
 ): string | null => {
   const field = effectiveTitleField(model.definition);
-  if (!field || !maskAllows(rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row), field)) {
+  if (
+    !field ||
+    !maskAllows(rowReadMask(policy, rowPrincipalOf(env.actor, env.homes, row.model_id), row), field)
+  ) {
     return null;
   }
   const value = row.data[field.id];

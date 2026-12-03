@@ -15,6 +15,7 @@ import {
   toUpdateEnvironmentInput,
   type EnvironmentFormValues,
 } from '../helpers/environmentForm';
+import { isTokenRefusal, tokenRefusalMessage } from '../helpers/tokenRefusal';
 
 const editSchema = environmentSchema('edit');
 
@@ -56,6 +57,8 @@ export const useEditEnvironmentForm = (environment: Environment, open: boolean, 
     if (saved.ok) {
       toast.success(t('publishing.environments.saved'));
       onSaved();
+    } else if (isTokenRefusal(saved.error)) {
+      form.setError('secrets.token', { type: 'server', message: tokenRefusalMessage(saved.error) });
     }
   });
   return {
@@ -63,6 +66,6 @@ export const useEditEnvironmentForm = (environment: Environment, open: boolean, 
     onSubmit,
     update,
     conflicted: conflict.conflicted,
-    error: isConflict(update.error) ? undefined : update.error,
+    error: isConflict(update.error) || isTokenRefusal(update.error) ? undefined : update.error,
   };
 };

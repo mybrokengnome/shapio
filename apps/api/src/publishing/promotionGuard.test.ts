@@ -72,19 +72,16 @@ describe('the pulled items guard (plan promotion §5.1)', () => {
       target({ ref: 'item-3', entryId: 'entry-3', current: null }),
     ]);
     expect(failures.map((failure) => failure.itemId)).toEqual(['item-1', 'item-3']);
-    expect(failures[0]).toMatchObject({
-      entryId: 'entry-1',
-      locale: 'en',
-      expectedHash: promotion().expectedHash,
-    });
-    expect(failures[0]?.currentHash).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(failures[1]?.currentHash).toBeNull();
-    const error = promotionTargetMoved(failures);
+    expect(failures[0]).toEqual({ itemId: 'item-1', entryId: 'entry-1', locale: 'en' });
+    // Entries the shipper may not read are counted, never named; no content hash appears (security review N3).
+    const error = promotionTargetMoved(failures.slice(0, 1), 1);
     expect(error).toMatchObject({
       statusCode: 409,
       code: 'PROMOTION_TARGET_MOVED',
-      details: { items: failures },
+      details: { items: [failures[0]], hidden: 1 },
     });
+    expect(error.message).toBe('2 entries changed on this workspace since the change set was pulled');
+    expect(JSON.stringify(error.details)).not.toMatch(/sha256|Hash/);
   });
 
   it('expects nothing live when the upstream had nothing published (null)', () => {

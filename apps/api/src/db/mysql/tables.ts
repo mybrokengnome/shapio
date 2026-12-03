@@ -1218,8 +1218,8 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
   },
   shared_fanout_state: {
     primaryKey: ['home_site_id'],
-    columns: ['home_site_id', 'requested_seq', 'linked_seq', 'force', 'updated_at'],
-    nullable: [],
+    columns: ['home_site_id', 'requested_seq', 'linked_seq', 'force', 'updated_at', 'homed_version'],
+    nullable: ['homed_version'],
     timestamps: ['updated_at'],
     uniqueKeys: [{ name: 'shared_fanout_state_pkey', columns: ['home_site_id'] }],
   },

@@ -1,4 +1,4 @@
-import type { PromotionPlan, PromotionPlanDefinition, PromotionPlanEntry } from '@shapio/client';
+import type { PromotionDryRun, PromotionPlanDefinition, PromotionPlanEntry } from '@shapio/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CliIo } from '../../types.js';
 import { environmentsCommand } from '../environments/index.js';
@@ -82,7 +82,7 @@ const definition = (overrides: Partial<PromotionPlanDefinition> = {}): Promotion
 const planWith = (
   entries: PromotionPlanEntry[],
   definitions: PromotionPlanDefinition[] = [],
-): PromotionPlan => {
+): PromotionDryRun => {
   const conflicts =
     entries.filter((item) => item.status === 'conflict' && !item.overwrite).length +
     definitions.filter((item) => item.action === 'conflict' && !item.overwrite).length;
@@ -111,6 +111,7 @@ const planWith = (
     target: { schemaVersion: 3, snapshot: 2, openSetsTouchingSameDefinitions: [] },
     conflicts,
     ok: conflicts === 0,
+    alreadyPulled: null,
   };
 };
 
@@ -170,7 +171,9 @@ describe('shapio pull', () => {
     });
     const { io, out } = captureIo();
     expect(await pullCommand.run(['staging', SET_ID, '--dry-run'], io)).toBe(2);
-    expect(out()).toContain(`conflict  publish page "Home" ${ENTRY_ID}/en: changedOnTarget`);
+    expect(out()).toContain(
+      `conflict  publish page "Home" ${ENTRY_ID}/en: the published content here is not what the upstream had before this set`,
+    );
     expect(out()).toContain('title: "Here" -> "Upstream"');
     expect(out()).toContain(`--overwrite <entry ID>/<locale>`);
     expect(out()).toContain(`  ${ENTRY_ID}/en`);
@@ -254,7 +257,7 @@ describe('shapio pull', () => {
         {
           id: 'p2',
           status: 'refused',
-          // A pull keeps a summary of its plan: IDs and reasons, no titles or content.
+          // A pull keeps a summary of its plan: IDs and statuses, no reasons, titles, or content.
           plan: {
             bundleDigest: HASH,
             ok: false,
@@ -267,9 +270,9 @@ describe('shapio pull', () => {
                 locale: 'en',
                 action: 'publish',
                 status: 'conflict',
-                reason: 'changedOnTarget',
               },
             ],
+            restrictedEntries: 2,
             media: { files: 0, folders: 0, conflicts: [] },
             permissions: { refused: [] },
           },
@@ -280,7 +283,147 @@ describe('shapio pull', () => {
     const refused = captureIo();
     expect(await pullCommand.run(['staging', SET_ID], refused.io)).toBe(2);
     expect(refused.err()).toContain('The pull was refused: Conflicts');
-    expect(refused.err()).toContain(`entry ${ENTRY_ID} (en): changedOnTarget`);
+    expect(refused.err()).toContain(`entry ${ENTRY_ID} (en): conflict`);
+    expect(refused.err()).toContain('2 entries not shown: you cannot read every field of these types here');
+  });
+
+  it('says when a set here already holds the upstream set, and pulls nothing', async () => {
+    const sent = fakeInstance({
+      ...LIST,
+      'POST /api/admin/environments/env-1/dry-run': () => [
+        200,
+        // The server sends an empty plan when the set is already here.
+        { ...planWith([]), alreadyPulled: { changeSetId: ARRIVED_ID, status: 'shipped' } },
+      ],
+    });
+    const dry = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID, '--dry-run'], dry.io)).toBe(2);
+    expect(dry.out()).toContain(`Already pulled (change set ${ARRIVED_ID}, status shipped)`);
+    expect(dry.out()).not.toContain('No conflicts');
+    const pull = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID], pull.io)).toBe(2);
+    expect(sent.map((request) => request.path)).not.toContain('/api/admin/promotions');
+  });
+
+  it('counts restricted entries, explains stale choices and deleted entries, and exits 0 on nothing to change', async () => {
+    const restricted = entry({ status: 'restricted', targetPin: null, title: null });
+    const stale = entry({
+      entryId: '44444444-4444-4444-8444-444444444444',
+      upstreamEntryId: '44444444-4444-4444-8444-444444444444',
+      status: 'conflict',
+      reason: 'staleOverwrite',
+    });
+    const deleted = entry({
+      entryId: '55555555-5555-4555-8555-555555555555',
+      upstreamEntryId: '55555555-5555-4555-8555-555555555555',
+      status: 'conflict',
+      reason: 'deletedOnTarget',
+    });
+    fakeInstance({
+      ...LIST,
+      'POST /api/admin/environments/env-1/dry-run': () => [
+        200,
+        planWith([restricted, restricted, stale, deleted]),
+      ],
+    });
+    const dry = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID, '--dry-run'], dry.io)).toBe(2);
+    expect(dry.out()).toContain('2 entries not shown: you cannot read every field of these types here');
+    expect(dry.out()).toContain('run the dry run again');
+    expect(dry.out()).toContain(
+      'duplicate the entry on the upstream and pull a change set that publishes the copy',
+    );
+    expect(dry.out()).not.toContain(`${ENTRY_ID}/en`);
+
+    fakeInstance({
+      ...LIST,
+      'POST /api/admin/environments/env-1/dry-run': () => [200, planWith([entry()])],
+      'POST /api/admin/promotions': () => [
+        202,
+        { id: 'p3', status: 'done', changeSetId: null, nothingToChange: true },
+      ],
+    });
+    const nothing = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID], nothing.io)).toBe(0);
+    expect(nothing.out()).toContain('Nothing to change here');
+  });
+
+  it('reports the upstream rate limit at once, with the wait', async () => {
+    let dryRuns = 0;
+    fakeInstance({
+      ...LIST,
+      'POST /api/admin/environments/env-1/dry-run': () => {
+        dryRuns += 1;
+        return [
+          429,
+          {
+            error: {
+              code: 'PROMOTION_UPSTREAM_BUSY',
+              message: 'The upstream is rate limiting this instance; try again in 30 seconds',
+              details: { status: 429, retryAfter: 30 },
+            },
+          },
+        ];
+      },
+    });
+    const { io, err } = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID], io)).toBe(1);
+    expect(err()).toContain('the upstream is rate limiting; try again in 30 seconds');
+    expect(dryRuns).toBe(1);
+  });
+
+  it('reports a busy dry run at once, with the wait', async () => {
+    let dryRuns = 0;
+    fakeInstance({
+      ...LIST,
+      'POST /api/admin/environments/env-1/dry-run': () => {
+        dryRuns += 1;
+        return [
+          429,
+          {
+            error: {
+              code: 'PROMOTION_DRY_RUN_BUSY',
+              message: 'Too many dry runs are in progress on this server; try again in 5 seconds',
+              details: { retryAfter: 5 },
+            },
+          },
+        ];
+      },
+    });
+    const { io, err } = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID, '--dry-run'], io)).toBe(1);
+    expect(err()).toContain('another dry run is in progress; try again in 5 seconds');
+    expect(dryRuns).toBe(1);
+  });
+
+  it('lists the entries a ship found changed here since the pull', async () => {
+    fakeInstance({
+      ...LIST,
+      'POST /api/admin/environments/env-1/dry-run': () => [200, planWith([entry()])],
+      'POST /api/admin/promotions': () => [202, { id: 'p4', status: 'done', changeSetId: ARRIVED_ID }],
+      [`GET /api/admin/change-sets/${ARRIVED_ID}`]: () => [
+        200,
+        { id: ARRIVED_ID, status: 'open', version: 1 },
+      ],
+      [`POST /api/admin/change-sets/${ARRIVED_ID}/ship`]: () => [
+        409,
+        {
+          error: {
+            code: 'PROMOTION_TARGET_MOVED',
+            message: '2 entries changed on this workspace since the change set was pulled',
+            details: {
+              items: [{ itemId: 'i1', entryId: ENTRY_ID, locale: 'en' }, { locale: 'de' }],
+              hidden: 1,
+            },
+          },
+        },
+      ],
+    });
+    const { io, err } = captureIo();
+    expect(await pullCommand.run(['staging', SET_ID, '--ship'], io)).toBe(2);
+    expect(err()).toContain(`entry ${ENTRY_ID} (en)`);
+    expect(err()).toContain('1 more entry: you cannot read every field of these types here');
+    expect(err()).toContain('entry ? (de)');
   });
 
   it('names a set by its exact title and refuses an overwrite of an entry the set does not hold', async () => {
@@ -318,7 +461,7 @@ describe('shapio pull --use-upstream', () => {
     });
     const dry = captureIo();
     expect(await pullCommand.run(['staging', SET_ID, '--dry-run'], dry.io)).toBe(2);
-    expect(dry.out()).toContain("conflict  collection page, needed by this set's entries: definitionDiffers");
+    expect(dry.out()).toContain("conflict  collection page, needed by this set's entries: it differs here");
     expect(dry.out()).toContain('      title: different here');
     expect(dry.out()).toContain('      summary: only upstream');
     expect(dry.out()).toContain('      label: "Page" here, "Pages" upstream');
@@ -388,9 +531,20 @@ describe('shapio environments', () => {
     const missing = captureIo();
     expect(await environmentsCommand.run(base, missing.io)).toBe(1);
     expect(missing.err()).toContain('Set SHAPIO_UPSTREAM_TOKEN');
+    const wrong = captureIo();
+    expect(await environmentsCommand.run([...base, '--upstream-token-ref', 'STAGING_TOKEN'], wrong.io)).toBe(
+      1,
+    );
+    expect(wrong.err()).toContain('SHAPIO_UPSTREAM_URL_<NAME>');
+    expect(sent).toHaveLength(0);
     const ref = captureIo();
-    expect(await environmentsCommand.run([...base, '--upstream-token-ref', 'STAGING_TOKEN'], ref.io)).toBe(0);
-    expect((sent[0]?.body as { token: string }).token).toBe('${ENV:STAGING_TOKEN}');
+    expect(
+      await environmentsCommand.run(
+        [...base, '--upstream-token-ref', 'SHAPIO_UPSTREAM_TOKEN_STAGING'],
+        ref.io,
+      ),
+    ).toBe(0);
+    expect((sent[0]?.body as { token: string }).token).toBe('${ENV:SHAPIO_UPSTREAM_TOKEN_STAGING}');
   });
 
   it('lists environments and exits 1 when a test finds an error', async () => {

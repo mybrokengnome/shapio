@@ -1,8 +1,9 @@
+import type { HomeInUseDetails } from '@shapio/client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { hasErrorCode } from '@/api/errors';
-import { homeInUseOf, useSetHome, type HomeInUse } from '@/api/sharedEntries';
+import { homeInUseOf, useSetHome } from '@/api/sharedEntries';
 import { useDefinitionDraftStore } from '@/stores/definitionDraft';
 import { useReloadDraft } from './useReloadDraft';
 
@@ -17,7 +18,7 @@ export const useHomeChange = (id: string, onConflict: () => void) => {
   const { t } = useTranslation();
   const setHome = useSetHome();
   const reloadDraft = useReloadDraft('model', id);
-  const [inUse, setInUse] = useState<HomeInUse | undefined>(undefined);
+  const [inUse, setInUse] = useState<HomeInUseDetails | undefined>(undefined);
   const changeHome = async (siteId: string | null) => {
     const version = useDefinitionDraftStore.getState().baseVersion;
     setInUse(undefined);

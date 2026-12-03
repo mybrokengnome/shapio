@@ -11,7 +11,7 @@ import { readPromotionOverwrites } from '../../content/promotion/format.js';
 import { promotionKeyOf } from '../../content/promotion/hash.js';
 import { stageMedia } from '../../content/promotion/media.js';
 import type { ParsedBundle } from '../../content/promotion/parse.js';
-import { planPromotion } from '../../content/promotion/plan.js';
+import { planPromotion, type PromotionPlanView, type PromotionWork } from '../../content/promotion/plan.js';
 import { summarizePlan } from '../../content/promotion/planSummary.js';
 import {
   createArrivedSet,
@@ -19,12 +19,14 @@ import {
   removeUnclaimedMedia,
   type PullEnvironment,
 } from '../../content/promotion/pull.js';
+import { assertStagedRoom } from '../../content/promotion/stagedMedia.js';
 import { AppError } from '../../helpers/appError.js';
 import { PermanentJobError, RescheduleJobError, type JobContext, type JobHandler } from '../../jobs/types.js';
 import type { MediaStorage } from '../../media/types.js';
 import * as environmentsRepository from '../../repositories/environments.js';
 import * as promotionsRepository from '../../repositories/promotions.js';
 import type { PromotionRow } from '../../repositories/promotions.js';
+import type { SiteRef } from '../../services/actorContext.js';
 import type { ChangeSetServiceContext } from '../../services/changeSets.js';
 import { upstreamConnectionOf } from '../../services/environments.js';
 import { jobContentContext, type PublishingJobEnvironment } from '../jobEnvironment.js';
@@ -88,7 +90,7 @@ const advance = async (
 
 const finish = (
   run: Run,
-  status: 'refused' | 'failed',
+  status: 'refused' | 'failed' | 'done',
   changes: Parameters<typeof promotionsRepository.update>[1],
 ) =>
   run.environment.runtime.db.transaction().execute(async (trx) => {
@@ -138,10 +140,11 @@ const plannedDigest = (row: PromotionRow): string | undefined =>
 
 const fetchStep = async (
   run: Run,
+  site: SiteRef,
   environment: PullEnvironment & { row: Awaited<ReturnType<typeof environmentOf>> },
 ) => {
   await advance(run, 'fetching');
-  const connection = upstreamConnectionOf(run.environment.runtime, environment.row, run.signal);
+  const connection = upstreamConnectionOf(run.environment.runtime, site, environment.row, run.signal);
   const bundle = await downloadBundle(connection, run.row.upstream_change_set_id);
   const earlier = plannedDigest(run.row);
   if (earlier !== undefined && earlier !== bundle.digest) {
@@ -172,7 +175,7 @@ const runSteps = async (run: Run) => {
   const row = await environmentOf(run);
   const environment = { name: row.name, url: row.url, upstreamSiteKey: row.upstream_site_key, row };
   const context = await contextOf(run);
-  const { connection, bundle } = await fetchStep(run, environment);
+  const { connection, bundle } = await fetchStep(run, context.site, environment);
   await advance(run, 'planning', { upstream_title: bundle.header.changeSet.title.slice(0, 500) });
   const plan = await planPromotion(context, {
     bundle,
@@ -189,14 +192,23 @@ const runSteps = async (run: Run) => {
   if (!plan.view.ok) {
     await finish(run, 'refused', {
       plan: summarizePlan(plan.view),
-      error: {
-        code: PROMOTION_ERRORS.refused,
-        message: 'The pull found conflicts or rights it lacks; nothing was pulled. See the plan.',
-      },
+      error: { code: PROMOTION_ERRORS.refused, message: refusalMessage(plan.view) },
     });
     return { status: 'refused' as const };
   }
+  if (nothingToChange(plan.work)) {
+    // Every item is `unchanged` here (an unpublish of an entry that does not exist here): no set is created, so
+    // nothing holds the upstream set's key and a later pull of it is not blocked.
+    await finish(run, 'done', { plan: summarizePlan(plan.view), change_set_id: null, error: null });
+    return { status: 'done' as const, changeSetId: undefined };
+  }
   let current = await advance(run, 'transferring', { plan: summarizePlan(plan.view) });
+  const stagedLimit = run.environment.runtime.config.promotionStagedMaxBytes;
+  await assertStagedRoom(context.db, {
+    siteId: run.row.site_id,
+    adding: plan.work.assets.reduce((total, asset) => total + asset.sizeBytes, 0),
+    limit: stagedLimit,
+  });
   const staged = await stageMedia(
     {
       target: {
@@ -222,6 +234,7 @@ const runSteps = async (run: Run) => {
     bundle: bundle satisfies ParsedBundle,
     work: plan.work,
     staged,
+    stagedLimit,
   });
   if (changeSetId) {
     // Files of earlier attempts of this pull that the set does not keep (a retry downloads under new keys).
@@ -229,6 +242,21 @@ const runSteps = async (run: Run) => {
   }
   return { status: changeSetId ? ('done' as const) : ('ended' as const), changeSetId };
 };
+
+/** Why the pull was refused, saying what to do (the plan's per-item reasons are the dry run's to show). */
+const refusalMessage = (view: PromotionPlanView): string =>
+  [...view.entries, ...view.definitions].some((item) => item.reason === 'staleOverwrite')
+    ? 'An overwrite choice is out of date (the content changed here since the dry run, or the server signing ' +
+      'secret changed); nothing was pulled. Run the dry run again and choose again.'
+    : 'The pull found conflicts or rights it lacks; nothing was pulled. Run the dry run to see each one: ' +
+      'choose overwrite for content changed here, or fix the rest on the upstream and pull again.';
+
+/** The plan writes nothing here: no schema draft, entry item, media file or folder. */
+const nothingToChange = (work: PromotionWork) =>
+  work.drafts.length === 0 &&
+  work.entries.length === 0 &&
+  work.assets.length === 0 &&
+  work.folders.length === 0;
 
 /** Errors no retry fixes: anything the request, the bundle or the upstream's answer decided. */
 const isFinal = (error: unknown, job: JobContext) => {

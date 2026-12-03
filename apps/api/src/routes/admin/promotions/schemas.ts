@@ -72,11 +72,19 @@ const EntryPlanItemSchema = Type.Object({
   locale: Type.String(),
   upstreamLocale: Type.String(),
   action: Type.Enum(['publish', 'unpublish']),
-  status: Type.Enum(['added', 'updated', 'unchanged', 'conflict']),
+  /**
+   * `restricted`: the caller may not read every field of this entry's model (row condition included), so the
+   * plan says nothing about it (no reason, title, pin or fields; the upstream's entry ID and locale), whether or
+   * not it exists here. Such a caller cannot pull the set.
+   */
+  status: Type.Enum(['added', 'updated', 'unchanged', 'conflict', 'restricted']),
   reason: NullableString,
   detail: NullableString,
-  /** Opaque pin of the published content here now: send it back as `{ entryId, locale, targetPin }`. */
-  targetPin: PromotionPinSchema,
+  /**
+   * Opaque pin of the published content here now: send it back as `{ entryId, locale, targetPin }`. Null for a
+   * `restricted` item.
+   */
+  targetPin: Nullable(PromotionPinSchema),
   overwrite: Type.Boolean(),
   draftKept: Type.Boolean(),
   fields: Type.Array(
@@ -151,8 +159,9 @@ export const PromotionPlanSchema = Type.Object({
 });
 
 /**
- * What a pull keeps of its plan (IDs, actions, statuses, reasons and counts; no field value, title, diff or
- * definition body): every user who may see the pull reads it. The dry run shows the rest, through the caller's rights.
+ * What a pull keeps of its plan (per item its IDs and status, plus counts; no reason, field value, title, diff
+ * or definition body): every user who may see the pull reads it, without the entry items of models they may
+ * not read in full (counted in `restrictedEntries`). The dry run shows the rest, through the caller's rights.
  */
 export const PromotionPlanSummarySchema = Type.Object({
   bundleDigest: PromotionHashSchema,
@@ -163,8 +172,6 @@ export const PromotionPlanSummarySchema = Type.Object({
       id: UuidSchema,
       kind: Type.String(),
       action: Type.Enum(['create', 'update', 'delete', 'skip', 'conflict']),
-      reason: NullableString,
-      dependency: Type.Boolean(),
     }),
   ),
   entries: Type.Array(
@@ -173,10 +180,10 @@ export const PromotionPlanSummarySchema = Type.Object({
       modelId: UuidSchema,
       locale: Type.String(),
       action: Type.Enum(['publish', 'unpublish']),
-      status: Type.Enum(['added', 'updated', 'unchanged', 'conflict']),
-      reason: NullableString,
+      status: Type.Enum(['added', 'updated', 'unchanged', 'conflict', 'restricted']),
     }),
   ),
+  restrictedEntries: Type.Integer({ minimum: 0 }),
   media: Type.Object({
     files: Type.Integer(),
     folders: Type.Integer(),
@@ -200,6 +207,8 @@ const PromotionSchema = Type.Object({
     Type.Object({ code: Type.String(), message: Type.String(), details: Type.Optional(Type.Unknown()) }),
   ),
   changeSetId: Nullable(UuidSchema),
+  /** The pull is done and created no set: every item was already as the upstream set leaves it here. */
+  nothingToChange: Type.Boolean(),
   requestedBy: Nullable(UuidSchema),
   requestedByToken: Nullable(UuidSchema),
   createdAt: DateTimeSchema,

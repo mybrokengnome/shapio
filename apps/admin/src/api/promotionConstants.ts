@@ -1,32 +1,16 @@
-import type { Promotion, PromotionStatus } from '@shapio/client';
+import {
+  ACTIVE_PROMOTION_STATUSES as ACTIVE_STATUSES,
+  CANCELABLE_PROMOTION_STATUSES as CANCELABLE_STATUSES,
+  type PromotionStatus,
+} from '@shapio/client';
 
 /**
- * Admin-side values for pulling change sets (the types come from `@shapio/client`, whose root exports types
- * only). They mirror `constants/promotion.ts` on the server.
+ * The client's pull status lists as sets, for lookups. Every other promotion value (error codes,
+ * `UPSTREAM_TOKEN_ENV_PREFIX`) is imported from `@shapio/client` as it is.
  */
 
-/** A pull still running (`ACTIVE_PROMOTION_STATUSES`). */
-export const ACTIVE_PROMOTION_STATUSES: ReadonlySet<PromotionStatus> = new Set([
-  'queued',
-  'fetching',
-  'planning',
-  'transferring',
-  'creating',
-]);
+/** A pull still running. */
+export const ACTIVE_PROMOTION_STATUSES: ReadonlySet<PromotionStatus> = new Set(ACTIVE_STATUSES);
 
-/** A pull that can still be canceled (`CANCELABLE_PROMOTION_STATUSES`): nothing is created yet. */
-export const CANCELABLE_PROMOTION_STATUSES: ReadonlySet<PromotionStatus> = new Set([
-  'queued',
-  'fetching',
-  'planning',
-  'transferring',
-]);
-
-/** Error codes the admin reacts to beyond showing their message (`PROMOTION_ERRORS`). */
-export const PROMOTION_ERROR_CODES = {
-  alreadyPulled: 'PROMOTION_ALREADY_PULLED',
-  targetMoved: 'PROMOTION_TARGET_MOVED',
-} as const;
-
-/** `GET /api/admin/promotions`. */
-export type PromotionList = { items: Promotion[] };
+/** A pull that can still be canceled: nothing is created yet. */
+export const CANCELABLE_PROMOTION_STATUSES: ReadonlySet<PromotionStatus> = new Set(CANCELABLE_STATUSES);

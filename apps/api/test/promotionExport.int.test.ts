@@ -22,6 +22,7 @@ import type { Worker } from '../src/jobs/worker.js';
 import { PROMOTION_EXPORT_RATE_LIMITS } from '../src/routes/admin/rateLimits.js';
 import { clearLensCaches } from '../src/schema/lens/views.js';
 import { clearPromotionPlanCache } from '../src/services/promotionExport.js';
+import { createAdmin, login } from './helpers/adminIdentity.js';
 import {
   createDefinition,
   createRole,
@@ -428,6 +429,79 @@ describe('promotion export (upstream side)', () => {
     ]) {
       expect(errorCodeOf(expectStatus(await exporter.get(url), 404))).toBe('NOT_FOUND');
     }
+  });
+
+  it('lets a credential holding only changes.export reach the export routes and nothing else', async () => {
+    // One representative of every admin route group a leaked export-only token could otherwise read.
+    const elsewhere = [
+      '/api/admin/roles',
+      '/api/admin/app-roles',
+      '/api/admin/workspaces',
+      '/api/admin/locales',
+      '/api/admin/change-sets',
+      '/api/admin/workspace/change-sets',
+      '/api/preview/targets',
+      '/api/admin/tokens',
+      '/api/admin/content-health',
+      '/api/admin/assist/status',
+      '/api/admin/extensions/editors',
+      '/api/admin/publishing/schedules',
+      '/api/admin/deployments/runs',
+      '/api/docs/openapi.json',
+    ];
+    const exportRoutes = [
+      `${EXPORT}/capabilities`,
+      `${EXPORT}/change-sets`,
+      `${EXPORT}/change-sets/${shipped.id}/bundle`,
+      `${EXPORT}/change-sets/${shipped.id}/media/${image.id}`,
+    ];
+    const exportRole = await createRole(database.current.db, 'admin', [
+      { action: 'changes.export' as never, modelId: null },
+    ]);
+    const credentials = {
+      workspace: schemaClient(testApp.app, await tokenWith(['changes.export'])),
+      network: schemaClient(testApp.app, await createTokenForRole(database.current.db, exportRole)),
+    };
+    for (const [name, client] of Object.entries(credentials)) {
+      for (const url of elsewhere) {
+        const answer = await client.get(url);
+        expect({ name, url, status: answer.statusCode }).toEqual({ name, url, status: 403 });
+        expect(errorCodeOf(answer)).toBe('FORBIDDEN');
+      }
+      for (const url of exportRoutes) {
+        expect({ name, url, status: (await client.get(url)).statusCode }).toEqual({ name, url, status: 200 });
+      }
+    }
+    // changes.export with any other grant is an ordinary admin credential.
+    const broader = schemaClient(testApp.app, await tokenWith(['changes.export', 'changes.manage']));
+    for (const url of ['/api/admin/roles', '/api/admin/change-sets', `${EXPORT}/capabilities`]) {
+      expect({ url, status: (await broader.get(url)).statusCode }).toEqual({ url, status: 200 });
+    }
+  });
+
+  it('lets a person signed in with an export-only account read their session and sign out, and nothing else', async () => {
+    const exportRole = await createRole(database.current.db, 'admin', [
+      { action: 'changes.export' as never, modelId: null },
+    ]);
+    const person = await createAdmin(database.current.db, {
+      roleKeys: [await roleKeyOf(database.current.db, exportRole)],
+    });
+    const session = await login(testApp.app, person);
+    const send = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+      testApp.app.inject({ method, url, headers: session.headers, ...(payload ? { payload } : {}) });
+    // `me` answers (the admin reads its CSRF token there), so the admin loads instead of failing.
+    expect(expectStatus(await send('GET', '/api/admin/auth/me'), 200).json()).toMatchObject({
+      user: { id: person.id },
+    });
+    // Everything else stays closed, the account's own settings included.
+    expect(errorCodeOf(expectStatus(await send('GET', '/api/admin/roles'), 403))).toBe('FORBIDDEN');
+    expect(errorCodeOf(expectStatus(await send('PATCH', '/api/admin/auth/me', { name: 'X' }), 403))).toBe(
+      'FORBIDDEN',
+    );
+    expectStatus(await send('GET', `${EXPORT}/capabilities`), 200);
+    // Signing out works, and ends the session.
+    expectStatus(await send('POST', '/api/admin/auth/logout'), 204);
+    expectStatus(await send('GET', '/api/admin/auth/me'), 401);
   });
 
   it('refuses sets that are not shipped, unknown, or of another workspace', async () => {

@@ -129,5 +129,15 @@ export const incomingSchema = {
 export const dryRunSchema = {
   params: IdParamsSchema,
   body: DryRunBodySchema,
-  response: { 200: PromotionPlanSchema, ...errors },
+  response: {
+    200: Type.Object({
+      ...PromotionPlanSchema.properties,
+      /**
+       * A set of this workspace already holds the upstream set (open, shipped or failed): its ID and status.
+       * A pull would be refused (`PROMOTION_ALREADY_PULLED`); `ok` still describes the plan alone. Null otherwise.
+       */
+      alreadyPulled: Nullable(Type.Object({ changeSetId: UuidSchema, status: Type.String() })),
+    }),
+    ...errors,
+  },
 };

@@ -1,11 +1,13 @@
 import type { FieldEditorProps } from '@shapio/editor-sdk';
 import type { FieldDefinition, SchemaDefinition } from '@shapio/schema';
 import { useCallback, useMemo } from 'react';
+import { useSharedEntryHomes } from '@/hooks/useSharedEntryHomes';
 import { useEntryForm, useFieldsEnvironment } from '../form/context';
 import { clientIssuesOf } from '../helpers/clientValidation';
 import { fieldDomId } from '../helpers/domIds';
 import { toEditorContext, toEditorField, toEditorModel } from '../helpers/editorContext';
 import { describeIssue } from '../helpers/issues';
+import { homeRelationIssueOf } from '../helpers/linkedEntryHome';
 import { resolveEditor } from '../registry';
 import type { BuiltInEditorProps, EditorAppearance } from '../types';
 
@@ -32,6 +34,7 @@ const OWN_NESTED_ISSUE = /^\/(__component|id|\d+|\d+\/id)$/;
 const useFieldMessages = (field: FieldDefinition, value: unknown, path: string): string[] => {
   const serverIssues = useEntryForm((state) => state.issues);
   const revealed = useEntryForm((state) => state.revealAll || state.touched.has(path));
+  const { homeOf } = useSharedEntryHomes();
   return useMemo(() => {
     const nesting = NESTING_TYPES.has(field.type);
     const server = serverIssues.filter(
@@ -43,8 +46,14 @@ const useFieldMessages = (field: FieldDefinition, value: unknown, path: string):
     const client = revealed
       ? clientIssuesOf(field, value).filter((issue) => !server.some((known) => known.code === issue.code))
       : [];
-    return [...new Set([...server, ...client].map((issue) => describeIssue(issue, field)))];
-  }, [field, value, path, serverIssues, revealed]);
+    return [
+      ...new Set(
+        [...server, ...client].map(
+          (issue) => homeRelationIssueOf(issue, field, homeOf) ?? describeIssue(issue, field),
+        ),
+      ),
+    ];
+  }, [field, value, path, serverIssues, revealed, homeOf]);
 };
 
 /**

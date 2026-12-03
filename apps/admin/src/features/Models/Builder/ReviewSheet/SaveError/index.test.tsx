@@ -26,7 +26,11 @@ describe('saving a content type across a home boundary', () => {
         error: {
           code: 'HOME_IN_USE',
           message: 'Other workspaces still have 2 entries of this content type.',
-          details: { reason: 'entriesElsewhere', entries: 2, sites: [{ siteId: 's1', key: 'blog', entries: 2 }] },
+          details: {
+            reason: 'entriesElsewhere',
+            entries: 2,
+            sites: [{ siteId: 's1', key: 'blog', entries: 2 }],
+          },
         },
       }),
     );

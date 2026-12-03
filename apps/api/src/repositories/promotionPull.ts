@@ -1,4 +1,6 @@
 import type { Kysely, Transaction } from 'kysely';
+import { LOCK_NAMESPACE } from '../constants/lockKeys.js';
+import { acquireXactLock, lockKeyFromId } from '../db/advisoryLocks.js';
 import { db } from '../db/index.js';
 import type { DB } from '../db/types.js';
 
@@ -9,6 +11,13 @@ type Executor = Kysely<DB> | Transaction<DB>;
  * do not own: the local sets holding upstream sets' keys, the entries pulled sets will create, and the media
  * files a failed pull left behind.
  */
+
+/**
+ * Serializes the creation of pulled sets on one workspace until commit, so the staged-media total each one
+ * checks includes the others (security review L-B).
+ */
+export const lockStagedMediaOnSite = (siteId: string, trx: Transaction<DB>) =>
+  acquireXactLock(trx, LOCK_NAMESPACE.stagedPromotionMedia, lockKeyFromId(siteId));
 
 /** IDs per lookup query, well under every dialect's bound-parameter limit. */
 const CHUNK = 1000;
@@ -103,3 +112,14 @@ export const clearMediaWritten = (id: string, executor: Executor = db) =>
     .set({ media_written: JSON.stringify([]) })
     .where('id', '=', id)
     .execute();
+
+/** The staged media of every set of a workspace that still keeps some (`promotion_media`), for the staging cap. */
+export const listStagedMediaOnSite = async (siteId: string, executor: Executor = db) =>
+  (
+    await executor
+      .selectFrom('change_sets')
+      .select('promotion_media')
+      .where('site_id', '=', siteId)
+      .where('promotion_media', 'is not', null)
+      .execute()
+  ).map((row) => row.promotion_media);

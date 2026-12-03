@@ -1,5 +1,4 @@
 import { RESTORE_MAX_ITEMS } from '../constants/publishing.js';
-import { compileModelRowFilters } from '../content/compiler/policy.js';
 import { resolveModelById, type ContentModel } from '../content/model.js';
 import { validateRevisionData } from '../content/revisionData.js';
 import { findPublishedUniqueConflicts } from '../content/unique.js';
@@ -19,7 +18,7 @@ import {
 } from '../repositories/snapshotDiff.js';
 import { auditChangeSet, getChangeSet, type ChangeSetServiceContext } from './changeSets.js';
 import type { ChangeSetView } from './changeSetViews.js';
-import { readableModels, sharedEntryDiffArms } from './snapshotChanges.js';
+import { diffRowFilters, readableModels, sharedEntryDiffArms } from './snapshotChanges.js';
 
 /**
  * Restore to snapshot N (developer-face plan §5, feature 6): a new, reviewable change set that brings live
@@ -102,24 +101,21 @@ const collectChanges = async (context: ChangeSetServiceContext, from: number, to
   const readable = await readableModels(context);
   const homeArms = await sharedEntryDiffArms(
     {
+      db: context.db,
       siteId: context.site.id,
       from,
       to,
       modelIds: readable.map((model) => model.definition.id),
-      schema: context.snapshot,
     },
     context.db,
   );
   if (homeArms.length === 0) {
     return own;
   }
-  const rowFilter = compileModelRowFilters(
-    readable.map((model) => ({ modelId: model.definition.id, rowFilter: model.rowFilter })),
-    context.actor,
-  );
+  const { homeRowFilter } = diffRowFilters(readable, context.actor, homeArms);
   const shared = await collectPages(
     context,
-    { siteId: context.site.id, from, to, modelIds: [], homeArms, rowFilter },
+    { siteId: context.site.id, from, to, modelIds: [], homeArms, homeRowFilter },
     counted,
   );
   return [...own, ...shared];

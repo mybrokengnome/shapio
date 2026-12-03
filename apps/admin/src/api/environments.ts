@@ -5,7 +5,7 @@ import type {
   EnvironmentTestResult,
   IncomingPage,
   PromotionOverwrite,
-  PromotionPlan,
+  PromotionDryRun,
   UpdateEnvironmentInput,
 } from '@shapio/client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +34,7 @@ export const environmentsApi = {
       withId(id, `/incoming${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
     ),
   dryRun: (id: string, input: DryRunInput) =>
-    apiClient.request<PromotionPlan>(withId(id, '/dry-run'), { method: 'POST', body: input }),
+    apiClient.request<PromotionDryRun>(withId(id, '/dry-run'), { method: 'POST', body: input }),
 };
 
 const silent = { silent: true } as const;

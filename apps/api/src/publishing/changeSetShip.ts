@@ -439,7 +439,7 @@ export const shipFailureOf = (error: unknown): ShipFailure => {
   return {
     code: error instanceof AppError ? error.code : 'SHIP_FAILED',
     message: describePublicationError(error),
-    itemId: error instanceof PublicationItemError ? error.ref : null,
+    itemId: error instanceof PublicationItemError && error.ref !== '' ? error.ref : null,
     ...(details !== undefined ? { details } : {}),
   };
 };

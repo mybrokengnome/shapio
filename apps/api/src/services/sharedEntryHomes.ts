@@ -9,7 +9,7 @@ import { liveHomes } from '../content/homes.js';
 import type { Database } from '../db/index.js';
 import * as sharedEntriesRepository from '../repositories/sharedEntries.js';
 import * as sitesRepository from '../repositories/sites.js';
-import { homesAtVersion } from '../schema/lens/views.js';
+import { familyHomesAtVersion } from '../schema/lens/views.js';
 import type { SchemaById } from '../schema/snapshot.js';
 
 /**
@@ -48,14 +48,15 @@ const pinnedHomes = async (
   if (!sources || sources.homeSeqs.size === 0 || sources.schemaVersion === null) {
     return NONE;
   }
-  const homesThen = await homesAtVersion(db, siteId, sources.schemaVersion);
+  const homesThen = await familyHomesAtVersion(db, siteId, sources.schemaVersion);
   const reads = new Map<string, MemberRead>();
   for (const { definition } of snapshot.definitions) {
     if (!isModelDefinition(definition)) {
       continue;
     }
-    // A home is set on the family root: a kind reads where its root's entries were.
-    const home = homesThen.get(snapshot.rootOf(definition.id));
+    // A home is set on the family root: a kind reads where its family's entries were at N, with the family
+    // as it was then (a kind that joined or left a homed family since is placed where it was).
+    const home = homesThen.get(definition.id);
     if (home !== undefined && home !== siteId) {
       reads.set(definition.id, {
         siteId: home,

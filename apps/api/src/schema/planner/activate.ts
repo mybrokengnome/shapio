@@ -43,6 +43,7 @@ import type { ChangeResult } from './gaps.js';
 import {
   assertHomeChangesAllowed,
   assertMayChangeHomes,
+  changesWithEntries,
   homeChangesOf,
   homesTouchedBy,
   type HomeChange,
@@ -244,27 +245,24 @@ const verifyUnderLock = async (
   }
   const siteKeys = await loadSiteKeys(trx);
   const homeChanges = homeChangesOf(active, proposed, (modelId) => !known.has(modelId));
-  if (!caller && homeChanges.some((change) => !deleted.has(change.modelId))) {
-    // Requested now, activated later by a job, which cannot check the requester's rights in the home then.
-    throw homeChangeUnattended('deferred');
-  }
+  const moving = homeChanges.filter((change) => !deleted.has(change.modelId));
+  const report = { siteKeys, detailed: caller ? seesEverySite(caller.actor) : false };
   if (caller) {
     // Publishing a type's entries to every workspace, or withdrawing them, needs the caller's rights there;
     // checked before any count, so a caller without them learns nothing about the entries. Deleting a
     // definition is the schema's own right.
-    await assertMayChangeHomes(
-      caller.actor,
-      caller.permissions,
-      homeChanges.filter((change) => !deleted.has(change.modelId)),
-      trx,
-    );
+    await assertMayChangeHomes(caller.actor, caller.permissions, moving, trx);
+    await assertHomeChangesAllowed(trx, homeChanges, report, deleted);
+  } else {
+    // Requested now, activated later by a job. Entries in another workspace refuse it as on every path
+    // (totals only: no caller to show detail to). Entries anywhere refuse it too: the job converts them in
+    // the background and cannot check the requester's rights in the home then. A model with no entries
+    // moves nothing, so it may change families this way.
+    await assertHomeChangesAllowed(trx, homeChanges, report, deleted);
+    if ((await changesWithEntries(moving, trx)).length > 0) {
+      throw homeChangeUnattended('deferred');
+    }
   }
-  await assertHomeChangesAllowed(
-    trx,
-    homeChanges,
-    { siteKeys, detailed: caller ? seesEverySite(caller.actor) : false },
-    deleted,
-  );
   return { pointers, homeChanges };
 };
 

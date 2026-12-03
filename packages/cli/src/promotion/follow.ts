@@ -42,10 +42,10 @@ const missingReason = (pick: OverwritePick) => {
 const unchangedReason = (pick: OverwritePick) =>
   'definition' in pick
     ? "nothing to choose (only a content type this set's entries need that differs here can be)"
-    : 'nothing to overwrite (only content changed in this workspace can be overwritten)';
+    : 'nothing to overwrite (only an entry changed here since the upstream, or missing here, can be)';
 
 /**
- * The overwrites the command line asks for, with the hashes of this workspace's state from the plan:
+ * The overwrites the command line asks for, with the plan's pins of this workspace's state:
  * `--overwrite <entry ID>/<locale>` (or `<entry ID>` for each of its locales; an entry is named by its ID here or
  * upstream) and `--use-upstream <content type API ID or ID>`. Naming something the plan does not hold, or
  * something that does not differ here, is a usage error.

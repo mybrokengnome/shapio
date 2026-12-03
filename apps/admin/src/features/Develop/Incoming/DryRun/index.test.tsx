@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@/test/dom';
-import type { PromotionPlan } from '@shapio/client';
+import type { PromotionDryRun } from '@shapio/client';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -8,7 +8,7 @@ import { DIFFERING_DEPENDENCY, HOME_ID, SPRING_PLAN, STAGING } from '@/test/prom
 import { DryRun } from '.';
 
 type Mocks = {
-  plan: PromotionPlan | undefined;
+  plan: PromotionDryRun | undefined;
   dryRun: Mock<(...args: unknown[]) => unknown>;
   pull: {
     mutate: Mock<(...args: unknown[]) => unknown>;
@@ -45,7 +45,9 @@ vi.mock('@/features/Models/hooks/useDefinitionName', () => ({
   useDefinitionName: () => ({ definitionName: () => undefined }),
 }));
 
-const renderDryRun = (plan: PromotionPlan) => {
+const SPRING_ID = SPRING_PLAN.upstream.changeSet.id;
+
+const renderDryRun = (plan: PromotionDryRun) => {
   mocks.plan = plan;
   render(<DryRun environmentId={STAGING.id} changeSetId={plan.upstream.changeSet.id} onClose={vi.fn()} />);
 };
@@ -150,5 +152,53 @@ describe('dry run', () => {
     expect(screen.getByText('hero.jpg: a file with the same ID has different content here.')).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Overwrite on this workspace' })).toBeNull();
     expect(pullButton().disabled).toBe(true);
+  });
+
+  it('says the set is already pulled, links it, and keeps Pull off', () => {
+    renderDryRun({ ...SPRING_PLAN, alreadyPulled: { changeSetId: 'arrived-set', status: 'open' } });
+    expect(screen.getByText('Already pulled')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open change set' })).toBeTruthy();
+    expect(pullButton().disabled).toBe(true);
+  });
+
+  it('counts entries of types the caller cannot read in full, without a card or a choice for them', () => {
+    const hidden = {
+      ...SPRING_PLAN.entries[0]!,
+      status: 'restricted' as const,
+      title: null,
+      targetPin: null,
+      fields: [],
+    };
+    renderDryRun({
+      ...SPRING_PLAN,
+      entries: [hidden],
+      permissions: {
+        refused: [{ kind: 'model', id: null, apiKey: null, action: 'read', message: 'Server text' }],
+      },
+    });
+    expect(screen.getByText("1 entry of a type you can't read in full")).toBeTruthy();
+    expect(
+      screen.getByText('Pulling needs read access to every field of every entry this set touches here.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('region', { name: hidden.entryId })).toBeNull();
+    expect(pullButton().disabled).toBe(true);
+  });
+
+  it('says when a choice is out of date, and running again drops it from the request', () => {
+    mocks.plan = SPRING_PLAN;
+    const dryRun = <DryRun environmentId={STAGING.id} changeSetId={SPRING_ID} onClose={vi.fn()} />;
+    const { rerender } = render(dryRun);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Overwrite on this workspace' }));
+    expect(mocks.dryRun).toHaveBeenLastCalledWith(STAGING.id, SPRING_ID, [
+      { entryId: HOME_ID, locale: 'en', targetPin: `pin:${'b'.repeat(64)}` },
+    ]);
+    // The answer to that request calls the choice out of date (the entry changed here since).
+    mocks.plan = { ...SPRING_PLAN, entries: [{ ...SPRING_PLAN.entries[1]!, reason: 'staleOverwrite' }] };
+    rerender(<DryRun environmentId={STAGING.id} changeSetId={SPRING_ID} onClose={vi.fn()} />);
+    const home = screen.getByRole('region', { name: HOME_ID });
+    expect(within(home).getByText('This changed since the dry run. Run it again.')).toBeTruthy();
+    expect(pullButton().disabled).toBe(true);
+    fireEvent.click(within(home).getByRole('button', { name: 'Run again' }));
+    expect(mocks.dryRun).toHaveBeenLastCalledWith(STAGING.id, SPRING_ID, []);
   });
 });

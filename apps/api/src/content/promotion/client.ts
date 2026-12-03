@@ -6,6 +6,7 @@ import {
   PROMOTION_ERRORS,
   PROMOTION_TRANSFER_DEADLINE_MS,
 } from '../../constants/promotion.js';
+import { SITE_KEY_PATTERN } from '../../constants/sites.js';
 import { SHAPIO_VERSION } from '../../constants/version.js';
 import { AppError } from '../../helpers/appError.js';
 import { OutboundBlockedError, type OutboundPolicy } from '../../publishing/outbound/ssrf.js';
@@ -44,10 +45,14 @@ const JSON_DEADLINE_MS = 60_000;
 const JSON_MAX_BYTES = 4 * 1024 * 1024;
 const ERROR_BODY_MAX_BYTES = 64 * 1024;
 
+/**
+ * The upstream's version and workspace key are shown (in the version and workspace checks), so they must look
+ * like a version and a key: free text there could carry anything the upstream wants shown (security review L1).
+ */
 export const UpstreamCapabilitiesSchema = Type.Object({
-  shapioVersion: Type.String({ minLength: 1, maxLength: 64 }),
+  shapioVersion: Type.String({ pattern: '^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}(-[0-9A-Za-z.-]{1,32})?$' }),
   workspace: Type.Object({
-    key: Type.String({ minLength: 1, maxLength: 64 }),
+    key: Type.String({ pattern: SITE_KEY_PATTERN }),
     name: Type.String({ maxLength: 500 }),
   }),
   schemaVersion: Type.String({ maxLength: 128 }),
@@ -84,45 +89,105 @@ export const plainErrorText = (text: string): string => {
 const upstreamFailed = (message: string, details: Record<string, unknown> = {}) =>
   new AppError(502, PROMOTION_ERRORS.upstreamFailed, plainErrorText(message), details);
 
-/**
- * Shapio's error shape, `{ error: { code, message } }`, or nothing. Any other body is never shown: with a
- * private-network allowlist the URL may name an internal service, whose error pages must not reach the caller.
- */
-const errorOf = (body: Buffer): { code?: string; message?: string } => {
+/** The `code` of Shapio's error shape, `{ error: { code } }`, or undefined. The upstream's message is never read. */
+const errorCodeOf = (body: Buffer): string | undefined => {
   try {
-    const parsed = JSON.parse(body.toString('utf8')) as { error?: { code?: unknown; message?: unknown } };
-    const { code, message } = parsed.error ?? {};
-    if (typeof message === 'string' && typeof code === 'string') {
-      return { code, message };
-    }
+    const parsed = JSON.parse(body.toString('utf8')) as { error?: { code?: unknown } };
+    return typeof parsed.error?.code === 'string' ? parsed.error.code : undefined;
   } catch {
-    // Not JSON: not shown.
+    return undefined;
   }
-  return {};
 };
 
-/** The error for a non-2xx answer: an unexportable set keeps its code, everything else is the upstream's failure. */
+/**
+ * What this instance says about an upstream's refusal (security review L1): its own fixed text for each kind of
+ * Shapio error it knows, never text the upstream sent, which may be anything (an internal service's error page,
+ * a secret). `check` names the environment test check the answer fails.
+ */
+type KnownRefusal = { status: number; code: string; message: string; check?: 'workspace' | 'version' };
+
+const REFUSAL_TOKEN: KnownRefusal = {
+  status: 502,
+  code: PROMOTION_ERRORS.upstreamFailed,
+  message: 'The upstream refused the read token: it is invalid, expired or revoked.',
+};
+const REFUSAL_FORBIDDEN: KnownRefusal = {
+  status: 502,
+  code: PROMOTION_ERRORS.upstreamFailed,
+  message:
+    'The upstream refused the read token for this workspace: it needs a role with changes.export on the upstream workspace.',
+  check: 'workspace',
+};
+const REFUSAL_NOT_FOUND: KnownRefusal = {
+  status: 502,
+  code: PROMOTION_ERRORS.upstreamFailed,
+  message: 'The upstream has no such shipped change set or media file.',
+};
+
+const KNOWN_REFUSALS: Readonly<Record<string, KnownRefusal>> = {
+  UNAUTHENTICATED: REFUSAL_TOKEN,
+  INVALID_TOKEN: REFUSAL_TOKEN,
+  FORBIDDEN: REFUSAL_FORBIDDEN,
+  SITE_FORBIDDEN: REFUSAL_FORBIDDEN,
+  SITE_MISMATCH: REFUSAL_FORBIDDEN,
+  SITE_NOT_FOUND: {
+    status: 502,
+    code: PROMOTION_ERRORS.upstreamFailed,
+    message: 'The upstream has no workspace with this key.',
+    check: 'workspace',
+  },
+  NOT_FOUND: REFUSAL_NOT_FOUND,
+  CHANGE_SET_NOT_FOUND: REFUSAL_NOT_FOUND,
+  [PROMOTION_ERRORS.notExportable]: {
+    status: 409,
+    code: PROMOTION_ERRORS.notExportable,
+    message:
+      'The upstream cannot export this change set: it has no snapshot, or its schema history from before 0.9.0 is missing.',
+  },
+  [PROMOTION_ERRORS.versionMismatch]: {
+    status: 409,
+    code: PROMOTION_ERRORS.versionMismatch,
+    message: 'The upstream refused: it runs another Shapio version than this instance.',
+    check: 'version',
+  },
+  [PROMOTION_ERRORS.tooLarge]: {
+    status: 413,
+    code: PROMOTION_ERRORS.tooLarge,
+    message: 'The upstream refused: the change set is larger than it exports.',
+  },
+};
+
+/** The same kinds by HTTP status, for an upstream that answered without Shapio's error shape. */
+const REFUSALS_BY_STATUS: Readonly<Record<number, KnownRefusal>> = {
+  401: REFUSAL_TOKEN,
+  403: REFUSAL_FORBIDDEN,
+  404: REFUSAL_NOT_FOUND,
+};
+
+/** The error for a non-2xx answer: a known kind with this instance's own text, else the status alone. */
 const answerError = async (response: OutboundStream): Promise<AppError> => {
-  const body = await readBody(response.body).catch(() => Buffer.alloc(0));
-  const { code, message } = errorOf(body.subarray(0, ERROR_BODY_MAX_BYTES));
-  if (code === PROMOTION_ERRORS.notExportable && message !== undefined) {
-    return new AppError(409, code, plainErrorText(message));
-  }
   const status = response.status;
   if (status === 429) {
+    response.body.resume();
     return rateLimited(response);
   }
-  const hint =
-    status === 401 || status === 403
-      ? 'The upstream refused the read token (it needs a role with changes.export on the upstream workspace).'
-      : status >= 300 && status < 400
-        ? 'Redirects are not followed; use the upstream URL itself.'
-        : '';
-  const said = message === undefined ? '' : `: ${message}`;
-  return upstreamFailed(`The upstream answered HTTP ${status}${hint ? `. ${hint}` : ''}${said}`, {
-    status,
-    ...(code ? { upstreamCode: plainErrorText(code).slice(0, 64) } : {}),
-  });
+  const body = await readBody(response.body).catch(() => Buffer.alloc(0));
+  const code = errorCodeOf(body.subarray(0, ERROR_BODY_MAX_BYTES));
+  const known = (code === undefined ? undefined : KNOWN_REFUSALS[code]) ?? REFUSALS_BY_STATUS[status];
+  if (known) {
+    return new AppError(known.status, known.code, known.message, {
+      status,
+      ...(code !== undefined && KNOWN_REFUSALS[code] ? { upstreamCode: code } : {}),
+      ...(known.check ? { check: known.check } : {}),
+    });
+  }
+  if (status >= 300 && status < 400) {
+    return upstreamFailed(
+      `The upstream answered with a redirect (status ${status}); redirects are not followed, so use the upstream URL itself.`,
+      { status },
+    );
+  }
+  return upstreamFailed(`The upstream answered with an error (status ${status})`, { status });
 };
 
 /** Seconds to wait from a `retry-after` header (60 when absent or unreadable, at most an hour). */
@@ -131,12 +196,15 @@ const retryAfterOf = (response: OutboundStream) => {
   return Number.isFinite(seconds) && seconds > 0 ? Math.min(Math.ceil(seconds), 3600) : 60;
 };
 
-/** 429 from the upstream: a passing state, with when to try again (`details.retryAfter`, seconds). */
+/**
+ * 429 from the upstream: a passing state, answered as 429 `PROMOTION_UPSTREAM_BUSY` with when to try again
+ * (`details.retryAfter`, seconds: the upstream's `retry-after`, else 60).
+ */
 const rateLimited = (response: OutboundStream) => {
   const retryAfter = retryAfterOf(response);
   return new AppError(
-    503,
-    PROMOTION_ERRORS.upstreamFailed,
+    429,
+    PROMOTION_ERRORS.upstreamBusy,
     `The upstream is rate limiting this instance; try again in ${retryAfter} seconds`,
     { status: 429, retryAfter },
   );

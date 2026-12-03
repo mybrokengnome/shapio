@@ -11,6 +11,7 @@ import {
   overwritesOf,
   planBlockers,
   planCounts,
+  staleChoiceKeys,
   type OverwriteChoices,
 } from './planState';
 
@@ -26,12 +27,13 @@ describe('dry run plan state', () => {
       entries: 0,
       unchosenDefinitions: 0,
       unchosen: 1,
+      restricted: 0,
       media: 0,
       refused: 0,
     });
     expect(isBlocked(planBlockers(SPRING_PLAN, none))).toBe(true);
     const home = SPRING_PLAN.entries[1]!;
-    const chosen = choicesOf([[homeKey, entryOverwriteOf(home)]]);
+    const chosen = choicesOf([[homeKey, entryOverwriteOf(home)!]]);
     expect(isBlocked(planBlockers(SPRING_PLAN, chosen))).toBe(false);
     expect(overwritesOf(SPRING_PLAN, chosen)).toEqual([
       { entryId: HOME_ID, locale: 'en', targetPin: homePin },
@@ -48,7 +50,7 @@ describe('dry run plan state', () => {
     const home = { ...SPRING_PLAN.entries[1]!, status: 'updated' as const, reason: null, overwrite: true };
     const plan: PromotionPlan = { ...SPRING_PLAN, entries: [home] };
     expect(planBlockers(plan, none).unchosen).toBe(1);
-    expect(overwritesOf(plan, choicesOf([[homeKey, entryOverwriteOf(home)]]))).toHaveLength(1);
+    expect(overwritesOf(plan, choicesOf([[homeKey, entryOverwriteOf(home)!]]))).toHaveLength(1);
   });
 
   it('cannot overwrite any other conflict, a schema conflict, a file conflict, or a refused right', () => {
@@ -66,12 +68,13 @@ describe('dry run plan state', () => {
         ],
       },
     };
-    const everyKey = choicesOf(blocked.entries.map((entry) => [entryKey(entry), entryOverwriteOf(entry)]));
+    const everyKey = choicesOf(blocked.entries.map((entry) => [entryKey(entry), entryOverwriteOf(entry)!]));
     expect(planBlockers(blocked, everyKey)).toEqual({
       definitions: 1,
       entries: 2,
       unchosenDefinitions: 0,
       unchosen: 0,
+      restricted: 0,
       media: 1,
       refused: 1,
     });
@@ -111,5 +114,29 @@ describe('dry run plan state', () => {
       entries: [{ ...SPRING_PLAN.entries[0]!, status: 'unchanged' }],
     };
     expect(planCounts(plan).entries).toBe(0);
+  });
+
+  it('blocks on entries the caller may not read in full, which offer no overwrite', () => {
+    const hidden = {
+      ...SPRING_PLAN.entries[0]!,
+      status: 'restricted' as const,
+      title: null,
+      targetPin: null,
+      fields: [],
+    };
+    const plan: PromotionPlan = { ...SPRING_PLAN, entries: [hidden] };
+    expect(planBlockers(plan, none)).toMatchObject({ restricted: 1, unchosen: 0, entries: 0 });
+    expect(entryOverwriteOf(hidden)).toBeNull();
+  });
+
+  it('names the choices the plan calls out of date, so the dry run runs again without them', () => {
+    const plan: PromotionPlan = {
+      ...SPRING_PLAN,
+      definitions: [{ ...DIFFERING_DEPENDENCY, reason: 'staleOverwrite' }],
+      entries: [{ ...SPRING_PLAN.entries[1]!, reason: 'staleOverwrite' }],
+    };
+    expect(staleChoiceKeys(plan)).toEqual([homeKey, definitionKey(DIFFERING_DEPENDENCY)]);
+    // Out of date is not overwritable: it blocks until the dry run runs again.
+    expect(planBlockers(plan, none)).toMatchObject({ entries: 1, definitions: 1, unchosen: 0 });
   });
 });

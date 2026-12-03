@@ -2,7 +2,6 @@ import type { Snapshot } from '@shapio/client';
 import { linkOptions, useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { snapshotHomesOf } from '@/api/sharedEntries';
 import { useSnapshotChanges, useSnapshots } from '@/api/snapshots';
 import { Page } from '@/components/Page';
 import { PageHeader } from '@/components/PageHeader';
@@ -67,7 +66,7 @@ export const View = ({ snapshot }: ViewProps) => {
             </>
           }
           meta={
-            snapshotHomesOf(snapshot).length > 0 ? (
+            snapshot.homes.length > 0 ? (
               <>
                 {meta} · <SharedSource snapshot={snapshot} />
               </>

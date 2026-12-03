@@ -24,6 +24,8 @@ type SecretFieldProps<TValues extends SecretFormValues> = {
   envVar: string | null;
   /** One visible line under the input when it changes what the person does (an unreadable secret). */
   helper?: string | undefined;
+  /** How to keep it in a server variable instead, behind the info icon (default: any `SHAPIO_SECRET_` one). */
+  envHint?: string | undefined;
 };
 
 /** A write-only secret: never prefilled; an empty value keeps the stored one. */
@@ -35,6 +37,7 @@ export const SecretField = <TValues extends SecretFormValues>({
   stored,
   envVar,
   helper,
+  envHint,
 }: SecretFieldProps<TValues>) => {
   const { t } = useTranslation();
   const { field, fieldState } = useController({ control, name: `secrets.${name}` as FieldPath<TValues> });
@@ -43,7 +46,7 @@ export const SecretField = <TValues extends SecretFormValues>({
   const hintId = `${id}-hint`;
   const errorId = fieldState.error ? `${id}-error` : undefined;
   const helperId = helper ? `${id}-helper` : undefined;
-  const fullHint = `${hint} ${t('publishing.deployments.secretEnvHint')}`;
+  const fullHint = `${hint} ${envHint ?? t('publishing.deployments.secretEnvHint')}`;
   if (stored && !replacing) {
     return (
       <Field>
