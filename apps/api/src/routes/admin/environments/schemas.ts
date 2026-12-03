@@ -5,7 +5,7 @@ import { Nullable, NullableString, VersionSchema } from '../../schemas/publishin
 import { OverwriteListSchema, PromotionPlanSchema, promotionErrors } from '../promotions/schemas.js';
 
 /**
- * Schemas of `/api/admin/environments` (plan promotion §4.2). The read token is write-only: requests may send
+ * Schemas of `/api/admin/environments`. The read token is write-only: requests may send
  * it (or `${ENV:NAME}`), responses only say whether one is set (`hasSecret`, `secretEnvRef`).
  */
 const errors = promotionErrors;

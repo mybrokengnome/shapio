@@ -14,7 +14,7 @@ import { MysqlDriver, type MysqlDriverOptions } from './driver.js';
 import { MysqlPlugin } from './plugin.js';
 
 /**
- * Kysely on MySQL 8.4 (ADR 0001, "MySQL"). RETURNING is emulated by statement plans. Migration locking is Shapio's own session lock
+ * Kysely on MySQL 8.4. RETURNING is emulated by statement plans. Migration locking is Shapio's own session lock
  * (`db/migrator.ts`), scoped to the database, so Kysely's server-wide `GET_LOCK` name is not taken.
  */
 class ShapioMysqlAdapter extends MysqlAdapter {
@@ -57,7 +57,7 @@ class ShapioMysqlDialect implements Dialect {
 }
 
 /** A Kysely handle on MySQL; the driver is reachable for the database key listeners share. */
-export class MysqlKysely<DB> extends Kysely<DB> {
+class MysqlKysely<DB> extends Kysely<DB> {
   readonly mysqlDriver: MysqlDriver;
 
   constructor(driver: MysqlDriver) {

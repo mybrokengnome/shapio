@@ -16,7 +16,7 @@ type ApprovalPanelProps = {
 };
 
 /**
- * The set's approval block (plan approval-workflows): where the review stands, the workflow's stages (frozen on
+ * The set's approval block: where the review stands, the workflow's stages (frozen on
  * the set once review starts; the site's before), every sign-off, and the steps this admin may take. Hidden
  * on a site without approval for a set that was never sent for it.
  */

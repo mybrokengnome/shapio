@@ -12,7 +12,7 @@ import {
 } from '@codemirror/view';
 import { codeHighlightStyle, codeMirrorTheme } from './theme';
 
-export type BaseExtensionsOptions = {
+type BaseExtensionsOptions = {
   /** The accessible name as text (`aria-label`). Use this or `labelledBy`. */
   label?: string;
   /** Id of the visible label (`aria-labelledby`). */

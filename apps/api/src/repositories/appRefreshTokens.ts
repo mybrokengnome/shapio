@@ -4,7 +4,7 @@ import type { AppRefreshTokens, DB } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type NewAppRefreshToken = Insertable<AppRefreshTokens>;
+type NewAppRefreshToken = Insertable<AppRefreshTokens>;
 
 export const insert = (token: NewAppRefreshToken, trx: Executor = db) =>
   trx.insertInto('app_refresh_tokens').values(token).returning(['id', 'family_id']).executeTakeFirstOrThrow();

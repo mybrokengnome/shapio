@@ -74,7 +74,7 @@ const ON_DELETE: Readonly<Record<string, string>> = {
 
 /** Deliberate differences (each explained in the baseline's header). */
 const POSTGRES_ONLY_INDEXES = ['entry_heads_data_gin', 'entry_heads_filter_data_gin'];
-/** `entry_heads.filter_data`, its check and its trigger serve the containment index only (ADR 0001, "Filter data"). */
+/** `entry_heads.filter_data`, its check and its trigger serve the containment index only. */
 const POSTGRES_ONLY_COLUMNS = ['entry_heads.filter_data'];
 const POSTGRES_ONLY_CHECKS = ['entry_heads_filter_data_present'];
 const POSTGRES_ONLY_TRIGGERS = ['entry_heads_filter_data'];

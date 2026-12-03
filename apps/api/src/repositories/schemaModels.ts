@@ -1,12 +1,10 @@
-import type { Kysely, Selectable, Transaction } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import { db } from '../db/index.js';
-import type { DB, SchemaRevisions } from '../db/types.js';
+import type { DB } from '../db/types.js';
 import * as schemaActivationsRepository from './schemaActivations.js';
 import type { SchemaChangeStatus } from './schemaChangeJobs.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
-
-export type SchemaRevisionRow = Selectable<SchemaRevisions>;
 
 /** The active revision of every live (not deleted) model and component. */
 export const findActiveDefinitions = (executor: Executor = db) =>
@@ -127,7 +125,7 @@ export const markModelActive = (
     .execute();
 
 /**
- * Sets or clears the home workspace of a type (plan shared-content, D1): stored on the family root only, in the
+ * Sets or clears the home workspace of a type: stored on the family root only, in the
  * activation that records it. Not part of the definition, so it never changes a revision or its hash.
  */
 export const setHome = (model: { id: string; homeSiteId: string | null; now: Date }, trx: Executor = db) =>
@@ -201,7 +199,7 @@ export const findLatestRevisionVersion = async (
   return row?.version ?? 0;
 };
 
-export type NewRevision = {
+type NewRevision = {
   modelId: string;
   version: number;
   definition: unknown;

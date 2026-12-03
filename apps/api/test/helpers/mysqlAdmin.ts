@@ -14,7 +14,7 @@ const connect = (adminUrl: string) =>
 const quote = (identifier: string) => `\`${identifier.replaceAll('`', '``')}\``;
 
 /** Runs statements on one admin connection (no database selected unless a statement says so). */
-export const runMysqlAdmin = async (adminUrl: string, ...statements: string[]): Promise<void> => {
+const runMysqlAdmin = async (adminUrl: string, ...statements: string[]): Promise<void> => {
   const connection = await connect(adminUrl);
   try {
     for (const statement of statements) {

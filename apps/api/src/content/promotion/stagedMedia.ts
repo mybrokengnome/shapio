@@ -53,7 +53,7 @@ export const stagedBytesOf = (media: StagedMedia): number =>
   media.assets.reduce((total, asset) => total + asset.sizeBytes, 0);
 
 /** The bytes every set of a workspace keeps staged now. */
-export const stagedBytesOnSite = async (siteId: string, executor: Executor): Promise<number> =>
+const stagedBytesOnSite = async (siteId: string, executor: Executor): Promise<number> =>
   (await promotionPullRepository.listStagedMediaOnSite(siteId, executor)).reduce<number>(
     (total, stored) => total + stagedBytesOf(readStagedMedia(stored)),
     0,

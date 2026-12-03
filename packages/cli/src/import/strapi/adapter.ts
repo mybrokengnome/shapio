@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { JsonValue } from '@shapio/schema';
 import { htmlToRichText } from '@shapio/schema/html';
 import { marked } from 'marked';
+import { isRecord } from '../../helpers/isRecord.js';
 import type {
   ImportEntry,
   ImportEntryLocale,
@@ -241,9 +242,6 @@ const fieldsOf = (
   }
   return fields;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function componentValue(indexes: Indexes, attribute: AttributePlan, value: unknown): SourceValue | undefined {
   const plan = attribute.attribute.component ? indexes.plans.get(attribute.attribute.component) : undefined;

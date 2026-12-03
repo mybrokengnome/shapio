@@ -19,7 +19,7 @@ import type { AppUserTokenTable } from '../repositories/appUserTokens.js';
  * caller's transaction with a job; the job issues the token (so the plain token never sits in the jobs
  * table), stores its hash and emails `<configured page>#token=…` (the fragment never reaches a server log).
  */
-export type AppUserLinkKind = 'confirmation' | 'reset';
+type AppUserLinkKind = 'confirmation' | 'reset';
 
 type LinkDefinition = {
   table: AppUserTokenTable;

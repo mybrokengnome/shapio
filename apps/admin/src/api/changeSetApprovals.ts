@@ -3,7 +3,7 @@ import { adminApi } from './client';
 import { queryKeys } from './queryKeys';
 
 /**
- * Reads for the Inbox's "Awaiting your approval" group (plan approval). Kept apart from `api/changeSets` so the
+ * Reads for the Inbox's "Awaiting your approval" group. Kept apart from `api/changeSets` so the
  * Inbox loads none of the change set screens' code.
  */
 const silent = { silent: true } as const;

@@ -9,7 +9,7 @@ import { useContentSchema } from '@/features/Content/hooks/useContentSchema';
 import { RECENT_SHOWN } from '../constants';
 import { useEntryTitles } from './useEntryTitles';
 
-export type RecentEntry = {
+type RecentEntry = {
   id: string;
   title: string;
   modelKey: string;

@@ -38,13 +38,12 @@ export const useEntryList = (modelKey: string, query: ContentListQuery, enabled 
   useQuery({ ...entryListQueryOptions(modelKey, query), enabled });
 
 /**
- * The entries a relation to an interface or to any entry may link (`/api/admin/content-targets`, plan
- * interfaces D6): searched across the field's member types, or exactly `ids` (labels for a stored value). Keyed
+ * The entries a relation to an interface or to any entry may link (`/api/admin/content-targets`): searched across the field's member types, or exactly `ids` (labels for a stored value). Keyed
  * under `contentTargets` so every entry write refreshes it (`invalidateEntryLists`).
  */
 const CONTENT_TARGETS_KEY = 'contentTargets';
 
-export const contentTargetsQueryOptions = (query: ContentTargetsQuery) =>
+const contentTargetsQueryOptions = (query: ContentTargetsQuery) =>
   queryOptions({
     queryKey: [CONTENT_TARGETS_KEY, query] as const,
     queryFn: () => adminApi.content.targets(query),
@@ -94,7 +93,7 @@ export const useFreshEntry = (modelKey: string, id: string, locale: string | und
  * The model's API key after its ancestors' (root first), from the cached registry: a type's list holds its
  * kinds' entries, so a write to a kind changes every ancestor's list too. Just the key when it is unknown.
  */
-export const lineageKeysOf = (queryClient: QueryClient, modelKey: string): string[] => {
+const lineageKeysOf = (queryClient: QueryClient, modelKey: string): string[] => {
   const items = queryClient.getQueryData<DefinitionListItem[]>(queryKeys.schema.definitions('model')) ?? [];
   const byId = new Map<string, SchemaDefinition>(items.map(({ definition }) => [definition.id, definition]));
   const model = items.find(({ definition }) => definition.apiKey === modelKey)?.definition;

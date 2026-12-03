@@ -28,7 +28,7 @@ const valuesOf = (settings: SiteChangeSets): ApprovalSettingsValues => {
 
 /**
  * Settings → Change sets: whether the site inherits the network's approval workflow, turns approval off, or
- * keeps its own (plan approval-workflows), saved with the site version it was read at. The workflow is sent
+ * keeps its own, saved with the site version it was read at. The workflow is sent
  * only with `custom`; otherwise the stored one is kept. A conflict means someone saved meanwhile: the page
  * reads the fresh settings, so the person decides again.
  */

@@ -23,6 +23,7 @@ import {
 import { relationTargetOf, type RelationTarget } from '../../../content/relationTarget.js';
 import { COMPONENT_KEY } from '../../../content/validator/index.js';
 import { AppError } from '../../../helpers/appError.js';
+import { isRecord } from '../../../helpers/isRecord.js';
 import { memoType, type SchemaBuild } from './build.js';
 import { RELATION_LIST_COST } from './complexity.js';
 import { entryNode, type GraphqlContext, type ValueNode } from './context.js';
@@ -44,18 +45,15 @@ import { modelReadable, readableFields } from './visibility.js';
  * caller may see (visibility.ts): a delivery caller's schema never names a field outside its read mask, a
  * component's non-public field, or a model it cannot read. Values come from the delivery projection
  * (`content/compiler/select.ts`), which leaves out every field outside the caller's read mask for that row:
- * such a field resolves to null when optional and to a FORBIDDEN_FIELD error when required (ADR 0005), so a
+ * such a field resolves to null when optional and to a FORBIDDEN_FIELD error when required, so a
  * client never mistakes a hidden value for an empty one.
  */
 type FieldConfig = GraphQLFieldConfig<ValueNode, GraphqlContext>;
 
 export const list = (type: GraphQLOutputType) => new GraphQLList(new GraphQLNonNull(type));
 
-export const maskedFieldError = (field: FieldDefinition) =>
+const maskedFieldError = (field: FieldDefinition) =>
   new AppError(403, 'FORBIDDEN_FIELD', `Your role may not read "${field.apiKey}"`, { field: field.apiKey });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** An enum field's type, keyed and named by the model that declares the field (shared down a family). */
 export const enumType = (build: SchemaBuild, owner: SchemaDefinition, field: FieldDefinition<'enum'>) => {
@@ -82,7 +80,7 @@ const componentById = (build: SchemaBuild, id: string): ComponentDefinition | un
 };
 
 /**
- * The output type of a relation's targets (plan interfaces D8): a model's type (its interface when it has
+ * The output type of a relation's targets: a model's type (its interface when it has
  * children), an interface definition's interface, or `Entry` for any entry. Undefined when the caller's
  * schema has no type for them: a relation to a model the caller cannot read, or to an interface none of whose
  * members it can read, is left out (it could only ever resolve empty, and its type would name the target;
@@ -301,7 +299,7 @@ const definitionFields = (build: SchemaBuild, owner: SchemaDefinition, masked: b
 const ITEM_ID_DESCRIPTION = "This item's ID. Send it back when you write the field so the item is kept";
 
 /**
- * Every component item's `id` (plan item-ids), stored as `__id` and served as `id` by the delivery projection.
+ * Every component item's `id`, stored as `__id` and served as `id` by the delivery projection.
  * A system field like the entry `id`: no user field can take the name (`RESERVED_FIELD_API_KEYS`).
  */
 const COMPONENT_ITEM_ID: FieldConfig = {
@@ -363,14 +361,14 @@ export const localizationsCost = (build: SchemaBuild) => ({
 });
 
 /**
- * `<Type>Interface` of a model with children (plan polymorphic-types D9): the system fields and the model's
+ * `<Type>Interface` of a model with children: the system fields and the model's
  * effective fields as the caller may read them on the model itself. Each readable descendant's read mask holds
- * at least those fields (a grant on a model applies to its descendants, D8, and inherited fields keep their ID
+ * at least those fields (a grant on a model applies to its descendants, and inherited fields keep their ID
  * and `public` flag), so every implementing type has every interface field with the same type. It implements
  * the interfaces of its readable ancestors; `localizations` lists the interface and narrows to each kind's own
  * type on the object types. Rows resolve to their kind's type through `__model`.
  */
-export const interfaceType = (build: SchemaBuild, model: ResolvedModelDefinition): GraphQLInterfaceType =>
+const interfaceType = (build: SchemaBuild, model: ResolvedModelDefinition): GraphQLInterfaceType =>
   memoType(build.interfaces, model.id, () => {
     const type: GraphQLInterfaceType = new GraphQLInterfaceType({
       name: modelTypeName(model, 'Interface'),
@@ -404,7 +402,7 @@ const ancestorInterfaces = (build: SchemaBuild, model: ResolvedModelDefinition):
 /**
  * The interfaces a model's object type implements, every transitive one listed (GraphQL requires it): `Entry`,
  * its readable ancestors' family interfaces, its own when it has children, then the interface definitions it
- * implements (its own and its ancestors', plan interfaces D8).
+ * implements (its own and its ancestors').
  */
 const implementedInterfaces = (
   build: SchemaBuild,

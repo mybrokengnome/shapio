@@ -43,7 +43,7 @@ const parentOf = ({ definition }: DefinitionListItem) =>
   isModelDefinition(definition) ? definition.extends : undefined;
 
 /**
- * Definitions with each kind indented under the type it extends (plan polymorphic-types D13), in the given
+ * Definitions with each kind indented under the type it extends, in the given
  * order otherwise.
  */
 export const List = ({

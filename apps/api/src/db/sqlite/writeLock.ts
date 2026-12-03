@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /**
- * The single writer (ADR 0001, "Dialect boundary"): SQLite allows one write transaction at a time, and a
+ * The single writer: SQLite allows one write transaction at a time, and a
  * second connection asking for it would block the whole event loop in `busy_timeout`. So every write in
  * this process queues here first, and only the holder talks to the write connection.
  *
@@ -10,7 +10,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
  * inside a `TransactionScope`, and a write that would queue behind its own enclosing write transaction fails
  * at once with `SqliteNestedWriteError` instead.
  */
-export type TransactionScope = { holdsWriteLock: boolean; parent: TransactionScope | undefined };
+type TransactionScope = { holdsWriteLock: boolean; parent: TransactionScope | undefined };
 
 const scopes = new AsyncLocalStorage<TransactionScope>();
 
@@ -30,7 +30,7 @@ const insideWriter = (scope: TransactionScope | undefined): boolean => {
 
 export const currentTransactionScope = (): TransactionScope | undefined => scopes.getStore();
 
-export class SqliteNestedWriteError extends Error {
+class SqliteNestedWriteError extends Error {
   constructor(statement: string) {
     super(
       'A write outside the open SQLite write transaction would wait for that transaction forever. ' +

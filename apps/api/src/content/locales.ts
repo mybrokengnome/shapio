@@ -10,7 +10,7 @@ import { sameContent } from './sameContent.js';
 import { valueWithoutItemIds } from './withoutItemIds.js';
 
 /**
- * Localization rules (ADR 0004). Every locale's head holds the complete document; shared (non-localized)
+ * Localization rules. Every locale's head holds the complete document; shared (non-localized)
  * fields are fanned out to every existing draft of the entry when saved; publishing is strictly per locale.
  */
 
@@ -56,7 +56,7 @@ export const readScopeFor = (
   return { kind: 'chain', chain: fallback ? fallbackChain(snapshot, locale) : [locale] };
 };
 
-export const sharedFields = (model: ModelDefinition): FieldDefinition[] =>
+const sharedFields = (model: ModelDefinition): FieldDefinition[] =>
   model.fields.filter((field) => !isLocalizedField(model, field));
 
 /** Copies the shared fields' values (present or absent) from `source` into `target`. */
@@ -135,13 +135,13 @@ export const sharedValuesOnlyRenumbered = (
         ) && sameContent(storedItemIdsOf(current[field.id]), storedItemIdsOf(next[field.id])),
     );
 
-export type LocaleHeads = {
+type LocaleHeads = {
   locale: string;
   draft?: Readonly<ContentData>;
   published?: Readonly<ContentData>;
 };
 
-/** Whether a shared field's content differs, item IDs (plan item-ids) left out: they are not content. */
+/** Whether a shared field's content differs, item IDs left out: they are not content. */
 const sharedContentChanged = (
   model: ModelDefinition,
   before: Readonly<ContentData>,
@@ -158,7 +158,7 @@ const sharedContentChanged = (
 
 /**
  * Published locales whose live shared values are older than their draft's (which always holds the latest
- * shared values). The admin offers to publish these too after a shared field changed (ADR 0004). An item that
+ * shared values). The admin offers to publish these too after a shared field changed. An item that
  * only gained its persisted ID in the draft does not make a locale outdated (`componentOf`: the model's
  * components, so nested instances are compared without their IDs too).
  */

@@ -33,7 +33,7 @@ export type ContentOpsJobDependencies = {
   storage: MediaStorage;
 };
 
-export type AltProposal = {
+type AltProposal = {
   assetId: string;
   filename: string;
   currentAlt: string;
@@ -43,10 +43,9 @@ export type AltProposal = {
   findingCount: number;
 };
 
-export type { Skipped } from './contentOpsShared.js';
-export type Written = { entryId: string; modelKey: string; locale: string; version: number };
+type Written = { entryId: string; modelKey: string; locale: string; version: number };
 
-export type ContentOpsResult =
+type ContentOpsResult =
   | { rule: 'altMissing'; proposals: AltProposal[]; skipped: Skipped[] }
   | {
       rule: 'localeMissing';

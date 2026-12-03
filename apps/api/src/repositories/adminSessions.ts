@@ -1,4 +1,4 @@
-import type { Insertable, Kysely, Selectable, Transaction } from 'kysely';
+import type { Insertable, Kysely, Transaction } from 'kysely';
 import { db } from '../db/index.js';
 import { emptyJsonArray, jsonAgg, jsonObject } from '../db/sql/json.js';
 import type { AdminSessions, DB } from '../db/types.js';
@@ -6,8 +6,7 @@ import type { RoleAssignment } from '../permissions/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type AdminSessionRow = Selectable<AdminSessions>;
-export type NewAdminSession = Insertable<AdminSessions>;
+type NewAdminSession = Insertable<AdminSessions>;
 
 export const insert = (session: NewAdminSession, trx: Executor = db) =>
   trx.insertInto('admin_sessions').values(session).returningAll().executeTakeFirstOrThrow();
@@ -29,7 +28,7 @@ export const findActiveByTokenHash = (tokenHash: string, trx: Executor = db) =>
       'admin_sessions.rotation_required',
       'admin_users.status as user_status',
     ])
-    // Every role assignment, on any site (site_id null = every site); narrowed per request (sites plan §H).
+    // Every role assignment, on any site (site_id null = every site); narrowed per request.
     .select((eb) =>
       eb.fn
         .coalesce(

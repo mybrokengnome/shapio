@@ -3,7 +3,7 @@ import { READ_DRAFTS_ACTION, type Principal } from '../permissions/types.js';
 import type { ContentServiceContext } from './contentAccess.js';
 
 /**
- * Who may read draft heads through the delivery API (plan drafts-mode §1). Admin users, admin-scope tokens
+ * Who may read draft heads through the delivery API. Admin users, admin-scope tokens
  * and Shapio itself always could (GraphQL previews). A delivery token may when its role grants `readDrafts`,
  * which always covers every model, so this one check per request also covers relation targets. App users and
  * anonymous callers never may, whatever a role says (the evaluator denies them too). The caller has already

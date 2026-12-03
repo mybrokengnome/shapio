@@ -1,5 +1,5 @@
 /**
- * Approval workflows (plan approval-workflows): the stages a change set goes through before it may ship, the
+ * Approval workflows: the stages a change set goes through before it may ship, the
  * instance default every workspace inherits, and a workspace's own choice. Mirrors
  * apps/api/src/routes/schemas/approvalWorkflow.ts and the workspace and network route schemas.
  */

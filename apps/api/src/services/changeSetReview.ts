@@ -42,24 +42,17 @@ import {
 import { createReadableFieldsOf, type ReadableFieldsOf } from './entryReadAccess.js';
 import { loadSummaryLookups } from './reviewSummary.js';
 
-export type {
-  ChangeSetReview,
-  FieldConsumersView,
-  ReviewEntryItem,
-  ReviewSchemaItem,
-} from './changeSetReviewParts.js';
-
 /**
- * The pull-request-shaped review of a change set (developer-face plan §2, §5): per entry item the field-level
+ * The pull-request-shaped review of a change set: per entry item the field-level
  * diff of what goes live against what is live now, validated against the schema the set ships with; per
  * schema item the planner's classification, prerequisites and impact; the readers of fields its breaking
  * changes affect (usage, feature 2); and the checks that would make `ship` refuse.
  */
 
 /** Entry content cannot use fields that only the set's drafts add (v1): they are written after shipping. */
-export const NOTICE_NEW_FIELDS_AFTER_SHIP = 'NEW_FIELDS_AFTER_SHIP';
+const NOTICE_NEW_FIELDS_AFTER_SHIP = 'NEW_FIELDS_AFTER_SHIP';
 /** Some entries' values are converted (or backfilled) when the set ships; the diff shows them unconverted. */
-export const NOTICE_CONVERTED_ON_SHIP = 'CONVERTED_ON_SHIP';
+const NOTICE_CONVERTED_ON_SHIP = 'CONVERTED_ON_SHIP';
 
 /** The schema the set ships with: the active schema with every valid draft applied. */
 const proposedSnapshotOf = (snapshot: SchemaSnapshot, plans: readonly DraftPlan[]): SchemaSnapshot =>

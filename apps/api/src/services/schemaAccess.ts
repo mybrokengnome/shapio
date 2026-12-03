@@ -18,7 +18,7 @@ export type SchemaServiceContext = {
 };
 
 /**
- * Authorization inside the services, through the shared evaluator (ADR 0005). Routes also guard with
+ * Authorization inside the services, through the shared evaluator. Routes also guard with
  * `requireAdmin` / `requireGlobalPermission`; these checks are the per-definition ones and keep the
  * services safe to call from anywhere (CONTRIBUTING.md rule 5).
  */
@@ -41,7 +41,7 @@ export const assertCanManage = async (
 };
 
 /**
- * Creating a definition in `scope` (plan site-schema, rule 4): a site's own definition needs `schema.create`
+ * Creating a definition in `scope`: a site's own definition needs `schema.create`
  * from the roles that apply on that site; a shared one (null) from roles on every site. The scope of a
  * site definition is always the request's site: a view never creates on another site.
  */
@@ -85,7 +85,7 @@ const mayReadOwn = async (context: SchemaServiceContext, definitionId: string): 
 
 /**
  * Whether the caller may read some definition of the view that is not an interface (an interface's own
- * readability, plan interfaces Q-a). Stops at the first one.
+ * readability). Stops at the first one.
  */
 const mayReadSomeDefinition = async (context: SchemaServiceContext): Promise<boolean> => {
   for (const active of context.snapshot.definitions) {
@@ -105,7 +105,7 @@ const isInterfaceId = (context: SchemaServiceContext, definitionId: string): boo
  * Admins see a definition if they may manage it or read its content (editors need the shape to edit). An
  * interface holds no content and names only fields, so anyone who may read some definition may read every
  * interface (an editor filling a relation to one needs its name); managing one needs a wildcard
- * `schemaManage`, as for components (plan interfaces, Q-a).
+ * `schemaManage`, as for components.
  */
 export const canReadDefinition = async (
   context: SchemaServiceContext,

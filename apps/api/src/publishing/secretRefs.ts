@@ -13,10 +13,10 @@ export const parseEnvReference = (value: string): string | undefined => ENV_REFE
 export type SecretEnvironment = Readonly<Record<string, string | undefined>>;
 
 /** Variables a reference may always name. SECRET_ENV_ALLOWLIST adds names or `PREFIX*` patterns. */
-export const DEFAULT_SECRET_ENV_PREFIX = 'SHAPIO_SECRET_';
+const DEFAULT_SECRET_ENV_PREFIX = 'SHAPIO_SECRET_';
 
 /**
- * The only variables an environment's read token may come from (plan promotion §8). An environment sends its
+ * The only variables an environment's read token may come from. An environment sends its
  * token as a bearer token to a URL the admin chose, so it may read nothing else: no deployment secret, no
  * server setting. No other feature reads these variables, whatever SECRET_ENV_ALLOWLIST says.
  */
@@ -27,7 +27,7 @@ export const isUpstreamTokenEnv = (variable: string): boolean =>
   variable.startsWith(UPSTREAM_TOKEN_ENV_PREFIX) && variable.length > UPSTREAM_TOKEN_ENV_PREFIX.length;
 
 /**
- * Where the operator lets a token variable be sent (security review N1): `SHAPIO_UPSTREAM_TOKEN_<NAME>` is
+ * Where the operator lets a token variable be sent: `SHAPIO_UPSTREAM_TOKEN_<NAME>` is
  * usable only by an environment whose URL is `SHAPIO_UPSTREAM_URL_<NAME>`, so an admin who may manage
  * environments cannot point one at their own server and have another workspace's token sent there.
  */
@@ -38,7 +38,7 @@ export const upstreamUrlEnvOf = (variable: string): string =>
   `${UPSTREAM_URL_ENV_PREFIX}${variable.slice(UPSTREAM_TOKEN_ENV_PREFIX.length)}`;
 
 /**
- * Which workspace of this instance may use a token variable (security review M1): `SHAPIO_UPSTREAM_TOKEN_<NAME>`
+ * Which workspace of this instance may use a token variable: `SHAPIO_UPSTREAM_TOKEN_<NAME>`
  * is usable only by an environment of the workspace whose key is `SHAPIO_UPSTREAM_WORKSPACE_<NAME>`, so an
  * admin of another workspace cannot pull through it.
  */

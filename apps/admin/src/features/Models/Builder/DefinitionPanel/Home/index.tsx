@@ -50,7 +50,7 @@ const confirmationOf = (t: TFunction, label: string, home: DefinitionHome, targe
 };
 
 /**
- * Where a shared content type's entries live (plan shared-content, D10): each workspace has its own, or they
+ * Where a shared content type's entries live: each workspace has its own, or they
  * are shared entries from one home workspace, edited there and read (and linked to) everywhere else. Changing
  * it needs `schema.create` on every workspace, plus read and publish on the type in the old and the new home
  * (`HOME_FORBIDDEN`, the server's message in the confirmation); `HOME_IN_USE` is explained below.

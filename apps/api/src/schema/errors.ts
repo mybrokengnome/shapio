@@ -28,7 +28,7 @@ export const schemaChangeUnsupported = (changes: readonly unknown[]) =>
   });
 
 /** What a change needs acknowledged: each one is a request parameter of the same name. */
-export type AcknowledgementNeeds = { breaking: boolean; destructive: boolean };
+type AcknowledgementNeeds = { breaking: boolean; destructive: boolean };
 
 const acknowledgementMessage = ({ breaking, destructive }: AcknowledgementNeeds) => {
   if (breaking && destructive) {
@@ -51,7 +51,7 @@ export const schemaReadOnly = (reason: string | null) =>
     { reason },
   );
 
-/** Deleting a type others extend (plan polymorphic-types): its kinds would lose their parent. */
+/** Deleting a type others extend: its kinds would lose their parent. */
 export const definitionHasChildren = (apiKey: string, children: readonly { id: string; apiKey: string }[]) =>
   new AppError(
     409,
@@ -61,7 +61,7 @@ export const definitionHasChildren = (apiKey: string, children: readonly { id: s
   );
 
 /**
- * Localization and drafts must be the same across a family (plan polymorphic-types D3), so a parent's flag
+ * Localization and drafts must be the same across a family, so a parent's flag
  * cannot change alone: the parent and its kinds change together, in one change set.
  */
 export const familyFlagChange = (
@@ -86,7 +86,7 @@ export const scopeOfChildType = (apiKey: string, rootApiKey: string) =>
   );
 
 /**
- * A home workspace (plan shared-content, D1) on a definition that cannot hold one: a component, an interface,
+ * A home workspace on a definition that cannot hold one: a component, an interface,
  * a kind that extends another, or a workspace's own content type.
  */
 export const homeNotAllowed = (message: string) =>
@@ -104,7 +104,7 @@ const CLEAR_HOME_FIRST =
   'Clear the home workspace in the content type editor, make the change, then set the home again.';
 
 /**
- * A move across a home boundary (plan shared-content, D1) is only made from the content type editor when it
+ * A move across a home boundary is only made from the content type editor when it
  * applies at once. `deferred`: the change converts entries in a job later (a model edit, a schema apply or a
  * change set with prerequisites); otherwise a schema apply or change set that applies at once.
  */
@@ -148,15 +148,7 @@ export const definitionNotFound = (id: string) =>
 export const apiKeyTaken = (apiKey: string) =>
   new AppError(409, 'API_KEY_TAKEN', `Another definition already uses the API ID "${apiKey}".`, { apiKey });
 
-export const prerequisiteFailed = (details: unknown) =>
-  new AppError(
-    422,
-    'SCHEMA_PREREQUISITE_FAILED',
-    'Existing content does not satisfy the new definition.',
-    details,
-  );
-
-/** Schema lenses (plan schema-lenses): a client names the schema version it was built against. */
+/** Schema lenses: a client names the schema version it was built against. */
 export const schemaVersionInvalid = (value: string) =>
   new AppError(
     400,

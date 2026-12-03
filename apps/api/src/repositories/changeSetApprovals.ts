@@ -3,14 +3,13 @@ import { db } from '../db/index.js';
 import type { ChangeSetApprovals, DB } from '../db/types.js';
 
 /**
- * Sign-offs on change sets (plan approval-workflows): one row per approve or request-changes, with the round
+ * Sign-offs on change sets: one row per approve or request-changes, with the round
  * and stage it was given in and the fingerprint of what the set held. The rows are the record of who signed
  * what; the set's own columns say where its review stands.
  */
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type ChangeSetApprovalRow = Selectable<ChangeSetApprovals>;
-export type ApprovalDecision = 'approve' | 'request_changes';
 
 export const insert = (row: Insertable<ChangeSetApprovals>, trx: Executor = db) =>
   trx.insertInto('change_set_approvals').values(row).returningAll().executeTakeFirstOrThrow();

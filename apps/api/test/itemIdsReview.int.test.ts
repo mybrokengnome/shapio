@@ -32,7 +32,7 @@ const content = (value: unknown): unknown =>
       : value;
 
 /**
- * The fifth review's findings (plan item-ids), each as a regression test: no answer depends on stored content
+ * The fifth review's findings, each as a regression test: no answer depends on stored content
  * the caller cannot read (B1), no hidden value is lost or moved without IDs (B2, M1), the work a write can cost
  * is bounded (H1), a delivery caller cannot set what its audience cannot read (H2), and the IDs a write answers
  * are the ones stored (M2).

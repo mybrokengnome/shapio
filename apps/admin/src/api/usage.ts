@@ -26,7 +26,7 @@ export type PrincipalFieldRead = {
 };
 
 /** One reader across every model: totals, its pin and the fields it read. */
-export type PrincipalUsage = PrincipalUsageSummary & { fields: PrincipalFieldRead[] };
+type PrincipalUsage = PrincipalUsageSummary & { fields: PrincipalFieldRead[] };
 
 const mergeUsage = (reports: readonly FieldUsageResponse[]): PrincipalUsage[] => {
   const byKey = new Map<string, PrincipalUsage>();
@@ -82,7 +82,7 @@ const tokenSchemaVersionsOf = (response: SchemaVersionsResponse): ReadonlyMap<st
   );
 
 /**
- * The schema version each API token's latest delivery request named (plan schema-lenses), by token ID; a
+ * The schema version each API token's latest delivery request named, by token ID; a
  * token that names none is not in the map. Needs `tokens.manage`.
  */
 export const useTokenSchemaVersions = () => {

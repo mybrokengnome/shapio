@@ -19,7 +19,7 @@ import { assertAcknowledged, assertWritable, type Acknowledgement } from '../ser
 import type { PublicationItem } from './publicationBatch.js';
 
 /**
- * Before a change set ships (developer-face plan §5): everything that can be checked without changing
+ * Before a change set ships: everything that can be checked without changing
  * anything. Drafts are planned with the builder's planner against the schema they will form together; a
  * draft based on an older active version, an invalid proposal or a missing acknowledgement refuses the ship
  * (409/422) and leaves the set as it was.
@@ -33,7 +33,7 @@ export type ShipPlan = {
   needsJob: boolean;
 };
 
-export const changeSetEmpty = () =>
+const changeSetEmpty = () =>
   new AppError(422, 'CHANGE_SET_EMPTY', 'Add at least one entry or schema change to the change set first');
 
 const staleDraft = (plans: readonly DraftPlan[]) => {
@@ -68,7 +68,7 @@ const authorizeDrafts = async (
 
 /** Loads and checks a set's items for shipping, with the acknowledgements given (interactive or stored). */
 /**
- * Shipping (and scheduling a ship) needs `changes.ship` on top of `changes.manage` (agentic plan §I): a role
+ * Shipping (and scheduling a ship) needs `changes.ship` on top of `changes.manage`: a role
  * can prepare change sets without making them live. Checked here so interactive, scheduled and job-run
  * ships all check it, with the actor that asked for the ship.
  */
@@ -85,7 +85,7 @@ export const planShip = async (
   executor: Transaction<DB>,
 ): Promise<ShipPlan> => {
   await assertCanShip(context, executor);
-  // A site that requires approval ships (and schedules) approved, unchanged sets only (plan approval).
+  // A site that requires approval ships (and schedules) approved, unchanged sets only.
   await assertShipApproved(row, executor);
   const items = await changeSetItemsRepository.listForSet(row.id, executor);
   const entryItems = items.filter((item) => item.kind === 'entry');

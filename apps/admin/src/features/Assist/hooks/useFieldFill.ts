@@ -17,7 +17,7 @@ import type { FillGroup } from '../helpers/fillGroups';
  * What happened to one entry locale's accept. `saved` and `filledMeanwhile` are final; `unsavedWork` (save or
  * discard the entry's autosaved changes first), `invalid` and `failed` can be accepted again.
  */
-export type FillOutcome =
+type FillOutcome =
   | { kind: 'saved'; changeSet: AcceptContentOpsResult['changeSet'] }
   | { kind: 'filledMeanwhile' }
   | { kind: 'unsavedWork' }

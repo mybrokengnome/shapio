@@ -9,7 +9,7 @@ import type { HeadRecord } from '../repositories/entryHeads.js';
 import * as publicationsRepository from '../repositories/publications.js';
 
 /**
- * The ship-time rules of a pulled change set's items (plan promotion §5): the guard that refuses a ship when
+ * The ship-time rules of a pulled change set's items: the guard that refuses a ship when
  * this instance's state is not the one the pull expected, and whether an entry's draft follows what the item
  * publishes. Content is compared by `promotionContentHash`, which ignores item IDs: they never match across
  * instances.
@@ -28,7 +28,7 @@ export type GuardTarget = {
 };
 
 /**
- * One item whose expected state is not this instance's. Never a content hash (security review N3): the
+ * One item whose expected state is not this instance's. Never a content hash: the
  * hashes cover fields a reader may not read, so a hash in an error, log, audit row or webhook would let anyone
  * who sees it test guesses of those fields offline.
  */
@@ -89,7 +89,7 @@ export const loadPreShipState = async (
 };
 
 /**
- * Whether a locale's draft follows what a pulled item publishes (plan promotion §5.3): a locale with no draft
+ * Whether a locale's draft follows what a pulled item publishes: a locale with no draft
  * (an entry the pull created) always does; otherwise the draft must not be autosaved and must hold the content
  * that was published before the ship (item IDs aside). A draft holding anything else is kept (`draftKept`).
  * `draft` and `published` are read in the same transaction, under the same model.

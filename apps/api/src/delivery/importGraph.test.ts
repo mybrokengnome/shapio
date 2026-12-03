@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The in-process delivery entry loads only the read path (plan next-in-process §2): code beside a site
+ * The in-process delivery entry loads only the read path: code beside a site
  * (a Next.js server, a serverless function) must not load the HTTP server, the admin's password hashing,
  * image processing or email, and loads the MySQL driver and the AWS SDK only when it needs them. This walks
  * the entry's static runtime imports (type-only imports are erased; `import()` is lazy) and checks the

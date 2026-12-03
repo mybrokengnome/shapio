@@ -9,7 +9,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 /** Why a revision was written (`constants/revisions.ts`, the one list). */
 export type { RevisionReason };
 
-export type NewRevision = {
+type NewRevision = {
   entryId: string;
   locale: string;
   schemaRevisionId: string;
@@ -84,5 +84,3 @@ export const listForEntry = (
   }
   return query.execute();
 };
-
-export type RevisionSummaryRow = Awaited<ReturnType<typeof listForEntry>>[number];

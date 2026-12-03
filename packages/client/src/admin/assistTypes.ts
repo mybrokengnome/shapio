@@ -1,6 +1,6 @@
 import type { SchemaDefinition } from '@shapio/schema';
 
-/** Editor assists (plan agentic-ecosystem §A0). Agents propose, people ship: nothing here publishes. */
+/** Editor assists. Agents propose, people ship: nothing here publishes. */
 export type AssistProvider = 'anthropic' | 'openai' | 'openai-compatible';
 
 export type AssistUsage = { month: string; runs: number; inputTokens: number; outputTokens: number };

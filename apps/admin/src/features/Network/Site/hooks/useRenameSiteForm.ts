@@ -11,7 +11,7 @@ import { requiredText } from '@/helpers/validation';
 
 const renameSchema = z.object({ name: requiredText().max(200, 'validation.tooLong') });
 
-export type RenameSiteValues = z.infer<typeof renameSchema>;
+type RenameSiteValues = z.infer<typeof renameSchema>;
 
 /** A site's name, saved with the version it was loaded at (a stale save is refused, 409). */
 export const useRenameSiteForm = (site: Site) => {

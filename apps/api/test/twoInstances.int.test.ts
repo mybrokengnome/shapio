@@ -28,8 +28,8 @@ const measure = (name: string, value: number, unit = 'ms') =>
 const elapsedSince = (start: number) => performance.now() - start;
 
 /**
- * Two real server processes against one database (brief §5: "before claiming multi-instance support, run
- * integration tests proving the coordination protocol with two instances"). Instance A listens for schema
+ * Two real server processes against one database: multi-instance support is claimed only with integration
+ * tests proving the coordination protocol with two instances. Instance A listens for schema
  * notifications; instance B does not (SCHEMA_LISTEN=false), so everything B does right relies on the
  * durable version checks alone. Both run the inline worker.
  */

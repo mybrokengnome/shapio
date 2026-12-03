@@ -1,3 +1,4 @@
+import { isRecord } from '../helpers/isRecord.js';
 import type { SeoLocaleDefaults } from './defaults.js';
 import type { SeoFieldKey } from './ids.js';
 import { applyTitleTemplate } from './locale.js';
@@ -25,14 +26,11 @@ export type ResolveSeoContext = {
   keys?: SeoKeys;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : null;
 
 /**
- * The effective SEO values of one delivered entry, in the same shape as the raw value (plan seo-fields): the
+ * The effective SEO values of one delivered entry, in the same shape as the raw value: the
  * title is the entry's SEO title, else its own title, through the site's template (the bare site name when
  * neither exists, never templated); description and image fall back to the site's defaults; canonical stays
  * the entry's value or null; noindex is a boolean. Other keys (fields a user added) pass through. Pure.

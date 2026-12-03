@@ -6,7 +6,7 @@ import { AppError } from '../../helpers/appError.js';
 import { nestsDeeperThan } from '../../helpers/jsonDepth.js';
 
 /**
- * The promotion bundle (plan promotion §6): what an upstream instance sends for one shipped change set and an
+ * The promotion bundle: what an upstream instance sends for one shipped change set and an
  * instance pulling it reads. Newline-delimited JSON, one record per line, in this order: header, locales,
  * definitions, media folders, media assets, entries, end. Content is as stored upstream (keyed by stable field
  * IDs, item IDs as stored); revision IDs and times are provenance only and never become IDs here.
@@ -37,7 +37,7 @@ export const PromotionHashSchema = Type.String({ pattern: '^sha256:[0-9a-f]{64}$
 const NullableHash = Type.Union([PromotionHashSchema, Type.Null()]);
 
 /** One instance a set passed through: where it shipped, as which set, in which snapshot. */
-export const PromotionHopSchema = Type.Object(
+const PromotionHopSchema = Type.Object(
   {
     /**
      * The environment of this workspace the set was pulled through, on the direct upstream's hop (the last of
@@ -77,24 +77,23 @@ export const PromotedFromSchema = Type.Object(
 export type PromotedFrom = Static<typeof PromotedFromSchema>;
 
 /** Who pulled the set: the author of the revisions its items write at ship. */
-export const PromotionActorSchema = Type.Object(
+const PromotionActorSchema = Type.Object(
   { type: Type.Union([Type.Literal('admin'), Type.Literal('token')]), id: Uuid },
   { additionalProperties: false },
 );
 export type PromotionActor = Static<typeof PromotionActorSchema>;
 
 /** Provenance of one item's data upstream (never written as an ID here). */
-export const PromotionSourceSchema = Type.Object(
+const PromotionSourceSchema = Type.Object(
   { revisionId: NullableUuid, createdAt: NullableDateTime },
   { additionalProperties: false },
 );
-export type PromotionSource = Static<typeof PromotionSourceSchema>;
 
 /**
- * `change_set_items.promotion` (plan promotion §5): what a pulled entry item publishes and the state of this
+ * `change_set_items.promotion`: what a pulled entry item publishes and the state of this
  * instance it expects. Null on every other item.
  */
-export const PromotionItemSchema = Type.Object(
+const PromotionItemSchema = Type.Object(
   {
     /** The content as stored upstream (storage form); null for an unpublish. */
     data: Type.Union([JsonObject, Type.Null()]),
@@ -121,7 +120,7 @@ export type PromotionItem = Static<typeof PromotionItemSchema>;
 export const PromotionPinSchema = Type.String({ pattern: '^pin:[0-9a-f]{64}$' });
 
 /** Overwrite an entry's locale here: the ship then expects the state the dry run saw (`targetPin`). */
-export const PromotionEntryOverwriteSchema = Type.Object(
+const PromotionEntryOverwriteSchema = Type.Object(
   { entryId: Uuid, locale: LocaleCode, targetPin: PromotionPinSchema },
   { additionalProperties: false },
 );
@@ -131,7 +130,7 @@ export type PromotionEntryOverwrite = Static<typeof PromotionEntryOverwriteSchem
  * Use the upstream's version of a definition the set's entries need where this instance's differs: the arrived
  * set updates it, from the version the dry run saw (`targetPin`).
  */
-export const PromotionDefinitionOverwriteSchema = Type.Object(
+const PromotionDefinitionOverwriteSchema = Type.Object(
   { definitionId: Uuid, targetPin: PromotionPinSchema },
   { additionalProperties: false },
 );
@@ -151,12 +150,12 @@ export const isDefinitionOverwrite = (
 ): overwrite is PromotionDefinitionOverwrite => 'definitionId' in overwrite;
 
 /** `promotions.media_written`: storage keys a pull wrote, deleted again if it fails before creating assets. */
-export const PromotionMediaWrittenSchema = Type.Array(Type.String({ minLength: 1, maxLength: 1024 }));
+const PromotionMediaWrittenSchema = Type.Array(Type.String({ minLength: 1, maxLength: 1024 }));
 export type PromotionMediaWritten = Static<typeof PromotionMediaWrittenSchema>;
 
 // ---- Bundle records ----
 
-export const PromotionHeaderRecordSchema = Type.Object(
+const PromotionHeaderRecordSchema = Type.Object(
   {
     type: Type.Literal('header'),
     format: Type.Literal(PROMOTION_FORMAT),
@@ -188,12 +187,12 @@ export const PromotionHeaderRecordSchema = Type.Object(
   { additionalProperties: false },
 );
 
-export const PromotionLocaleRecordSchema = Type.Object(
+const PromotionLocaleRecordSchema = Type.Object(
   { type: Type.Literal('locale'), code: LocaleCode },
   { additionalProperties: false },
 );
 
-export const PromotionDefinitionRecordSchema = Type.Object(
+const PromotionDefinitionRecordSchema = Type.Object(
   {
     type: Type.Literal('definition'),
     id: Uuid,
@@ -215,7 +214,7 @@ export const PromotionDefinitionRecordSchema = Type.Object(
   { additionalProperties: false },
 );
 
-export const PromotionMediaFolderRecordSchema = Type.Object(
+const PromotionMediaFolderRecordSchema = Type.Object(
   {
     type: Type.Literal('mediaFolder'),
     id: Uuid,
@@ -225,7 +224,7 @@ export const PromotionMediaFolderRecordSchema = Type.Object(
   { additionalProperties: false },
 );
 
-export const PromotionMediaAssetRecordSchema = Type.Object(
+const PromotionMediaAssetRecordSchema = Type.Object(
   {
     type: Type.Literal('mediaAsset'),
     id: Uuid,
@@ -252,7 +251,7 @@ export const PromotionMediaAssetRecordSchema = Type.Object(
  * this instance chose (always `private/` until the set ships), with the type the file's bytes showed (never the
  * bundle's), the name cleaned as an upload's is. No asset row exists until the set ships.
  */
-export const StagedMediaAssetSchema = Type.Object(
+const StagedMediaAssetSchema = Type.Object(
   {
     id: Uuid,
     folderId: NullableUuid,
@@ -274,7 +273,7 @@ export const StagedMediaAssetSchema = Type.Object(
 export type StagedMediaAsset = Static<typeof StagedMediaAssetSchema>;
 
 /** `change_sets.promotion_media`: the folders and files a pulled set creates when it ships. */
-export const StagedMediaSchema = Type.Object(
+const StagedMediaSchema = Type.Object(
   {
     folders: Type.Array(
       Type.Object(
@@ -289,7 +288,7 @@ export const StagedMediaSchema = Type.Object(
 export type StagedMedia = Static<typeof StagedMediaSchema>;
 
 /** One locale of a bundle entry: what it publishes (or unpublishes) and the state it expects. */
-export const PromotionEntryLocaleSchema = Type.Object(
+const PromotionEntryLocaleSchema = Type.Object(
   {
     locale: LocaleCode,
     action: Type.Union([Type.Literal('publish'), Type.Literal('unpublish')]),
@@ -301,7 +300,7 @@ export const PromotionEntryLocaleSchema = Type.Object(
 );
 export type PromotionEntryLocale = Static<typeof PromotionEntryLocaleSchema>;
 
-export const PromotionEntryRecordSchema = Type.Object(
+const PromotionEntryRecordSchema = Type.Object(
   {
     type: Type.Literal('entry'),
     id: Uuid,
@@ -313,18 +312,18 @@ export const PromotionEntryRecordSchema = Type.Object(
   { additionalProperties: false },
 );
 
-export const PromotionEndRecordSchema = Type.Object(
+const PromotionEndRecordSchema = Type.Object(
   { type: Type.Literal('end'), counts: Counts },
   { additionalProperties: false },
 );
 
 export type PromotionHeaderRecord = Static<typeof PromotionHeaderRecordSchema>;
-export type PromotionLocaleRecord = Static<typeof PromotionLocaleRecordSchema>;
+type PromotionLocaleRecord = Static<typeof PromotionLocaleRecordSchema>;
 export type PromotionDefinitionRecord = Static<typeof PromotionDefinitionRecordSchema>;
 export type PromotionMediaFolderRecord = Static<typeof PromotionMediaFolderRecordSchema>;
 export type PromotionMediaAssetRecord = Static<typeof PromotionMediaAssetRecordSchema>;
 export type PromotionEntryRecord = Static<typeof PromotionEntryRecordSchema>;
-export type PromotionEndRecord = Static<typeof PromotionEndRecordSchema>;
+type PromotionEndRecord = Static<typeof PromotionEndRecordSchema>;
 
 export type PromotionRecord =
   | PromotionHeaderRecord
@@ -368,7 +367,7 @@ export class PromotionBundleError extends AppError {
 }
 
 /** A bundle line nesting deeper than any valid record (413). */
-export const recordTooDeep = (line: number) =>
+const recordTooDeep = (line: number) =>
   new AppError(
     413,
     PROMOTION_ERRORS.tooLarge,

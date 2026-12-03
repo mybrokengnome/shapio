@@ -51,7 +51,7 @@ const renderGroup = (group: AwaitingApprovalGroup) => {
   render(<RouterProvider router={router} />);
 };
 
-describe('Awaiting your approval (plan approval-workflows)', () => {
+describe('Awaiting your approval', () => {
   it('lists each set with who asked, the stage it is at, the note, and a link to review it', async () => {
     renderGroup(groupOf([summary('set-1', 'Spring launch', 'Check the hero copy')]));
     const section = (

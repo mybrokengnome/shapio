@@ -1,6 +1,6 @@
 import type { WebhookEventType } from '@shapio/client';
 
-export type EventGroup = { group: string; types: string[] };
+type EventGroup = { group: string; types: string[] };
 
 /** `content.*`: every event of a group, including ones added in later Shapio versions. */
 export const groupPattern = (group: string) => `${group}.*`;

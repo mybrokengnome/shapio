@@ -15,7 +15,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Approval workflows on change sets (plan approval-workflows): the instance default a site inherits, a site
+ * Approval workflows on change sets: the instance default a site inherits, a site
  * switching approval off or keeping its own workflow, stages with roles and required sign-offs, who may sign
  * (role on the site or on every site, self-approval, already signed), outdated rounds, the gates on ship and
  * schedule, `awaitingMe`, role deletion, the timeline and the webhook events.

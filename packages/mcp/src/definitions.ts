@@ -11,7 +11,7 @@ import {
 } from '@shapio/schema';
 
 type Exported = Awaited<ReturnType<ShapioClient['admin']['schema']['export']>>;
-export type ExportedDefinition = Exported['definitions'][number];
+type ExportedDefinition = Exported['definitions'][number];
 
 /**
  * The workspace's active schema (the pull format): its own definitions and the shared ones, for the workspace
@@ -36,7 +36,7 @@ export const findDefinition = (schema: Exported, key: string): ExportedDefinitio
  * Inheritance lookups over the workspace's view: a type that extends another stores only its own fields, so
  * anything that describes what a type holds reads the effective fields (the parent's first) through this.
  */
-export const indexSchema = (schema: Exported): DefinitionIndex =>
+const indexSchema = (schema: Exported): DefinitionIndex =>
   createDefinitionIndex(schema.definitions.map(({ definition }) => definition));
 
 /** The API ID of a definition in the view, else its ID. */
@@ -79,7 +79,7 @@ const memberApiKeys = (index: DefinitionIndex, definition: SchemaDefinition): st
  * The fields a model has from the types it extends (none for a root or a component), each naming the type
  * that declares it. The definition itself (the schema file format) holds only its own fields.
  */
-export const inheritedFieldsOf = (index: DefinitionIndex, definition: SchemaDefinition) =>
+const inheritedFieldsOf = (index: DefinitionIndex, definition: SchemaDefinition) =>
   (index.resolve(definition.id)?.fields ?? []).flatMap((field) =>
     field.inheritedFrom === undefined
       ? []
@@ -127,7 +127,7 @@ export const describeDefinition = (schema: Exported, found: ExportedDefinition) 
 };
 
 /** The home workspace (key and name) of each model that has one, by definition ID. */
-export type HomesById = ReadonlyMap<string, { key: string; name: string }>;
+type HomesById = ReadonlyMap<string, { key: string; name: string }>;
 
 /**
  * The home workspaces of the workspace's models (`admin.models.list` carries them; the pull format does not).

@@ -1,9 +1,9 @@
 import { SHAPIO_VERSION } from '../constants/version.js';
 import * as systemHealthRepository from '../repositories/systemHealth.js';
 
-export type CheckStatus = 'ok' | 'failing';
+type CheckStatus = 'ok' | 'failing';
 
-export type Readiness = {
+type Readiness = {
   ready: boolean;
   checks: { database: CheckStatus; migrations: CheckStatus };
   pendingMigrations: string[];

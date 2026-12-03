@@ -1,5 +1,5 @@
 /**
- * Parameters the MySQL connection resolves itself just before a statement runs (ADR 0001, "MySQL").
+ * Parameters the MySQL connection resolves itself just before a statement runs.
  * They let a `db/` primitive keep its single-expression contract where MySQL needs a statement of its own.
  */
 

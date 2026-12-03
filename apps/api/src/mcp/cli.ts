@@ -1,6 +1,5 @@
 import { parseArgs } from 'node:util';
 import { resolveWorkspace, UsageError, WORKSPACE_FLAGS, type CliCommand, type CliIo } from '@shapio/cli';
-import { SITE_KEY_PATTERN } from '../constants/sites.js';
 import { createUrlBuilder } from '../helpers/publicUrl.js';
 
 /**
@@ -38,8 +37,6 @@ const defaultUrl = (env: CliIo['env']) => {
 
 /** What the printed configuration connects to; `site` is the workspace key. */
 type McpTarget = { url: string; allowShip: boolean; site: string | undefined };
-
-const SITE_KEY = new RegExp(SITE_KEY_PATTERN);
 
 const serverArgs = ({ allowShip }: McpTarget) => ['-y', PACKAGE, ...(allowShip ? ['--allow-ship'] : [])];
 
@@ -122,10 +119,6 @@ export const mcpCommand: CliCommand = {
         return 1;
       }
       throw error;
-    }
-    if (site !== undefined && !SITE_KEY.test(site)) {
-      io.stderr(`--workspace must be a workspace key (lower case, starting with a letter; got ${site})\n`);
-      return 1;
     }
     const target: McpTarget = { url, allowShip: values['allow-ship'], site };
     const sections = (client ? [client] : CLIENTS).map((kind) => SECTIONS[kind](target));

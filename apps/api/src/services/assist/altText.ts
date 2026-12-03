@@ -10,8 +10,8 @@ import { assertLocale } from './entrySource.js';
 import { runAssist } from './runs.js';
 import { cleanModelText, fitToLength } from './text.js';
 
-export type AltTextInput = { assetId: string; locale?: string | undefined };
-export type AltTextResult = { alt: string; model: string };
+type AltTextInput = { assetId: string; locale?: string | undefined };
+type AltTextResult = { alt: string; model: string };
 
 /** One alt text for one asset (shared with content-ops, which records its own run). */
 export const proposeAltText = async (

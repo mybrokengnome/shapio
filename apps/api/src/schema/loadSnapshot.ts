@@ -16,7 +16,7 @@ export const toLocaleDefinition = (row: LocaleRow): LocaleDefinition => ({
   fallbacks: row.fallbacks,
 });
 
-export const toActiveDefinition = async (
+const toActiveDefinition = async (
   row: schemaModelsRepository.ActiveDefinitionRow,
 ): Promise<ActiveDefinition> => ({
   ...(await readStoredRevision(row.definition, row.hash)),

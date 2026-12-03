@@ -20,7 +20,7 @@ const defaultSortOf = (model: ModelDefinition): ContentSort | undefined => {
   return field && configured ? { field: field.apiKey, direction: configured.direction } : undefined;
 };
 
-export type SetPlaceSearch = (
+type SetPlaceSearch = (
   changes: Partial<ContentListSearch>,
   options?: { resetPage?: boolean; replace?: boolean },
 ) => void;

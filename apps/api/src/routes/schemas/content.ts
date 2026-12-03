@@ -10,7 +10,7 @@ import { Type } from 'typebox';
 /**
  * Route schemas shared by the admin content and delivery routes. Entry bodies are generic (their shape is
  * the model's, known only at runtime), so `data` is an open object here and the content validator does the
- * real checking; responses are projected through masks in content/ (build plan §3.10).
+ * real checking; responses are projected through masks in content/.
  */
 const closed = { additionalProperties: false } as const;
 
@@ -24,7 +24,7 @@ export const ModelKeySchema = Type.String({
  * Delivery and preview APIs: the model's route key, the plural API ID of a collection (`articles`) or the API
  * ID of a singleton (`homepage`); a model that extends another is under its ancestors' (`products/digital`).
  */
-export const RouteKeySchema = Type.String({
+const RouteKeySchema = Type.String({
   pattern: ROUTE_KEY_PATTERN.source,
   maxLength: MAX_ROUTE_KEY_LENGTH,
   description:
@@ -53,7 +53,7 @@ export const ContentDataSchema = Type.Record(Type.String(), Type.Unknown());
 const Timestamp = Type.String({ format: 'date-time' });
 const EntryStatusSchema = Type.Enum(['draft', 'published', 'modified']);
 
-export const LocaleStateSchema = Type.Object({
+const LocaleStateSchema = Type.Object({
   locale: Type.String(),
   version: Type.Integer(),
   status: EntryStatusSchema,
@@ -62,10 +62,10 @@ export const LocaleStateSchema = Type.Object({
 });
 
 /**
- * Set when the entries are a homed type's, read from another workspace (plan shared-content, §4): published
+ * Set when the entries are a homed type's, read from another workspace: published
  * only, edited in the home.
  */
-export const ReadOnlySchema = Type.Object({
+const ReadOnlySchema = Type.Object({
   reason: Type.Literal('sharedEntry'),
   home: Type.Object({ siteId: Type.String(), key: Type.String(), name: Type.String() }),
 });
@@ -87,15 +87,15 @@ export const AdminEntrySchema = Type.Object({
   readOnly: Type.Optional(ReadOnlySchema),
 });
 
-export const PaginationSchema = Type.Object({
+const PaginationSchema = Type.Object({
   page: Type.Integer(),
   pageSize: Type.Integer(),
   total: Type.Integer(),
   pageCount: Type.Integer(),
 });
 
-/** One kind of a family list (plan polymorphic-types). */
-export const KindMetaSchema = Type.Object({
+/** One kind of a family list. */
+const KindMetaSchema = Type.Object({
   apiKey: Type.String(),
   label: Type.String(),
   parent: Type.Union([Type.String(), Type.Null()]),

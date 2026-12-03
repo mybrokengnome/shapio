@@ -7,7 +7,7 @@ import { getMediaFileSchema, receiveUploadSchema } from './schemas.js';
 
 /** /api/media: stored files (public at stable URLs, private only when signed) and local-driver uploads. */
 export const mediaFilesRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  // Network, not site (sites plan §H, G4). Files are fetched by storage key, whose asset ID is unique across
+  // Network, not site. Files are fetched by storage key, whose asset ID is unique across
   // sites, from <img> tags on other origins that send no Shapio-Site header and no session, so a site route
   // would resolve every file to the primary site. Private files are authorized by their signature, not by a
   // principal; signed URLs are only minted by site-scoped reads of the asset, so the site boundary is

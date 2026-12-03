@@ -4,7 +4,7 @@ import { ADMIN_URL, E2E_BASE_PATH, E2E_ORIGIN } from './support/constants';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * Older clients in reviews (plan schema-lenses): a token built against an older schema version keeps
+ * Older clients in reviews: a token built against an older schema version keeps
  * naming it; a change set that renames, retypes and removes fields says per breaking line what such clients
  * see, the Consumers tab lists the token with its version, the acknowledgement says who is protected, API
  * tokens shows the version a token sends, and the API explorer reads as an older client. Captured at 1440

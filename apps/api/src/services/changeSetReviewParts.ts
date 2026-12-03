@@ -35,7 +35,7 @@ export type ReviewEntryItem = {
   action: 'publish' | 'unpublish';
   sourceRevisionId: string | null;
   draftVersion: number | null;
-  /** The item came with a pulled change set (plan promotion): it publishes the data it carries. */
+  /** The item came with a pulled change set: it publishes the data it carries. */
   pulled: boolean;
   /** A pulled item whose entry does not exist here yet: the ship creates it. */
   newEntry: boolean;
@@ -67,13 +67,12 @@ export type ReviewSchemaItem = {
   stale: boolean;
   plan: ChangePlan | null;
   /**
-   * Per change of `plan.changes`, in order: what a client on the version before it sees (plan schema-lenses;
-   * the one-line wording when no reader names a version).
+   * Per change of `plan.changes`, in order: what a client on the version before it sees (the one-line wording when no reader names a version).
    */
   olderClientsEffects: LensEffect[];
   impact: PlanImpact | null;
   /**
-   * Entries of the models the change affects, per site (sites plan §H, option a): the schema is shared, so
+   * Entries of the models the change affects, per site (option a): the schema is shared, so
    * shipping converts every site's content and takes one snapshot on each affected site.
    */
   affectedEntriesBySite: Array<{ site: { id: string; key: string }; entries: number }>;
@@ -108,7 +107,7 @@ export type ChangeSetReview = {
   consumers: FieldConsumersView[];
   usageDays: number;
   /**
-   * Readers on older schema versions and what they see once the set ships (plan schema-lenses); null for a
+   * Readers on older schema versions and what they see once the set ships; null for a
    * shipped set, whose change is no longer a proposal.
    */
   olderClients: OlderClientsReview | null;
@@ -119,7 +118,7 @@ export type ChangeSetReview = {
 const NO_COMPONENTS: ComponentLookup = () => undefined;
 
 /**
- * Whether a field holds the same content on both sides. Item IDs (plan item-ids) are not content: an item that
+ * Whether a field holds the same content on both sides. Item IDs are not content: an item that
  * only gained its persisted ID (stored before IDs existed on one side) is unchanged, so they are left out of
  * the comparison. The values reported keep them.
  */
@@ -140,7 +139,7 @@ export const fieldDiff = (
     return sameValue(field, old, next, componentOf) ? [] : [{ field, before: old, after: next }];
   });
 
-type RawFieldDiff = ReturnType<typeof fieldDiff>[number];
+export type RawFieldDiff = ReturnType<typeof fieldDiff>[number];
 export type RawEntryReview = Omit<ReviewEntryItem, 'fields'> & { fields: RawFieldDiff[] };
 
 export const withSummaries = (entry: RawEntryReview, lookups: SummaryLookups): ReviewEntryItem => ({

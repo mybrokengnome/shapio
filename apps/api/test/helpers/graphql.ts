@@ -1,11 +1,12 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
+import { isRecord } from '../../src/helpers/isRecord.js';
 
-/** GraphQL requests and REST ↔ GraphQL twin comparisons (package J). */
+/** GraphQL requests and REST ↔ GraphQL twin comparisons. */
 
 /** Test apps for GraphQL tests turn the endpoint on explicitly (whatever the helper's default). */
 export const GRAPHQL_ENV = { GRAPHQL_ENABLED: 'true' } as const;
-export type GraphqlError = {
+type GraphqlError = {
   message: string;
   path?: Array<string | number>;
   extensions?: { code?: string; details?: unknown } & Record<string, unknown>;
@@ -64,9 +65,6 @@ type Shape = {
   idRelations?: readonly string[];
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const lowerFirst = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
 
 /**
@@ -103,7 +101,7 @@ export const toRestShape = (value: unknown, shape: Shape = {}): unknown => {
 
 /**
  * REST delivery data without `__model` and `__kinds` (every delivery entry's own model API ID and its kind
- * lineage, plan polymorphic-types): GraphQL has no such fields (clients use `__typename`), so twins compare
+ * lineage): GraphQL has no such fields (clients use `__typename`), so twins compare
  * everything else.
  */
 export const withoutModelKey = (value: unknown): unknown => {

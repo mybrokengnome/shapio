@@ -14,7 +14,7 @@ export const withHome = (
 
 /**
  * A relation to a type whose shared entries live in another workspace accepts a new link only to an entry the
- * home has published (plan shared-content, D8); the server refuses others as `RELATION_TARGET_MISSING`. Says
+ * home has published; the server refuses others as `RELATION_TARGET_MISSING`. Says
  * so plainly instead of "no longer exists"; undefined for every other issue and field.
  */
 export const homeRelationIssueOf = (

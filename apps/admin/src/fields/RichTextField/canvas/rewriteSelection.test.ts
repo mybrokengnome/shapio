@@ -1,8 +1,9 @@
-import { getSchema } from '@tiptap/core';
+import { getSchema, type JSONContent } from '@tiptap/core';
 import { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
 import { richTextExtensions } from '../extensions';
+import { withoutEmptyAnchorIds } from '../richTextDocument';
 import { captureSelection, contentOfRewrite, isRangeUnchanged, textRangeOf } from './rewriteSelection';
 
 const schema = getSchema(richTextExtensions());
@@ -52,7 +53,10 @@ describe('textRangeOf (a triple-click selection)', () => {
       return;
     }
     const replaced = state.apply(state.tr.insertText('Uno', captured.from, captured.to));
-    expect(replaced.doc.toJSON()).toEqual({ type: 'doc', content: [paragraph('Uno'), paragraph('Two')] });
+    expect(withoutEmptyAnchorIds(replaced.doc.toJSON() as JSONContent)).toEqual({
+      type: 'doc',
+      content: [paragraph('Uno'), paragraph('Two')],
+    });
   });
 });
 

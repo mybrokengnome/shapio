@@ -21,12 +21,12 @@ import { assertLocale, loadEntryDraft } from './entrySource.js';
 import { runAssist } from './runs.js';
 import { applyTranslations, collectTextLeaves, type TextLeaf } from './translateWalker.js';
 
-export type TranslateInput = { modelKey: string; entryId: string; from: string; to: string };
+type TranslateInput = { modelKey: string; entryId: string; from: string; to: string };
 
 /** A problem with a proposed value: the validator's issues (over-limit values) and lost formatting. */
-export type TranslationIssue = { path: string; code: string; message: string };
+type TranslationIssue = { path: string; code: string; message: string };
 
-export type TranslateResult = {
+type TranslateResult = {
   /** The proposed localized fields of the target locale, by API ID, in the editor's input format. */
   data: Record<string, unknown>;
   issues: TranslationIssue[];
@@ -132,7 +132,7 @@ export const translatableFields = (model: ContentModel, readPolicy: Policy, writ
   );
 
 /** The validator's issues for the proposed values merged over the source document (required is skipped). */
-export const issuesOf = (
+const issuesOf = (
   context: AssistServiceContext,
   model: ContentModel,
   source: Readonly<ContentData>,
@@ -144,7 +144,7 @@ export const issuesOf = (
 
 /**
  * Stored values → the editor's input format (API IDs, media and relation IDs, components by API ID). Item IDs
- * (plan item-ids) are left out: they name the source locale's items, which the target locale does not hold,
+ * are left out: they name the source locale's items, which the target locale does not hold,
  * so the translated items are new there.
  */
 export const toInputFormat = (

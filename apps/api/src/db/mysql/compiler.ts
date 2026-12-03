@@ -13,9 +13,9 @@ import { EXCLUDED_ALIAS } from './conflicts.js';
 import { planFor, plannedStatement, type StatementPlan } from './plans.js';
 
 /** The property of a compiled query that carries its plan (`plans.ts`). */
-export const STATEMENT_PLAN = Symbol('shapio.mysql.plan');
+const STATEMENT_PLAN = Symbol('shapio.mysql.plan');
 
-export type PlannedQuery = CompiledQuery & { readonly [STATEMENT_PLAN]?: StatementPlan };
+type PlannedQuery = CompiledQuery & { readonly [STATEMENT_PLAN]?: StatementPlan };
 
 export const planOf = (query: CompiledQuery): StatementPlan | undefined =>
   (query as PlannedQuery)[STATEMENT_PLAN];

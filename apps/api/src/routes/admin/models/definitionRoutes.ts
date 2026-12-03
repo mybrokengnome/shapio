@@ -14,7 +14,7 @@ const PREVIEW = { exempt: 'plan preview; writes nothing' } as const;
 export const createDefinitionRoutes =
   (category: DefinitionCategory): FastifyPluginAsyncTypebox =>
   async (app) => {
-    // Site routes (plan site-schema): the request's site is the view definitions resolve in (shared ones
+    // Site routes: the request's site is the view definitions resolve in (shared ones
     // and the site's own), where creates land by default, and whose roles may grant schema permission on
     // its own definitions. The services check `schema.create` / `schemaManage` per scope.
     declareSiteScope(app, 'site');
@@ -59,8 +59,8 @@ export const createDefinitionRoutes =
       handlers.changeScope,
     );
     if (category === 'model') {
-      // PUT /:id/home { siteId | null, version }: the home workspace of a shared type's entries (plan
-      // shared-content); network schema, like the scope
+      // PUT /:id/home { siteId | null, version }: the home workspace of a shared type's entries;
+      // network schema, like the scope
       app.put(
         '/:id/home',
         { ...admin, schema: schemas.changeHome, config: { audit: { action: 'schema.home' } } },

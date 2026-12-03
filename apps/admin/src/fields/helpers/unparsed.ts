@@ -4,7 +4,7 @@
  * editor unmounting (settings drawer closed, items reordered), and nothing is sent until it parses: Save,
  * Create and Publish refuse, and autosave holds the field back.
  */
-export class UnparsedText {
+class UnparsedText {
   readonly text: string;
 
   constructor(text: string) {

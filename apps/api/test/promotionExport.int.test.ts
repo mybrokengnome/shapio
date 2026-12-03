@@ -40,7 +40,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * The upstream side of pulling change sets (plan promotion §4.1, §6, §8): a token whose role holds only
+ * The upstream side of pulling change sets: a token whose role holds only
  * `changes.export` reads the workspace's capabilities, its shipped sets, a set's bundle (schema change, entry
  * publishes, an unpublish, a media asset) and the media files that bundle names; everything else is refused.
  */
@@ -248,7 +248,7 @@ describe('promotion export (upstream side)', () => {
     expect(expectStatus(await broader.get(`${EXPORT}/capabilities`), 200).json()).toMatchObject({
       exportOnly: false,
     });
-    // A network token holding only changes.export still reads every workspace: not export-only (review L3).
+    // A network token holding only changes.export still reads every workspace: not export-only.
     const exportRole = await createRole(database.current.db, 'admin', [
       { action: 'changes.export' as never, modelId: null },
     ]);

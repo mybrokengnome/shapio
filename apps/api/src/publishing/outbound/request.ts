@@ -8,7 +8,7 @@ import { parseDestination, resolveDestination, type OutboundPolicy } from './ssr
  * checked address (the TLS certificate is still verified against the host name), no redirects followed,
  * bounded time and response size.
  */
-export type OutboundRequest = {
+type OutboundRequest = {
   url: string;
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;

@@ -19,7 +19,7 @@ import {
 
 const ScheduleStatusSchema = Type.Enum(['scheduled', 'done', 'failed', 'canceled']);
 
-export const ScheduleSchema = Type.Object({
+const ScheduleSchema = Type.Object({
   id: UuidSchema,
   entryId: UuidSchema,
   modelId: UuidSchema,

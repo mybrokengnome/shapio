@@ -5,7 +5,7 @@ import { StatusChip } from '@/components/StatusChip';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { EntryDiffCard } from '../../../ChangeSet/EntryDiffCard';
-import { ENTRY_STATUS_DISPLAY, entryReasonKey } from '../../constants';
+import { ENTRY_STATUS_DISPLAY, entryReasonKey, showsEntryReasonDetail } from '../../constants';
 import { toEntryDiffItem } from '../../helpers/entryDiff';
 import { canOverwrite, entryKey } from '../../helpers/planState';
 import { RerunButton } from '../RerunButton';
@@ -44,7 +44,7 @@ export const EntryCard = ({ entry, overwrite, onOverwriteChange, onRerun }: Entr
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
               <span>
                 {t(entryReasonKey(entry.reason))}
-                {entry.detail && !stale ? (
+                {entry.detail && showsEntryReasonDetail(entry.reason) ? (
                   <span className="block text-meta text-muted-foreground">{entry.detail}</span>
                 ) : null}
               </span>

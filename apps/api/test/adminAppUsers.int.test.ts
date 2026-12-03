@@ -19,7 +19,7 @@ type AppRole = {
   permissions: Array<Record<string, unknown>>;
 };
 
-/** Users → App users and Settings → Roles → App roles, through the admin API (package I). */
+/** Users → App users and Settings → Roles → App roles, through the admin API. */
 describe('admin management of app users and app roles', () => {
   const database = useTestDatabase();
   let testApp: TestApp;
@@ -108,7 +108,7 @@ describe('admin management of app users and app roles', () => {
         .map((role) => role.key)
         .sort(),
     ).toEqual(['authenticated', 'public']);
-    // Deny by default (brief §8): neither built-in role grants anything until an admin enables it.
+    // Deny by default: neither built-in role grants anything until an admin enables it.
     expect(authenticated?.permissions).toEqual([]);
     expect(roles.find((role) => role.key === 'public')?.permissions).toEqual([]);
 

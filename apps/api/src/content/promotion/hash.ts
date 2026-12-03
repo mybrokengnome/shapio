@@ -6,7 +6,7 @@ import { fieldsWithoutItemIds } from '../withoutItemIds.js';
 import { dropUnknownKeys } from './items.js';
 
 /**
- * Hashes the pull guard compares (plan promotion §5) and the promotion key (§3).
+ * Hashes the pull guard compares and the promotion key.
  *
  * Content: item IDs never match across instances (a write stores random ones, a conversion stores IDs derived
  * with the instance's own key), so the hash is over the stored content with every component instance's ID
@@ -58,14 +58,14 @@ export const promotionKeyOf = (input: { url: string; siteKey: string; changeSetI
   sha256(`${normalizeUpstreamUrl(input.url)}\n${input.siteKey}\n${input.changeSetId.toLowerCase()}`);
 
 /**
- * What a client is told of the state a pull found here, and sends back to choose an overwrite (security review
- * M2): `pin:<hex>`, an HMAC of the hash (or of "nothing") keyed from this instance's signing secret and bound to
+ * What a client is told of the state a pull found here, and sends back to choose an overwrite:
+ * `pin:<hex>`, an HMAC of the hash (or of "nothing") keyed from this instance's signing secret and bound to
  * the workspace and the entry locale or definition. It changes exactly when the state does, so it pins an
  * overwrite to the state the dry run saw, but without the secret it cannot be checked against guessed content,
  * so it tells a reader nothing about fields they may not read. The server compares pins; the stored item keeps
  * the plain hash the ship checks.
  */
-export type PinScope =
+type PinScope =
   | { siteId: string; kind: 'entry'; id: string; locale: string }
   | { siteId: string; kind: 'definition'; id: string };
 

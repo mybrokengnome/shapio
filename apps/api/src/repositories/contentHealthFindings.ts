@@ -5,7 +5,7 @@ import { entrySiteOf } from './entries.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type FindingWrite = {
+type FindingWrite = {
   locale: string;
   rule: string;
   subject: string;
@@ -78,8 +78,8 @@ export const resolveForEntry = (entryId: string, now: Date, executor: Executor =
     .where('resolved_at', 'is', null)
     .execute();
 
-export type OpenFindingsQuery = {
-  /** Findings are per site (sites plan §H). */
+type OpenFindingsQuery = {
+  /** Findings are per site. */
   siteId: string;
   modelIds: readonly string[];
   rule?: string;
@@ -134,15 +134,6 @@ export const listOpen = (query: OpenFindingsQuery, executor: Executor = db) => {
 };
 
 export type OpenFindingRow = Awaited<ReturnType<typeof listOpen>>[number];
-
-/** Open findings of one entry (the pre-flight reads what it just recorded). */
-export const listOpenForEntry = (entryId: string, executor: Executor = db) =>
-  executor
-    .selectFrom('content_health_findings')
-    .select(['locale', 'rule', 'subject', 'severity', 'path', 'details'])
-    .where('entry_id', '=', entryId)
-    .where('resolved_at', 'is', null)
-    .execute();
 
 /** Open findings per rule and model of one site, for live entries (the Inbox's groups). */
 export const countOpenByRule = (siteId: string, modelIds: readonly string[], executor: Executor = db) =>

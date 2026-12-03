@@ -10,10 +10,10 @@ import { seesEverySite } from './networkScope.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /** A live entry of the entry's own workspace whose head links to it. */
-export type ReferrerView = { entryId: string; modelId: string; locale: string; state: string };
+type ReferrerView = { entryId: string; modelId: string; locale: string; state: string };
 
-/** Who links to an entry: the `ENTRY_REFERENCED` details, and the referrers read (plan shared-content, D6). */
-export type ReferrersView = { referrers: ReferrerView[]; otherWorkspaces: OtherWorkspaceReferrers };
+/** Who links to an entry: the `ENTRY_REFERENCED` details, and the referrers read. */
+type ReferrersView = { referrers: ReferrerView[]; otherWorkspaces: OtherWorkspaceReferrers };
 
 /** How many same-workspace referrers the read lists (the delete refusal lists 10). */
 const READ_LIMIT = 50;

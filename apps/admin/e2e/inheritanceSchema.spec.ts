@@ -5,7 +5,7 @@ import { ADMIN_URL } from './support/constants';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * Types that extend a type, on the schema side (plan polymorphic-types D13, D8): a Gear type is created in
+ * Types that extend a type, on the schema side: a Gear type is created in
  * the UI with a field, then Camera as a kind of it. The create form says Shape and offers Extends, which
  * locks the flags and nests the endpoint; Camera's builder lists Gear's field locked above its own; moving
  * Camera under another type is reviewed as a breaking change with the parents named; Gear can't be deleted

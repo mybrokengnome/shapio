@@ -13,11 +13,11 @@ import type { SchemaSnapshot } from '../../snapshot.js';
 import type { ReadScope } from './context.js';
 
 /**
- * Per-request DataLoaders (ADR 0006): relation targets (per relation target: a model's family, an interface's
+ * Per-request DataLoaders: relation targets (per relation target: a model's family, an interface's
  * members, any entry) and `localizations` (per model) are batched per target and
  * read scope (site, locale, fallback, draft/published, snapshot), so a list of N entries costs one query per
  * relation field and level, never N. Media views are resolved inside each batch's projection. Where homed
- * types are read from (plan shared-content, D2) is resolved once per request and source, not per batch.
+ * types are read from is resolved once per request and source, not per batch.
  */
 export type GraphqlLoaders = {
   entries: (
@@ -34,7 +34,7 @@ export type GraphqlLoaders = {
 
 /**
  * `subject` is a model ID (`localizations`) or a relation target's key (`relationTargetKey`). `lens`: the
- * schema version a lensed request reads in (plan schema-lenses), so its entries, shaped for that version, are
+ * schema version a lensed request reads in, so its entries, shaped for that version, are
  * never shared with a read in another shape.
  */
 const keyOf = (

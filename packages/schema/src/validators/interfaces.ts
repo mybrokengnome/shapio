@@ -11,7 +11,7 @@ import {
 import { issue, type ValidationIssue } from './issues.js';
 
 /**
- * Cross-definition checks of interfaces (plan interfaces, D2). A collection or singleton that implements an
+ * Cross-definition checks of interfaces. A collection or singleton that implements an
  * interface names existing interfaces, and its effective fields satisfy every contract field: same API ID
  * (exact), same data type, compatible settings, and every flag the contract sets. Issues are reported on the
  * member (the definition that implements), so deleting, renaming or retyping a member's field while it

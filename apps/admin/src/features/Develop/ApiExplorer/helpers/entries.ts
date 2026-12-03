@@ -1,3 +1,4 @@
+import { isRecord } from '@/fields/helpers/values';
 /**
  * The entries in a delivery response body (`data` is one entry or a list), with what an "Edit entry" link
  * needs: the ID, the locale it was served in, its type, and a short label (a `title`-like field when present).
@@ -11,9 +12,6 @@ export type ResponseEntry = {
 };
 
 const LABEL_KEYS = ['title', 'name', 'label', 'heading', 'slug'] as const;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const toEntry = (value: unknown): ResponseEntry[] => {
   if (!isRecord(value) || typeof value.id !== 'string') {

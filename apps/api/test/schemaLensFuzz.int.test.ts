@@ -18,7 +18,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Schema lenses, fuzzed through the real HTTP API and the real activation path (plan schema-lenses). Each
+ * Schema lenses, fuzzed through the real HTTP API and the real activation path. Each
  * seeded run creates a model with random fields and published entries, records schema version V and what a
  * public token reads at V, applies 3–5 random changes through `PUT /api/admin/models/:id` and the schema jobs,
  * then reads the same entries naming V: 200, only V's API IDs, V-typed values, removed fields empty, and with a

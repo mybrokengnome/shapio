@@ -8,7 +8,7 @@ import type { WriteKind } from '../canvas/blocks';
 import { insertionRange, mapTarget, type WriteContext, type WriteTarget } from '../canvas/writeTarget';
 
 /** What the model is told besides the text around the insertion point. */
-export type WriteDocument = {
+type WriteDocument = {
   /** The entry's title as it is in the form now (read when the write starts). */
   title: () => string | undefined;
   fieldLabel: string;

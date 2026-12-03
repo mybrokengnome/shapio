@@ -16,7 +16,7 @@ const CLOSE_CONTAINER = new RegExp(`(</(?:${CONTAINER_TAGS})>)`, 'gi');
 const STARTS_WITH_BLOCK = new RegExp(`^</?(?:${BLOCK_TAGS})(?:[\\s/>])`, 'i');
 const PRE = /<pre[\s>][\s\S]*?<\/pre>/gi;
 
-export const isBlockEditorContent = (html: string) => html.includes('<!-- wp:');
+const isBlockEditorContent = (html: string) => html.includes('<!-- wp:');
 
 export const autop = (html: string): string => {
   if (html.trim().length === 0 || isBlockEditorContent(html)) {

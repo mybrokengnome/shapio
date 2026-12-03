@@ -4,7 +4,7 @@ import * as schemaActivationsRepository from '../../repositories/schemaActivatio
 import type { NewSchemaActivation } from '../../repositories/schemaActivations.js';
 
 /**
- * Rebuilding activation history from the audit log (plan schema-lenses §1). Activation writes a
+ * Rebuilding activation history from the audit log. Activation writes a
  * `schema_activations` row from 0.9.0 on; older history comes from the audit rows every activation has
  * written since 0.1.0: `schema.activate` and `schema.delete` name the model, its per-model version
  * (`toVersion`, null for a delete) and the global `schemaVersion`; `schema.scope` names the scope a model left
@@ -59,7 +59,7 @@ const stringsOf = (value: unknown): string[] =>
  * What the backfill keeps of one audit row: the compact facts, never the row's metadata (which can be large).
  * `modelIds`: the target, plus every kind of a family that moved with its root (`schema.scope`).
  */
-export type CompactHistoryEvent =
+type CompactHistoryEvent =
   | {
       kind: 'activate' | 'delete';
       modelId: string;
@@ -70,7 +70,7 @@ export type CompactHistoryEvent =
   | { kind: 'scope'; modelIds: readonly string[]; schemaVersion: number; from: string | null };
 
 /** The compact facts of one audit row; null when it proves nothing (no target, no version, unknown scope). */
-export const compactHistoryEvent = (event: HistoryAuditEvent): CompactHistoryEvent | null => {
+const compactHistoryEvent = (event: HistoryAuditEvent): CompactHistoryEvent | null => {
   if (!event.target_id) {
     return null;
   }
@@ -140,7 +140,7 @@ type ProofInput = {
  * no longer exist, activations whose revision is gone, and rows activation wrote itself (`protectedKeys`,
  * never replaced) are skipped.
  */
-export const activationsFromCompact = (
+const activationsFromCompact = (
   events: readonly CompactHistoryEvent[],
   { revisions, scopes, protectedKeys }: ProofInput,
 ): NewSchemaActivation[] => {

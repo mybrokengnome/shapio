@@ -7,9 +7,9 @@ import type { JobRow } from '../repositories/jobs.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export const DEFAULT_MAX_ATTEMPTS = 10;
+const DEFAULT_MAX_ATTEMPTS = 10;
 
-export type EnqueueJobInput = {
+type EnqueueJobInput = {
   type: string;
   payload?: Record<string, unknown>;
   /** Defaults to now. */
@@ -21,7 +21,7 @@ export type EnqueueJobInput = {
   idempotencyKey?: string;
 };
 
-export type EnqueueJobResult = { job: JobRow; created: boolean };
+type EnqueueJobResult = { job: JobRow; created: boolean };
 
 /**
  * Adds a job. Pass the transaction of the domain change that caused it, so the job exists only if the

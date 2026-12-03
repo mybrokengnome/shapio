@@ -177,7 +177,7 @@ export const startServer = async (config: AppConfig): Promise<RunningServer> => 
     }
     tls = await prepareTls({ config, urls: createUrlBuilder(config.server), log: logger });
     const signingSecret = await resolveSigningSecret(db, config.sessionSecret, logger);
-    // After migrating: in-process delivery readers compare their release with this one (plan next-in-process).
+    // After migrating: in-process delivery readers compare their release with this one.
     await publishServerRelease(db, SHAPIO_VERSION, config);
     extensions = await startExtensions(config, db, logger, project);
     const app = await buildApp(config, {

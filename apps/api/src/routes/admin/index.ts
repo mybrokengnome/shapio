@@ -12,7 +12,7 @@ import { adminUsageRoutes } from './usage/index.js';
 import { adminUsersRoutes } from './users/index.js';
 
 /**
- * Admin identity routes (package B) and the entry document's endpoints (pre-flight, content health,
+ * Admin identity routes and the entry document's endpoints (pre-flight, content health,
  * presence, counts), registered under `${BASE_PATH}/api/admin`.
  */
 export const adminIdentityRoutes: FastifyPluginAsyncTypebox = async (app) => {

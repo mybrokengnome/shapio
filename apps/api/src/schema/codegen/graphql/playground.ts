@@ -125,7 +125,7 @@ export type PlaygroundTheme = (typeof PLAYGROUND_THEMES)[number];
  * What the page opens with: `query` fills the editor (a new tab unless one already holds it) and `theme`
  * fixes GraphiQL's light or dark theme (the admin passes its look's variant); both optional.
  */
-export type PlaygroundOptions = { query?: string; theme?: PlaygroundTheme };
+type PlaygroundOptions = { query?: string; theme?: PlaygroundTheme };
 
 const dataAttribute = (name: string, value: string | undefined) =>
   value === undefined || value === '' ? '' : ` data-${name}="${escapeHtml(value)}"`;

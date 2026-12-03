@@ -28,7 +28,7 @@ import {
   withSchemaVersion,
 } from './graphqlLens.js';
 
-export type GraphqlQuerystring = { query: string; variables?: string; operationName?: string };
+type GraphqlQuerystring = { query: string; variables?: string; operationName?: string };
 
 const introspectionDisabled = () =>
   new AppError(
@@ -78,7 +78,7 @@ const variablesOf = (raw: string | undefined): Record<string, unknown> | undefin
 };
 
 /**
- * The caller's lens build budget (plan schema-lenses): a lens GraphQL schema not cached yet is built only while
+ * The caller's lens build budget: a lens GraphQL schema not cached yet is built only while
  * the caller's bucket of cache-miss builds lasts (429 beyond it); undefined for work that is never limited.
  */
 const lensBuildAdmission = (request: FastifyRequest): (() => boolean) | undefined => {
@@ -92,7 +92,7 @@ const runGraphql = async (request: FastifyRequest, reply: FastifyReply, input: G
   const view = await getRequestSchema(request);
   // The schema as this caller may see it: a delivery caller's never names a field or model it cannot read.
   const visibility = await resolveSchemaVisibility(view, getRequestPermissions(request), request.principal);
-  // A request naming a schema version reads in that version's shape (plan schema-lenses). A caller allowed no
+  // A request naming a schema version reads in that version's shape. A caller allowed no
   // content gets exactly the answer it gets without a version, whatever version it names (one that cannot be
   // read included): no lens is loaded or built for it, and no version error answers it.
   const authorized = !hasNoContentAccess(visibility);
@@ -184,7 +184,7 @@ const runOperation = async (
     lensed?.lens?.requested ?? null,
   );
   if (context.readDrafts()) {
-    // Drafts (plan drafts-mode §3) are never stored by a cache, as REST draft reads.
+    // Drafts are never stored by a cache, as REST draft reads.
     reply.header('cache-control', DRAFTS_CACHE_CONTROL);
   }
   return answer(withSchemaVersion(formatGraphqlResult(result, { log: request.log }), lensed));

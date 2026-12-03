@@ -7,7 +7,7 @@ import {
 } from '../schemas/content.js';
 import { ErrorResponseSchema } from '../schemas/error.js';
 
-/** Delivery writes (package I): app users and permitted anonymous callers create and change entries. */
+/** Delivery writes: app users and permitted anonymous callers create and change entries. */
 
 const closed = { additionalProperties: false } as const;
 
@@ -22,12 +22,12 @@ const DeliveryWriteResponseSchema = Type.Object({
     updatedAt: Type.String({ format: 'date-time' }),
     publishedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
     /**
-     * The IDs of the component instances the body sent (plan item-ids): the body's component fields, each
+     * The IDs of the component instances the body sent: the body's component fields, each
      * instance as `{ id }` (zone items with `__component`) and the component fields sent inside it.
      */
     itemIds: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
   }),
-  /** Through a schema lens (plan schema-lenses): the versions the write was translated between. */
+  /** Through a schema lens: the versions the write was translated between. */
   meta: Type.Object({
     schemaVersion: Type.Optional(Type.Object({ requested: Type.String(), current: Type.String() })),
   }),

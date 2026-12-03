@@ -93,7 +93,7 @@ export const createContentApi = (request: RequestFn) => ({
       }),
     /**
      * Entries a relation field to an interface or any entry may point at, across the models the caller may
-     * read (plan interfaces), or with `ids` the labels and models of a stored value. 403 when no model is
+     * read, or with `ids` the labels and models of a stored value. 403 when no model is
      * readable.
      */
     targets: ({ types, ids, ...query }: ContentTargetsQuery) =>

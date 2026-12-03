@@ -22,7 +22,7 @@ export const createDefinition = async (
   admin: SchemaClient,
   definition: Record<string, unknown>,
   kind: 'models' | 'components' = 'models',
-  /** `network`: shared with every site; default: the request's site only (plan site-schema). */
+  /** `network`: shared with every site; default: the request's site only. */
   scope?: 'network' | 'site',
 ): Promise<ModelBody> => {
   const created = await admin.post(`/api/admin/${kind}`, { definition, ...(scope ? { scope } : {}) });

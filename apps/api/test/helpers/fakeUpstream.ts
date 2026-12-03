@@ -19,7 +19,7 @@ import type { FakeDns } from './publishing.js';
 import { silentLogger } from './silentLogger.js';
 
 /**
- * A fake upstream for pull tests (plan promotion WP5, security review): it answers the export endpoints from
+ * A fake upstream for pull tests (security review): it answers the export endpoints from
  * what a test registers (bundles and media files), and lets a test take over any request to play a hostile or
  * broken upstream (wrong error shapes, 429s, a body that never ends). Requests without the expected bearer
  * token, or with a schema version header, get a 401.

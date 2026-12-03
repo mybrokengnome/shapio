@@ -1,4 +1,4 @@
-// Project configuration for Shapio (ADR 0009). Loaded once at startup with jiti, so TypeScript works without
+// Project configuration for Shapio. Loaded once at startup with jiti, so TypeScript works without
 // a build step; changing this file or anything in ./extensions needs a restart (never a rebuild).
 // `@shapio/cms/config` always resolves to the running Shapio's own copy, so this loads wherever Shapio runs.
 import { defineConfig } from '@shapio/cms/config';

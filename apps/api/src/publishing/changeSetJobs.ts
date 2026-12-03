@@ -1,4 +1,3 @@
-import { PUBLISHING_JOBS } from '../constants/publishing.js';
 import { createContentPorts } from '../content/ports.js';
 import { PermanentJobError, type JobContext, type JobHandler } from '../jobs/types.js';
 import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
@@ -185,5 +184,3 @@ export const createChangeSetShipHandler =
       return { changeSetId, status: 'failed', failure };
     }
   };
-
-export const CHANGE_SET_SHIP_JOB = PUBLISHING_JOBS.changeSetShip;

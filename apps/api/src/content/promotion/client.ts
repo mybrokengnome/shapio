@@ -1,4 +1,5 @@
 import type { Readable } from 'node:stream';
+import { KEY_PATTERN } from '@shapio/schema';
 import { Type, type Static, type TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 import {
@@ -6,7 +7,6 @@ import {
   PROMOTION_ERRORS,
   PROMOTION_TRANSFER_DEADLINE_MS,
 } from '../../constants/promotion.js';
-import { SITE_KEY_PATTERN } from '../../constants/sites.js';
 import { SHAPIO_VERSION } from '../../constants/version.js';
 import { AppError } from '../../helpers/appError.js';
 import { OutboundBlockedError, type OutboundPolicy } from '../../publishing/outbound/ssrf.js';
@@ -20,7 +20,7 @@ import {
 import { PromotedFromSchema } from './format.js';
 
 /**
- * The pulling side's client for an upstream's export endpoints (plan promotion §4.1): GETs only, every one
+ * The pulling side's client for an upstream's export endpoints: GETs only, every one
  * through `openOutboundStream` (pinned address, no redirects, byte caps, abort), authenticated with the
  * environment's read token and naming the upstream workspace. It never sends a schema version header: the
  * export endpoints answer from the upstream's own history, and this instance's versions mean nothing there.
@@ -38,7 +38,7 @@ export type UpstreamConnection = {
   signal?: AbortSignal;
 };
 
-export const EXPORT_PATH = '/api/admin/promotion-export';
+const EXPORT_PATH = '/api/admin/promotion-export';
 const REQUEST_TIMEOUT_MS = 30_000;
 /** The whole of one JSON answer (capabilities, the list of sets). */
 const JSON_DEADLINE_MS = 60_000;
@@ -47,12 +47,12 @@ const ERROR_BODY_MAX_BYTES = 64 * 1024;
 
 /**
  * The upstream's version and workspace key are shown (in the version and workspace checks), so they must look
- * like a version and a key: free text there could carry anything the upstream wants shown (security review L1).
+ * like a version and a key: free text there could carry anything the upstream wants shown.
  */
-export const UpstreamCapabilitiesSchema = Type.Object({
+const UpstreamCapabilitiesSchema = Type.Object({
   shapioVersion: Type.String({ pattern: '^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}(-[0-9A-Za-z.-]{1,32})?$' }),
   workspace: Type.Object({
-    key: Type.String({ pattern: SITE_KEY_PATTERN }),
+    key: Type.String({ pattern: KEY_PATTERN.source }),
     name: Type.String({ maxLength: 500 }),
   }),
   schemaVersion: Type.String({ maxLength: 128 }),
@@ -61,7 +61,7 @@ export const UpstreamCapabilitiesSchema = Type.Object({
 });
 export type UpstreamCapabilities = Static<typeof UpstreamCapabilitiesSchema>;
 
-export const UpstreamChangeSetSchema = Type.Object({
+const UpstreamChangeSetSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   title: Type.String({ maxLength: 500 }),
   shippedAt: Type.String({ maxLength: 64 }),
@@ -75,7 +75,6 @@ const UpstreamChangeSetPageSchema = Type.Object({
   items: Type.Array(UpstreamChangeSetSchema, { maxItems: 100 }),
   nextCursor: Type.Union([Type.String({ maxLength: 1024 }), Type.Null()]),
 });
-export type UpstreamChangeSetPage = Static<typeof UpstreamChangeSetPageSchema>;
 
 /** Plain text of at most `PROMOTION_ERROR_TEXT_LIMIT` characters: control characters become spaces. */
 export const plainErrorText = (text: string): string => {
@@ -100,7 +99,7 @@ const errorCodeOf = (body: Buffer): string | undefined => {
 };
 
 /**
- * What this instance says about an upstream's refusal (security review L1): its own fixed text for each kind of
+ * What this instance says about an upstream's refusal: its own fixed text for each kind of
  * Shapio error it knows, never text the upstream sent, which may be anything (an internal service's error page,
  * a secret). `check` names the environment test check the answer fails.
  */

@@ -75,7 +75,7 @@ const isRunning = (pid: number) => {
   }
 };
 
-/** helpers/instances.ts: several servers, each on its own database (plan promotion §10–11). */
+/** helpers/instances.ts: several servers, each on its own database. */
 describe('test instances with their own databases', { timeout: 120_000 }, () => {
   let instances: TestInstances;
 

@@ -13,7 +13,7 @@ import { familyHomesAtVersion } from '../schema/lens/views.js';
 import type { SchemaById } from '../schema/snapshot.js';
 
 /**
- * Where a read in one workspace finds each model's entries (plan shared-content, D2 and D3): the one resolver
+ * Where a read in one workspace finds each model's entries: the one resolver
  * every read path asks, once per request. A reader in workspace B reads its own entries, plus the published
  * entries of homed types from their homes, and nothing else of another workspace.
  *
@@ -68,7 +68,7 @@ const pinnedHomes = async (
 };
 
 /** What a read needs to resolve its homes. */
-export type HomesInput = { db: Database; snapshot: SchemaById; siteId: string };
+type HomesInput = { db: Database; snapshot: SchemaById; siteId: string };
 
 /** The members a read of `input.siteId` with this source reads from another workspace (see above). */
 export const homesFor = (input: HomesInput, source: HeadSource): Promise<MemberReads> =>
@@ -76,10 +76,10 @@ export const homesFor = (input: HomesInput, source: HeadSource): Promise<MemberR
     ? Promise.resolve(liveHomes(input.snapshot, input.siteId))
     : pinnedHomes(input.db, input.snapshot, input.siteId, source.seq);
 
-/** The home workspace as admin responses name it (plan shared-content, §4): its ID, key, and name. */
+/** The home workspace as admin responses name it: its ID, key, and name. */
 export type SharedHomeRef = { siteId: string; key: string; name: string };
 
-/** A home workspace by ID. A home cannot be deleted while it is one (D9), so it is always there. */
+/** A home workspace by ID. A home cannot be deleted while it is one, so it is always there. */
 export const sharedHomeRef = async (db: Database, siteId: string): Promise<SharedHomeRef> => {
   const site = await sitesRepository.findById(siteId, db);
   if (!site) {

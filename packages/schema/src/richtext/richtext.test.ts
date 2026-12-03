@@ -9,7 +9,7 @@ const envelope = (content: unknown[]) => ({
   doc: { type: 'doc', content },
 });
 
-/** The baseline document the admin's Tiptap editor (package F) produces: the contract both sides share. */
+/** The baseline document the admin's Tiptap editor produces: the contract both sides share. */
 export const BASELINE_DOCUMENT = envelope([
   { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Title' }] },
   {
@@ -158,6 +158,35 @@ describe('rich text', () => {
     expect(html).toContain('<u>under</u><sub>2</sub><sup>nd</sup>');
     expect(html).toContain('<li><p>one</p><p>more</p></li>');
     expect(renderRichTextHtml(result.document)).not.toContain('<img');
+  });
+
+  it('keeps an anchor id on a heading or paragraph, leaves an absent or null one out, and renders it', () => {
+    const doc = [
+      { type: 'heading', attrs: { level: 2, id: 'pricing' }, content: [{ type: 'text', text: 'Pricing' }] },
+      { type: 'paragraph', attrs: { id: 'signing_windows_apps' }, content: [{ type: 'text', text: 'Apps' }] },
+      { type: 'paragraph', attrs: { id: null }, content: [{ type: 'text', text: 'Plain' }] },
+      { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'No id' }] },
+    ];
+    const result = validateRichText(envelope(doc));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error('invalid fixture');
+    }
+    expect(result.document.doc.content?.map((node) => node.attrs ?? null)).toEqual([
+      { level: 2, id: 'pricing' },
+      { id: 'signing_windows_apps' },
+      null,
+      { level: 3 },
+    ]);
+    expect(renderRichTextHtml(result.document)).toBe(
+      '<h2 id="pricing">Pricing</h2><p id="signing_windows_apps">Apps</p><p>Plain</p><h3>No id</h3>',
+    );
+  });
+
+  it.each(['two words', 'a"b', '-lead', '', 'x'.repeat(513)])('rejects the anchor id %j', (id) => {
+    const result = validateRichText(envelope([{ type: 'heading', attrs: { level: 2, id } }]));
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.problems[0]?.path).toBe('/doc/content/0/attrs/id');
   });
 
   it('converts to and from plain text', () => {

@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyBaseLogger } from 'fastify';
 import type { UrlBuilder } from '../helpers/publicUrl.js';
 
-export type HttpListener = { port: number; close: () => Promise<void> };
+type HttpListener = { port: number; close: () => Promise<void> };
 
 type HttpListenerOptions = {
   host: string;

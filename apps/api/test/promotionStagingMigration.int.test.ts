@@ -12,7 +12,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const MIGRATIONS = { postgres: postgresMigration, mysql: mysqlMigration, sqlite: sqliteMigration } as const;
 
 /**
- * Pulled sets hold what they create until they ship (plan promotion), on every dialect: an entry item may wait
+ * Pulled sets hold what they create until they ship, on every dialect: an entry item may wait
  * for its entry when it is a pulled one, a set keeps its staged media, and `down` removes the waiting items,
  * restores the earlier shape check and the column, and `up` again round-trips.
  */

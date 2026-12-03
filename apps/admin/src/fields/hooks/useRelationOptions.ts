@@ -7,7 +7,7 @@ import { entryTitle, isSearchable } from '../helpers/titles';
 import type { LinkedEntryLabel } from './useEntryLabels';
 
 /** An entry a relation may link, as a picker lists it. */
-export type RelationOption = LinkedEntryLabel & { id: string };
+type RelationOption = LinkedEntryLabel & { id: string };
 
 type RelationOptionsQuery = {
   target: RelationTargetInfo;
@@ -25,7 +25,7 @@ type RelationOptionsQuery = {
 /**
  * The entries a relation picker offers: a model target's own list (its kinds' entries included), or, for an
  * interface or any entry, the content-targets endpoint over every member type the person may read, with the
- * members for the type filter (plan interfaces D6, D11). A target whose shared entries live in another
+ * members for the type filter. A target whose shared entries live in another
  * workspace lists that home's published entries (the server answers from there), each marked with its home.
  */
 export const useRelationOptions = ({

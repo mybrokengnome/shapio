@@ -6,7 +6,7 @@ import { canOnModel } from '@/helpers/modelPermissions';
 import { familyKindsOf, useResolvedDefinitions } from '@/hooks/useResolvedDefinitions';
 import type { RelationTargetInfo } from '../../helpers/relationTargetLabel';
 
-export type RelationTypes = {
+type RelationTypes = {
   /**
    * The types a new entry can be created as, in the order offered: a model target and its kinds in tree order;
    * for an interface its member collections, for any entry every collection, that the person may create.
@@ -24,7 +24,7 @@ export type RelationTypes = {
 const byLabel = (a: ResolvedModelDefinition, b: ResolvedModelDefinition) => a.label.localeCompare(b.label);
 
 /**
- * The types a relation can link (plans polymorphic-types D13 and interfaces D11): a model target accepts its
+ * The types a relation can link: a model target accepts its
  * kinds' entries; an interface its members' (kinds of members included); any entry every type's. Member
  * labels come from the content-targets response (`members`) first, then the readable registry.
  */

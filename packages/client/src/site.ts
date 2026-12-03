@@ -56,7 +56,7 @@ export const withQueryParameter = (path: string, name: string, value: string) =>
 const namesSite = (path: string) => pathHasQueryParameter(path, WORKSPACE_QUERY_PARAMETERS);
 
 /**
- * Where a request names the client's workspace (sites plan §H). Delivery GETs put it in the query string: a
+ * Where a request names the client's workspace. Delivery GETs put it in the query string: a
  * simple cross-origin GET needs no CORS preflight, and URL-keyed CDN caches keep workspaces apart. Every other
  * request sends the `Shapio-Site` header. A path that already names a workspace (`?site=` or `?workspace=`)
  * is left as it is.

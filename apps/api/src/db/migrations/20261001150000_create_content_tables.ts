@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Content storage (package E, ADR 0001): entries, immutable content revisions, mutable heads (one per
+ * Content storage: entries, immutable content revisions, mutable heads (one per
  * entry, locale and state) with every content index, derived relation edges, the unique-value registry
  * and the publication log behind `?snapshot=N`. User content models never get tables of their own
  * (CONTRIBUTING.md rule 1): their values are JSONB keyed by stable field IDs.
@@ -11,7 +11,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
     .createTable('entries')
     .addColumn('id', 'uuid', (col) => col.primaryKey().defaultTo(sql`gen_random_uuid()`))
     .addColumn('model_id', 'uuid', (col) => col.notNull().references('models.id').onDelete('restrict'))
-    // The app user who owns the entry (`ownedByPrincipal`). Package I adds the foreign key to app_users.
+    // The app user who owns the entry (`ownedByPrincipal`). The app users migration adds the foreign key.
     .addColumn('owner_app_user_id', 'uuid')
     .addColumn('created_by_admin_id', 'uuid', (col) => col.references('admin_users.id').onDelete('set null'))
     .addColumn('created_at', 'timestamptz', (col) => col.notNull().defaultTo(sql`now()`))
@@ -43,7 +43,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
     .addColumn('parent_revision_id', 'uuid', (col) => col.references('content_revisions.id'))
     .addColumn('created_at', 'timestamptz', (col) => col.notNull().defaultTo(sql`now()`))
     .execute();
-  // The only index on history (ADR 0001): content indexes live on heads.
+  // The only index on history: content indexes live on heads.
   await db.schema
     .createIndex('content_revisions_entry_idx')
     .on('content_revisions')
@@ -63,7 +63,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
   `.execute(db);
 
   // Every head write takes the next value, so the schema planner can re-check "heads changed after a
-  // watermark" at activation (ADR 0002, transitional write policy).
+  // watermark" at activation (transitional write policy).
   await sql`create sequence entry_heads_change_seq as bigint`.execute(db);
   await db.schema
     .createTable('entry_heads')

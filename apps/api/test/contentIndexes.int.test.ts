@@ -34,7 +34,7 @@ import { waitFor } from './helpers/waitFor.js';
 const sqliteSkip = dialectSkipReason(import.meta.url);
 
 /**
- * The compiler and the index builder share one expression module (ADR 0001); these tests prove the
+ * The compiler and the index builder share one expression module; these tests prove the
  * planner can actually use the indexes for the SQL the compiler emits: GIN for equality (containment),
  * the per-field expression index for ranges and sorts.
  */

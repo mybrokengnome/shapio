@@ -59,7 +59,7 @@ export type Acknowledgement = { acknowledgeBreaking?: boolean; acknowledgeDestru
 /** Where a new definition goes: the request's site, or every site (`network`, a shared definition). */
 export type DefinitionScope = 'network' | 'site';
 
-export type ProposedChange = {
+type ProposedChange = {
   category: DefinitionCategory;
   /** The definition being edited; absent for a create. */
   id?: string;
@@ -70,7 +70,7 @@ export type ProposedChange = {
   scope?: DefinitionScope;
 };
 
-export type PreparedChange = {
+type PreparedChange = {
   plan: ChangePlan;
   before: SchemaDefinition | null;
   after: SchemaDefinition | null;
@@ -99,10 +99,7 @@ export const activeOf = (
  * The scope a create lands in: the request's site unless `network` (shared) is asked for. On a network
  * route (no site) only shared definitions can be created.
  */
-export const scopeForCreate = (
-  context: SchemaServiceContext,
-  scope: DefinitionScope | undefined,
-): string | null => {
+const scopeForCreate = (context: SchemaServiceContext, scope: DefinitionScope | undefined): string | null => {
   if (scope === 'network') {
     return null;
   }
@@ -142,7 +139,7 @@ export const findDeletedDefinition = async (
 };
 
 /** A change names another scope than the definition's: scopes change only through the scope endpoint. */
-export const scopeMismatch = (id: string, scope: DefinitionScope) =>
+const scopeMismatch = (id: string, scope: DefinitionScope) =>
   new AppError(
     409,
     'SCOPE_MISMATCH',
@@ -199,10 +196,10 @@ const assertFamilyFlagsKept = (
 };
 
 /**
- * Validates a proposal and plans it against the pinned snapshot (brief §5 steps 1–4). Throws on stale
+ * Validates a proposal and plans it against the pinned snapshot. Throws on stale
  * versions, invalid definitions and unsupported conversions; never writes.
  */
-export const prepareChange = async (
+const prepareChange = async (
   context: SchemaServiceContext,
   input: ProposedChange,
 ): Promise<PreparedChange> => {
@@ -247,7 +244,7 @@ export const prepareChange = async (
   if (plan.issues.length > 0) {
     throw schemaInvalid(plan.issues);
   }
-  // Relation values the change would strand (plan interfaces, decision 9), shown on the preview too;
+  // Relation values the change would strand, shown on the preview too;
   // activation refuses them again under the lock.
   const stranded = await changeRelationValueIssues(
     plannerInput.active.map((entry) => entry.definition),
@@ -272,7 +269,7 @@ export const assertAcknowledged = (plans: readonly ChangePlan[], ack: Acknowledg
   }
 };
 
-/** The opt-in read-only lock (ADR 0002): only `shapio schema apply` may change definitions. */
+/** The opt-in read-only lock: only `shapio schema apply` may change definitions. */
 export const assertWritable = async (context: SchemaServiceContext) => {
   const settings = await schemaSettingsRepository.get(context.db);
   if (settings.read_only) {
@@ -289,17 +286,17 @@ const authorize = async (context: SchemaServiceContext, input: ProposedChange) =
     : assertCanCreate(context, scopeForCreate(context, input.scope));
 };
 
-export type ChangePreview = {
+type ChangePreview = {
   plan: ChangePlan;
   impact: PlanImpact;
   /** Per change of `plan.changes`, in order: what a client on the version before it sees. */
   olderClientsEffects: LensEffect[];
-  /** Readers on older schema versions and what they see once the change is live (plan schema-lenses). */
+  /** Readers on older schema versions and what they see once the change is live. */
   olderClients: OlderClientsReview;
 };
 
 /**
- * Plan preview (brief §5 step 5): classification, impact and prerequisites, with nothing written, and what
+ * Plan preview: classification, impact and prerequisites, with nothing written, and what
  * clients naming an older schema version will see.
  */
 export const previewChange = async (
@@ -337,7 +334,7 @@ export const previewChange = async (
  * Executes a prepared change: metadata and additive changes activate at once; changes with prerequisites
  * start a schema change job and return `pending`.
  */
-export const executePreparedChange = async (
+const executePreparedChange = async (
   context: SchemaServiceContext,
   { plan, after, expectedVersion }: PreparedChange,
 ): Promise<ChangeOutcome> => {
@@ -358,7 +355,7 @@ export const executePreparedChange = async (
       toVersion: revision?.version ?? null,
     };
   }
-  // The evaluator decides a change that moves entries between home workspaces (plan shared-content, D1).
+  // The evaluator decides a change that moves entries between home workspaces.
   const result = await activateDefinition(
     context.db,
     { plan, after, expectedVersion },
@@ -372,7 +369,7 @@ export const executePreparedChange = async (
   };
 };
 
-/** Create or update from the admin UI or API (brief §5 steps 1–9). */
+/** Create or update from the admin UI or API. */
 export const applyChange = async (
   context: SchemaServiceContext,
   input: ProposedChange & Acknowledgement,
@@ -414,7 +411,7 @@ export const deleteDefinition = async (
   if (children.length > 0) {
     throw definitionHasChildren(active.definition.apiKey, children);
   }
-  // Every reason at once (plan interfaces): an interface's members (HAS_MEMBERS) and the relations that
+  // Every reason at once: an interface's members (HAS_MEMBERS) and the relations that
   // target it (REFERENCED_DEFINITION), so the person sees all there is to undo.
   if (plan.issues.length > 0) {
     throw schemaInvalid(plan.issues);
@@ -429,14 +426,14 @@ export const deleteDefinition = async (
   });
 };
 
-/** The home workspace of a type's entries, as definition views show it (plan shared-content, D1). */
+/** The home workspace of a type's entries, as definition views show it. */
 export type HomeView = { siteId: string; key: string; name: string };
 
 /**
  * The home of each of these definitions that has one (a kind's is its root's), by definition ID: one query,
  * none when no definition has a home. The home's key and name are what every workspace's admins see.
  */
-export const homeViewsOf = async (
+const homeViewsOf = async (
   context: SchemaServiceContext,
   ids: readonly string[],
 ): Promise<Map<string, HomeView>> => {

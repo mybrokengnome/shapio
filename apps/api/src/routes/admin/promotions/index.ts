@@ -6,8 +6,8 @@ import { createOutboundPromotionLimit } from '../environments/outboundLimit.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/promotions (plan promotion §4.3): pulling a change set from an environment and following the
- * pull. Needs `changes.manage`; the rights the set needs (§2) are checked by the pull's plan with the
+ * /api/admin/promotions: pulling a change set from an environment and following the
+ * pull. Needs `changes.manage`; the rights the set needs are checked by the pull's plan with the
  * puller's grants, and a refused right ends the pull as `refused`.
  */
 export const adminPromotionsRoutes: FastifyPluginAsyncTypebox = async (app) => {

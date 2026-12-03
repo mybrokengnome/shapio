@@ -7,7 +7,7 @@ type ScopeIconProps = { localized: boolean; className?: string };
 
 /**
  * The document's quiet version of `ScopeBadge`: a 14px icon saying whether a value is per locale or shared
- * by every locale (ADR 0004). Its name is in a tooltip and in text for screen readers.
+ * by every locale. Its name is in a tooltip and in text for screen readers.
  */
 export const ScopeIcon = ({ localized, className }: ScopeIconProps) => {
   const { t } = useTranslation();

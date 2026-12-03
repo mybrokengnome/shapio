@@ -5,12 +5,12 @@ import type { DB, Environments } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Environments (plan promotion): the upstream instances one workspace can pull change sets from. The read token
+ * Environments: the upstream instances one workspace can pull change sets from. The read token
  * is in `secrets_encrypted` / `secret_env_refs`, as deployment connections keep theirs; callers never return it.
  */
 export type EnvironmentRow = Selectable<Environments>;
-export type NewEnvironment = Insertable<Environments>;
-export type EnvironmentChanges = Omit<Updateable<Environments>, 'id' | 'site_id' | 'version' | 'updated_at'>;
+type NewEnvironment = Insertable<Environments>;
+type EnvironmentChanges = Omit<Updateable<Environments>, 'id' | 'site_id' | 'version' | 'updated_at'>;
 
 /** One workspace's environments, in their order. */
 export const list = (siteId: string, executor: Executor = db) =>

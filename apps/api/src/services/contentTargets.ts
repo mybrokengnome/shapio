@@ -29,7 +29,7 @@ import type { ContentServiceContext } from './contentAccess.js';
 import { statusOf, type EntryStatus } from './contentReads.js';
 
 /**
- * `GET /api/admin/content-targets` (plan interfaces, decision 12): what a relation field may point at, for the
+ * `GET /api/admin/content-targets`: what a relation field may point at, for the
  * admin's relation picker. Keyed by the relation field (top level or inside a component; field IDs are
  * global): the server resolves its target (a model's family, an interface's members, or any entry) and the
  * models the caller may read, so the admin never enumerates models. Drafts, newest first, each titled by its
@@ -37,7 +37,7 @@ import { statusOf, type EntryStatus } from './contentReads.js';
  * title the caller may not search. With `ids`, exactly those entries: labels and models of a stored value.
  */
 
-export type ContentTargetsInput = {
+type ContentTargetsInput = {
   field: string;
   types?: readonly string[];
   q?: string;
@@ -47,7 +47,7 @@ export type ContentTargetsInput = {
   ids?: readonly string[];
 };
 
-export type ContentTargetItem = {
+type ContentTargetItem = {
   id: string;
   model: string;
   title: string | null;
@@ -56,7 +56,7 @@ export type ContentTargetItem = {
   updatedAt: string;
 };
 
-export type ContentTargetsView = {
+type ContentTargetsView = {
   target: { kind: RelationTarget['kind']; label: string | null };
   members: Array<{ apiKey: string; label: string }>;
   items: ContentTargetItem[];
@@ -67,7 +67,7 @@ export type ContentTargetsView = {
 const isEntryId = (id: string): boolean => isStableId(id);
 
 /** Most entries one `ids` request may name. */
-export const MAX_TARGET_IDS = 100;
+const MAX_TARGET_IDS = 100;
 
 const fieldNotFound = (fieldId: string) =>
   new AppError(404, 'FIELD_NOT_FOUND', `No relation field ${fieldId} in this workspace's schema`, {
@@ -109,7 +109,7 @@ const targetLabel = (context: ContentServiceContext, target: RelationTarget): st
     : null;
 };
 
-/** Homed types of another workspace offer the home's published entries only (plan shared-content, D8). */
+/** Homed types of another workspace offer the home's published entries only. */
 const adminEnvironment = (context: ContentServiceContext, locale: string | undefined): ReadEnvironment => ({
   executor: context.db,
   snapshot: context.snapshot,

@@ -4,7 +4,7 @@ import { toErrorResponse, type ErrorLike } from '../helpers/errorResponse.js';
 
 /**
  * The server's release and this library's differ, or the database predates in-process delivery: reading
- * across versions could run SQL against a schema it was not written for (plan next-in-process §2). Callers
+ * across versions could run SQL against a schema it was not written for. Callers
  * that catch `ShapioApiError` see a 503 `VERSION_SKEW`.
  */
 export class ShapioVersionSkewError extends ShapioApiError {

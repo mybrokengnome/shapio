@@ -24,7 +24,7 @@ type View = EntryBody & { status: string; data: Record<string, unknown> };
 const KEY = '0123456789abcdef'.repeat(4);
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
-/** The derivation of an ID for an item stored without one (plan item-ids), written out independently. */
+/** The derivation of an ID for an item stored without one, written out independently. */
 const derivedId = (entryId: string, path: string[], occurrence: number, content: string) => {
   const secret = createHmac('sha256', Buffer.from(KEY, 'hex')).update(entryId).digest('hex');
   let value = BigInt(
@@ -81,7 +81,7 @@ const withoutIds = (value: unknown): unknown =>
 const idsOf = (value: unknown): string[] => [value].flat().map((item) => (item as Item).id);
 
 /**
- * Item IDs as Shapio assigns and persists them (plan item-ids): 12 base62 characters, derived the same on
+ * Item IDs as Shapio assigns and persists them: 12 base62 characters, derived the same on
  * every database for items stored without one, a new one per instance on create, unique within one head
  * wherever data is persisted (B-2), and carried through a schema conversion so draft, published version and
  * a client holding a read ID agree (H6).

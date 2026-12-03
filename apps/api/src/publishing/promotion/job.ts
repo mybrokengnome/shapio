@@ -33,7 +33,7 @@ import { jobContentContext, type PublishingJobEnvironment } from '../jobEnvironm
 import { loadActor } from '../principals.js';
 
 /**
- * `changeSet.pull` (plan promotion §7): one pull of an upstream change set, its payload the promotion ID only
+ * `changeSet.pull`: one pull of an upstream change set, its payload the promotion ID only
  * (the token is read from the environment row). The steps run in order on the `promotions` row, each recorded
  * there: `fetching` (version check, the bundle), `planning` (conflicts or refused rights end the pull as
  * `refused`, with the plan), `transferring` (media files this workspace lacks), `creating` (one transaction).

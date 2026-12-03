@@ -22,7 +22,7 @@ const scoped = (definition: SchemaDefinition, homeSiteId: string | null = null):
   homeSiteId,
 });
 
-/** Where a model's entries live: its family root's home (plan shared-content, D1). */
+/** Where a model's entries live: its family root's home. */
 describe('home changes', () => {
   const root1 = scoped(model('root1'), H1);
   const root2 = scoped(model('root2'), H2);

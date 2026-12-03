@@ -6,7 +6,7 @@ import * as adminRolesRepository from '../repositories/adminRoles.js';
 import * as sitesRepository from '../repositories/sites.js';
 
 /**
- * Admin role assignments (sites plan §H, ADR 0011): a role held on one site, or on every site (`siteId`
+ * Admin role assignments: a role held on one site, or on every site (`siteId`
  * null). Roles and sites are instance-wide rows; an assignment only says where a role applies.
  */
 

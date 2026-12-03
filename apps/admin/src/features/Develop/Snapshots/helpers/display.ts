@@ -2,8 +2,8 @@ import type { DeploymentRunStatus, SnapshotSource } from '@shapio/client';
 import type { StatusTone } from '@/components/StatusChip';
 
 /**
- * `shared`: taken by the shared-entries fan-out when a home workspace's shared entries changed (plan
- * shared-content, D3); `@shapio/client` doesn't name it yet.
+ * `shared`: taken by the shared-entries fan-out when a home workspace's shared entries changed;
+ * `@shapio/client` doesn't name it yet.
  */
 export const SNAPSHOT_SOURCE_KEYS = {
   publish: 'snapshots.sources.publish',

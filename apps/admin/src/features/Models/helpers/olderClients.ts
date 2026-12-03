@@ -9,7 +9,7 @@ import { LENS_EFFECTS, type ClassifiedChange } from '@shapio/schema';
 import type { StatusTone } from '@/components/StatusChip';
 
 /**
- * What clients that name an older schema version see after a change (plan schema-lenses), for the change
+ * What clients that name an older schema version see after a change, for the change
  * set review and the builder's review sheet. The server reports the per-change effect (`olderClientsEffects`)
  * and, for each version readers actually send, the composite effect per field (`olderClients`).
  */
@@ -192,7 +192,7 @@ export type OlderReaderRow = {
 };
 
 /** The breaking fields each reader read, from the review's consumers: `<workspace ID>:<principal key>`. */
-export const fieldsReadByReader = (
+const fieldsReadByReader = (
   consumers: readonly FieldConsumers[],
 ): ReadonlyMap<string, ReadonlySet<string>> => {
   const reads = new Map<string, Set<string>>();

@@ -13,7 +13,7 @@ import { useMemberIssues } from '../hooks/useMemberIssues';
 type MembersProps = { interfaceId: string };
 
 /**
- * An interface's members (plan interfaces D11): every type that implements it in this site's view, with a
+ * An interface's members: every type that implements it in this site's view, with a
  * link to its builder, where its membership comes from ("via Products" for a kind), and whether it meets
  * the draft's contract (OK, or the first refusal).
  */

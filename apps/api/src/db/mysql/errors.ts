@@ -1,13 +1,10 @@
 /**
- * MySQL error details (ADR 0001, "MySQL"). mysql2 errors carry `code` (`ER_DUP_ENTRY`, …) and a message
+ * MySQL error details. mysql2 errors carry `code` (`ER_DUP_ENTRY`, …) and a message
  * that names the failed key; the connection adds `constraint` and `table` to the error, so
  * `db/sql/errors.ts` can match constraint names as it does on PostgreSQL.
  */
-export const DUPLICATE_KEY = 'ER_DUP_ENTRY';
-export const FOREIGN_KEY_CODES: ReadonlySet<string> = new Set([
-  'ER_ROW_IS_REFERENCED_2',
-  'ER_NO_REFERENCED_ROW_2',
-]);
+const DUPLICATE_KEY = 'ER_DUP_ENTRY';
+const FOREIGN_KEY_CODES: ReadonlySet<string> = new Set(['ER_ROW_IS_REFERENCED_2', 'ER_NO_REFERENCED_ROW_2']);
 
 type MysqlErrorFields = { code?: unknown; sqlMessage?: unknown; constraint?: unknown; table?: unknown };
 

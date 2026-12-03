@@ -18,7 +18,7 @@ import { NotificationChannel, SequenceValue, sequenceTableOf } from './parameter
 import type { PlanContext } from './plans.js';
 
 /**
- * Shapio's MySQL driver (ADR 0001, "MySQL") on mysql2's pool. Beyond Kysely's own MySQL driver it:
+ * Shapio's MySQL driver on mysql2's pool. Beyond Kysely's own MySQL driver it:
  * - sets every session up like PostgreSQL behaves: UTC, READ COMMITTED, strict SQL mode, utf8mb4 with the
  *   binary `utf8mb4_0900_bin` collation, a large `group_concat_max_len` (JSON aggregates);
  * - pins `NOW()` and `CURRENT_TIMESTAMP` defaults to the transaction's start (`SET timestamp`), as

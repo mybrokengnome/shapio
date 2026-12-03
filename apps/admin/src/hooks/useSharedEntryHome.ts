@@ -1,7 +1,7 @@
 import { useSharedEntryHomes, type SharedEntryHome } from './useSharedEntryHomes';
 
 /**
- * The home workspace of a content type whose entries live in another workspace (plan shared-content, D10):
+ * The home workspace of a content type whose entries live in another workspace:
  * there they are created, edited, and published; here they are read-only (the server allows only reads).
  * Undefined for a type homed here or without a home. Content screens decide their read-only mode from it.
  */

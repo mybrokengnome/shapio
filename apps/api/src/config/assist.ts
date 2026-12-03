@@ -13,7 +13,7 @@ export type AssistProviderConfig = {
   timeoutMs: number;
 };
 
-/** Editor assists (plan agentic-ecosystem §A0, §I). `provider` undefined = assist is off. */
+/** Editor assists. `provider` undefined = assist is off. */
 export type AssistConfig = {
   provider: AssistProviderConfig | undefined;
   /** Assist requests per minute and actor. */

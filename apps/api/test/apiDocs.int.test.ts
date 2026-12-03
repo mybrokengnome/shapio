@@ -11,7 +11,7 @@ type OpenApi = {
   components: { schemas: Record<string, { properties?: Record<string, unknown> }> };
 };
 
-/** Generated contracts (build plan §4.E7): regenerated from the active schema, no restart. */
+/** Generated contracts: regenerated from the active schema, no restart. */
 describe('API docs and generated types', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

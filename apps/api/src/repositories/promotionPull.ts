@@ -7,7 +7,7 @@ import type { DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Lookups and cleanups of pulling change sets (plan promotion) that span tables the feature's own repositories
+ * Lookups and cleanups of pulling change sets that span tables the feature's own repositories
  * do not own: the local sets holding upstream sets' keys, the entries pulled sets will create, and the media
  * files a failed pull left behind.
  */

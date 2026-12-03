@@ -31,9 +31,8 @@ import { assertWritable } from './schemaDefinitions.js';
  * the set's other drafts applied, and must be based on the active version (the review flags drafts that
  * become stale later; shipping refuses them).
  */
-export type { DefinitionCategory } from '@shapio/schema';
 
-export type SchemaDraftView = {
+type SchemaDraftView = {
   id: string;
   changeSetId: string;
   definitionId: string;
@@ -48,7 +47,7 @@ export type SchemaDraftView = {
   updatedAt: Date;
 };
 
-export type PutSchemaDraftInput = {
+type PutSchemaDraftInput = {
   category: DefinitionCategory;
   definition: unknown;
   baseVersion: number | null;

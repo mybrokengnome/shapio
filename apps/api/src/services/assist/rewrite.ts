@@ -4,8 +4,8 @@ import type { AssistServiceContext } from './context.js';
 import { runAssist } from './runs.js';
 import { cleanModelText, fitToLength } from './text.js';
 
-export type RewriteInput = { text: string; instruction: string; maxLength?: number | undefined };
-export type RewriteResult = { text: string; truncated: boolean; model: string };
+type RewriteInput = { text: string; instruction: string; maxLength?: number | undefined };
+type RewriteResult = { text: string; truncated: boolean; model: string };
 
 /** A selection rewritten by an instruction. The text comes from the caller: no model permission applies. */
 export const rewriteText = (context: AssistServiceContext, input: RewriteInput): Promise<RewriteResult> =>

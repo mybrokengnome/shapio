@@ -6,7 +6,7 @@ import type { SiteRef } from './actorContext.js';
 export type RequestVersions = Required<KnownVersions>;
 
 export type RequestState = {
-  /** The durable versions every cache of this request is checked against (ADR 0002, ADR 0005). */
+  /** The durable versions every cache of this request is checked against. */
   versions: RequestVersions;
   /** The looked-up site; undefined when none matches or no lookup was asked for. */
   site: SiteRef | undefined;

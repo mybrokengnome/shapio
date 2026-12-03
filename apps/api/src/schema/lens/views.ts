@@ -9,6 +9,7 @@ import {
   type SchemaDefinition,
 } from '@shapio/schema';
 import type { Kysely, Transaction } from 'kysely';
+import { SCHEMA_VERSION_TOKEN_PATTERN } from '../../constants/schemaLens.js';
 import type { Database } from '../../db/index.js';
 import type { DB } from '../../db/types.js';
 import * as jobsRepository from '../../repositories/jobs.js';
@@ -30,7 +31,7 @@ import { createLru, createSegmentedLru, type Lru, type SegmentedLru } from './lr
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Lens views (plan schema-lenses §2): a workspace's schema as it was at an older global version, built from
+ * Lens views: a workspace's schema as it was at an older global version, built from
  * the activation history with the same constructors as the current view, and the request-level lens that
  * pairs it with the current view.
  */
@@ -41,9 +42,9 @@ type Executor = Kysely<DB> | Transaction<DB>;
  * caches are segmented (`createSegmentedLru`): views read again stay in the protected segment while one-off
  * versions churn among themselves in probation.
  */
-export const LENS_VIEW_CACHE_SIZE = { probation: 16, protected: 32 } as const;
+const LENS_VIEW_CACHE_SIZE = { probation: 16, protected: 32 } as const;
 /** Compiled definition lenses kept per process (keys are revision IDs, unique across instances). */
-export const DEFINITION_LENS_CACHE_SIZE = 256;
+const DEFINITION_LENS_CACHE_SIZE = 256;
 /**
  * How long a request trusts the last look at the history backfill job before reading it again (until it
  * succeeds; then never again).
@@ -223,7 +224,7 @@ const toActiveDefinition = async (
 ): Promise<ActiveDefinition> => ({
   ...(await readStoredRevision(row.definition, row.hash ?? '')),
   siteId: row.siteId,
-  // The home at that version (plan shared-content, D3): where a pinned read finds the entries.
+  // The home at that version: where a pinned read finds the entries.
   homeSiteId: row.homeSiteId,
   version: row.version ?? 0,
   revisionId: row.revisionId ?? '',
@@ -430,7 +431,7 @@ const createLensFor = (current: SchemaSnapshot, entry: ViewEntry) => {
  * Whether a request naming `version` needs a lens: false at the current version, `SCHEMA_VERSION_AHEAD`
  * past it. No database work, so callers may run it before authorization and load the lens after.
  */
-export const needsRequestLens = (current: SchemaSnapshot, version: number): boolean => {
+const needsRequestLens = (current: SchemaSnapshot, version: number): boolean => {
   if (version > current.version) {
     throw schemaVersionAhead(version, current.version);
   }
@@ -528,8 +529,7 @@ const familyHomesOf = async (rows: readonly ActivationAtRow[]): Promise<Readonly
 };
 
 /**
- * Per model in a workspace's view at schema `version`, the home its entries lived in then (plan shared-content,
- * D3): the home of its family root, with the families as they were at that version, never today's. A model
+ * Per model in a workspace's view at schema `version`, the home its entries lived in then: the home of its family root, with the families as they were at that version, never today's. A model
  * that joined or left a homed family since is placed where it was. Absent: not homed then. From the lens
  * history cache; computed once per cached version.
  */
@@ -555,7 +555,6 @@ export const familyHomesAtVersion = async (
   return homes;
 };
 
-const TOKEN_PATTERN = /^([0-9A-Za-z-]+):(\d{1,10})$/;
 const MAX_VERSION = 2_147_483_647;
 
 /**
@@ -564,7 +563,7 @@ const MAX_VERSION = 2_147_483_647;
  * only mean something on the instance that issued them.
  */
 export const parseSchemaVersionToken = (token: string, schemaId: string): number => {
-  const match = TOKEN_PATTERN.exec(token.trim());
+  const match = SCHEMA_VERSION_TOKEN_PATTERN.exec(token.trim());
   const version = match ? Number(match[2]) : Number.NaN;
   if (!match || !Number.isSafeInteger(version) || version > MAX_VERSION) {
     throw schemaVersionInvalid(token);

@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { ScaffoldError, toPackageName } from './scaffold.js';
 import { PACKED_GITIGNORE, type SiteStarter } from './starters.js';
 
-export type ScaffoldSiteOptions = {
+type ScaffoldSiteOptions = {
   directory: string;
   site: SiteStarter;
   /** The packed templates (templates/ next to dist/ in the published package). */

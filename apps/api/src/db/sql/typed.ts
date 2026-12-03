@@ -2,7 +2,7 @@ import { sql, type Expression, type OperationNode, type RawBuilder } from 'kysel
 import { isMysql, isSqlite } from '../dialect.js';
 
 /**
- * Result types for computed columns (dialect boundary, ADR 0001). PostgreSQL tells its driver the type of
+ * Result types for computed columns (dialect boundary). PostgreSQL tells its driver the type of
  * every result column, so an aggregate or a `coalesce` over a timestamp comes back as a Date and a JSON
  * aggregate as an object. SQLite only knows the declared type of plain table columns; an expression's value
  * arrives as raw text or a number. Wrapping a selected expression in one of these markers tells the SQLite

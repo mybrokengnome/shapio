@@ -18,10 +18,10 @@ const ENVIRONMENTS_PATH = '/api/admin/environments';
 const withId = (id: string, suffix = '') => `${ENVIRONMENTS_PATH}/${encodeURIComponent(id)}${suffix}`;
 
 /**
- * `/api/admin/environments` (plan promotion §4.2) through the admin's transport (workspace header, CSRF
- * token, `ShapioApiError` on failure). Becomes `adminApi.environments` once `@shapio/client` has it (WP6).
+ * `/api/admin/environments` through the admin's transport (workspace header, CSRF
+ * token, `ShapioApiError` on failure). Becomes `adminApi.environments` once `@shapio/client` has it.
  */
-export const environmentsApi = {
+const environmentsApi = {
   list: () => apiClient.request<Environment[]>(ENVIRONMENTS_PATH),
   create: (input: CreateEnvironmentInput) =>
     apiClient.request<Environment>(ENVIRONMENTS_PATH, { method: 'POST', body: input }),

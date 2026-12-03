@@ -6,7 +6,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Writing in a family (plan polymorphic-types, D6): each route creates its own kind; an entry changed or
+ * Writing in a family: each route creates its own kind; an entry changed or
  * deleted through an ancestor's route is validated as its own kind; relation targets must be in the target's
  * family; write events and audit rows carry the nested route key and the ancestors.
  */
@@ -56,7 +56,7 @@ describe('model inheritance: writing in a family', () => {
         },
       ],
     });
-    // Anonymous callers may create and change products of every kind (the grant flows down, D8).
+    // Anonymous callers may create and change products of every kind (the grant flows down).
     await setPublicGrants(database.current.db, [
       { action: 'create', modelId: product.definition.id },
       { action: 'update', modelId: product.definition.id },

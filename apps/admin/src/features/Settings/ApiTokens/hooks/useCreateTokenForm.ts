@@ -10,7 +10,7 @@ import { expiryToDate, TOKEN_EXPIRY_OPTIONS } from '../constants';
 import { pinnedSchemaVersionField, toPinnedSchemaVersion } from '../helpers/schemaVersionPin';
 
 /** `site`: the token works on this site only (the default). `network`: every site and network actions. */
-export const TOKEN_SCOPES = ['site', 'network'] as const;
+const TOKEN_SCOPES = ['site', 'network'] as const;
 
 const createTokenSchema = z.object({
   name: requiredText(),
@@ -20,7 +20,7 @@ const createTokenSchema = z.object({
   pinnedSchemaVersion: pinnedSchemaVersionField(),
 });
 
-export type CreateTokenValues = z.infer<typeof createTokenSchema>;
+type CreateTokenValues = z.infer<typeof createTokenSchema>;
 
 const EMPTY: CreateTokenValues = {
   name: '',

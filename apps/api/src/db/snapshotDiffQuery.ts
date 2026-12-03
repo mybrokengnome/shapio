@@ -11,7 +11,7 @@ import type { DB } from './types.js';
  */
 type Executor = Kysely<DB> | Transaction<DB>;
 
-export type SnapshotDiffLocaleRow = {
+type SnapshotDiffLocaleRow = {
   locale: string;
   change: 'published' | 'updated' | 'unpublished';
   fromRevisionId: string | null;
@@ -147,7 +147,7 @@ const liveAt = (end: RawBuilder<unknown>) => sql`(
 
 /**
  * The model the entry had in the publication log as of its arm's later end (its latest period starting by
- * then): an entry that changed kind (plan polymorphic-types) is reported under the kind it was published as,
+ * then): an entry that changed kind is reported under the kind it was published as,
  * not under `entries.model_id`, its kind now.
  */
 const modelAt = sql`(

@@ -1,9 +1,7 @@
 import { EXTENSION_JOB_PREFIX } from '../constants/extensions.js';
+import { isRecord } from '../helpers/isRecord.js';
 import type { JobHandler } from '../jobs/types.js';
 import type { ExtensionJobHandler, ExtensionServices } from './public.js';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The project's job handlers, registered as `ext.<name>` so they never collide with Shapio's job types. */
 export const createExtensionJobHandlers = (

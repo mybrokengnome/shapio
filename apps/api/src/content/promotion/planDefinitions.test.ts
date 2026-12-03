@@ -39,7 +39,7 @@ const pinning = { pinKey: promotionPinKey('test-signing-secret'), siteId: uuid(5
 const pinOf = (hash: string | null) =>
   promotionPin(pinning.pinKey, { siteId: pinning.siteId, kind: 'definition', id: uuid(1) }, hash);
 
-describe("a definition the set's entries need (plan promotion §5)", () => {
+describe("a definition the set's entries need", () => {
   it('creates it in the arrived set when it is missing here', async () => {
     const upstream = note('Note');
     const decided = await decideDependency(record(upstream), undefined, upstream, [], pinning);

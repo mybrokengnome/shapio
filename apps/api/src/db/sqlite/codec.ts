@@ -3,7 +3,7 @@ import { toStoredTimestamp } from '../sql/time.js';
 import type { ResultType } from '../sql/typed.js';
 
 /**
- * The SQLite value codec (ADR 0001, "Dialect boundary"). SQLite has five storage classes, so Shapio's
+ * The SQLite value codec. SQLite has five storage classes, so Shapio's
  * PostgreSQL types are declared with names that keep both the storage affinity right (`text_*` → TEXT,
  * `integer_*`/`bigint` → INTEGER) and the original type readable; the driver decodes every result column by
  * its declared type (`StatementSync.columns()` reports it even through subqueries, CTEs and RETURNING), so
@@ -21,7 +21,7 @@ import type { ResultType } from '../sql/typed.js';
  * | integer        | integer             | integer                         | number             |
  * | real / double  | real / double       | real                            | number             |
  */
-export const DECLARED_TYPES = {
+const DECLARED_TYPES = {
   timestamptz: 'text_timestamptz',
   date: 'text_date',
   jsonb: 'text_jsonb',
@@ -44,7 +44,7 @@ export const DECLARED_TYPES = {
 export const BIGINT_ROWID_COLUMNS: ReadonlySet<string> = new Set(['outbox_events.id', 'publication_log.id']);
 
 /** A parameter that cannot be stored; never silently written as NULL. */
-export class SqliteBindError extends TypeError {
+class SqliteBindError extends TypeError {
   constructor(index: number, value: unknown) {
     const kind = value === undefined ? 'undefined' : (value?.constructor?.name ?? typeof value);
     super(`Cannot bind ${kind} to SQLite parameter ${index + 1}`);

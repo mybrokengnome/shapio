@@ -2,12 +2,12 @@ import { Type, type Static } from 'typebox';
 import { UuidSchema } from './adminIdentity.js';
 
 /**
- * An approval workflow (plan approval-workflows): an ordered list of stages, each naming the roles that may
+ * An approval workflow: an ordered list of stages, each naming the roles that may
  * sign off (none: anyone with `changes.approve` on the site) and how many sign-offs it needs, and whether the
  * set's creator or requester may sign off. One schema for the instance default, a site's custom workflow and
  * the copy frozen on a change set; services check stored copies against it too.
  */
-export const APPROVAL_WORKFLOW_LIMITS = {
+const APPROVAL_WORKFLOW_LIMITS = {
   stages: 10,
   required: 20,
   stageName: 100,

@@ -16,7 +16,7 @@ import { isLenientDraft, isTransformStep, type EntryProposal, type ProposedHead 
 /**
  * The checks of a schema change, run on an entry's proposed heads (propose.ts): required values, the
  * change's validation steps, whole-entry validation of every head the change rewrites, and uniqueness.
- * Missing required values never fail a change (ADR 0002 amendment 2026-10-29): they are counted as gaps,
+ * Missing required values never fail a change: they are counted as gaps,
  * the change goes live, and the entries are listed in the Inbox until filled in. Whole-entry validation
  * therefore skips required values too: an entry left with a gap by an earlier change must not fail a later,
  * unrelated one.
@@ -26,10 +26,10 @@ import { isLenientDraft, isTransformStep, type EntryProposal, type ProposedHead 
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /** Failing heads per step key. */
-export type StepFailures = Map<string, number>;
+type StepFailures = Map<string, number>;
 
 /** One entry's checks: heads that fail a step, and heads without a value a `validateRequired` step needs. */
-export type EntryChecks = { failures: StepFailures; gaps: StepFailures };
+type EntryChecks = { failures: StepFailures; gaps: StepFailures };
 
 /** Heads (`invalidCount`) and distinct entries counted for one step, with a few of those entries. */
 export type Tally = { invalidCount: number; entries?: number; samples: string[] };
@@ -244,7 +244,7 @@ export const singletonViolation = async (
     const model = resolveModelById(proposed, step.ownerId);
     if (
       model?.definition.kind === 'singleton' &&
-      // One entry per site (sites plan §H): only a site holding several entries blocks the change.
+      // One entry per site: only a site holding several entries blocks the change.
       (await entriesRepository.maxLivePerSite(step.ownerId, executor)) > 1
     ) {
       return { ok: false, step: stepKey(step), reason: SINGLETON_REASON };

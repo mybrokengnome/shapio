@@ -1,11 +1,11 @@
 import type { ApprovalStatus, ChangeSetStatus } from '@shapio/client';
 import type { StatusTone } from '@/components/StatusChip';
 
-/** D0 renamed `releases.manage` to this in the change-sets migration. */
+/** The change-sets migration renamed `releases.manage` to this. */
 export const CHANGES_MANAGE_PERMISSION = 'changes.manage';
-/** Shipping and scheduling a ship (split from `changes.manage`, agentic plan §I). */
+/** Shipping and scheduling a ship (split from `changes.manage`). */
 export const CHANGES_SHIP_PERMISSION = 'changes.ship';
-/** Signing off on change sets and sending them back (plan approval-workflows). */
+/** Signing off on change sets and sending them back. */
 export const CHANGES_APPROVE_PERMISSION = 'changes.approve';
 export const TOKENS_MANAGE_PERMISSION = 'tokens.manage';
 

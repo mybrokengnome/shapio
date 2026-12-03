@@ -104,7 +104,7 @@ const nestedEffect = (lens: FieldLens): LensEffect => {
 };
 
 /**
- * Visibility is today's (ADR 0015): a field deprecated since the client's version reads empty for every reader,
+ * Visibility is today's: a field deprecated since the client's version reads empty for every reader,
  * and one the client's version delivered publicly that is private now reads empty for every delivery reader
  * whose role does not name it.
  */

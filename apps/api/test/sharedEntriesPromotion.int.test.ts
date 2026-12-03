@@ -6,7 +6,7 @@ import { createRoleToken } from './helpers/schemaAdmin.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * Pulling change sets and shared entries (plan shared-content D9, promotion §7): both instances keep `author`
+ * Pulling change sets and shared entries: both instances keep `author`
  * homed in their primary workspace (`default`) and the blog's posts link to authors. A set shipped in the home
  * is pulled into the target's home and ships there, and the target's reading workspaces get a new snapshot
  * number. A blog set whose posts link to home entries pulls and ships when those entries exist in the target's
@@ -290,7 +290,7 @@ describe('pulling change sets that hold or link to shared entries', { timeout: 3
     expect(delivered.data.author?.name).toBe('Bob');
   });
   it('lets a pulled post add a link to a home entry only while that entry is published, and keeps links it already has', async () => {
-    // Plan shared-content D8, as a draft write: a new link needs the home entry published; a stored one stays.
+    // As a draft write: a new link needs the home entry published; a stored one stays.
     // Environments with their own upstream token: the upstream limits bundle downloads per token.
     const upstream = instances.get('dev');
     const token = await createRoleToken(upstream.database.db, 'owner');

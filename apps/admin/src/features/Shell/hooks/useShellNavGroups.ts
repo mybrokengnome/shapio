@@ -48,7 +48,7 @@ export const flattenNavItems = (items: readonly ShellNavItem[]): ShellNavItem[] 
 
 const PLACE_ICONS = { collection: FileStack, singleton: FileText } as const;
 
-export const fromDefinitions = (
+const fromDefinitions = (
   definitions: readonly NavItemDefinition[],
   access: NavAccess,
   label: (item: NavItemDefinition) => string,
@@ -98,7 +98,7 @@ const useNetworkNavGroups = (enabled: boolean): ShellNavGroup[] => {
 /**
  * The sidebar's groups for this admin: Inbox, the places (content types from the registry, with counts and
  * "+ New" for `schema.create`), Media and Publishing; Develop and Workspace when permitted. The word
- * "Models" is never shown (plan editor-experience §6). On network pages, the network group instead.
+ * "Models" is never shown. On network pages, the network group instead.
  */
 export const useShellNavGroups = (): ShellNavGroup[] => {
   const isNetworkView = useIsNetworkView();

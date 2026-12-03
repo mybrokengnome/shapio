@@ -41,7 +41,7 @@ export const singletonExists = (modelKey: string) =>
   });
 
 /**
- * Links from other workspaces (plan shared-content, D6): counted only, never by entry, model, or workspace;
+ * Links from other workspaces: counted only, never by entry, model, or workspace;
  * `workspaces` (key, name, count) only for a caller who sees every workspace.
  */
 export type OtherWorkspaceReferrers = {
@@ -61,7 +61,7 @@ export const entryReferenced = (referrers: readonly unknown[], otherWorkspaces?:
   );
 
 /**
- * A write from a workspace other than the home of a shared entries type (plan shared-content, D5). Depends only
+ * A write from a workspace other than the home of a shared entries type. Depends only
  * on the model, never on an entry, so it is no existence oracle.
  */
 export const sharedEntryHomeOnly = (modelKey: string) =>

@@ -28,8 +28,8 @@ export type NewEntry = {
 };
 
 /**
- * The model, only if it may hold entries on the site: shared, or the site's own (plan site-schema), and
- * without a home workspace or with this site as its home (plan shared-content, D5). Otherwise the subquery
+ * The model, only if it may hold entries on the site: shared, or the site's own, and
+ * without a home workspace or with this site as its home. Otherwise the subquery
  * is empty and the insert fails (the model column is required), so an entry can never land on a site whose
  * view lacks its model, or outside its type's home, whatever resolved it. The home is stored on a family's
  * root only, so a child kind is checked through its root (`rootModelId`), as the transfer import does.
@@ -69,14 +69,14 @@ export const insert = (entry: NewEntry, trx: Executor = db) =>
 
 export type EntryRow = Awaited<ReturnType<typeof insert>>;
 
-/** One model, or any of a family's (plan polymorphic-types: a route reads its model's family). */
+/** One model, or any of a family's (a route reads its model's family). */
 type ModelScope = string | readonly string[];
 
 const modelIdsOf = (scope: ModelScope): readonly string[] => (typeof scope === 'string' ? [scope] : scope);
 
 /**
  * A live entry of a model (or of any model of `modelId` when it is a list) on one site. Another site's entry
- * reads as missing (sites plan §H: the site is a tenancy boundary), exactly like an entry that does not exist.
+ * reads as missing (the site is a tenancy boundary), exactly like an entry that does not exist.
  */
 export const findLive = (id: string, modelId: ModelScope, siteId: string, executor: Executor = db) =>
   executor
@@ -92,7 +92,7 @@ export const findLive = (id: string, modelId: ModelScope, siteId: string, execut
  * Locks a live entry of one site for the rest of the transaction: every write to one entry is serialized.
  * Another site's entry reads as missing. The no-key level (PostgreSQL; MySQL and SQLite take their exclusive
  * row lock): other transactions that only reference the row, such as another workspace's link to a shared
- * entry (its foreign-key check), never make the entry's own editors wait (plan shared-content, D8).
+ * entry (its foreign-key check), never make the entry's own editors wait.
  */
 export const lockLive = (id: string, modelId: ModelScope, siteId: string, trx: Transaction<DB>) =>
   trx
@@ -289,7 +289,7 @@ export const findModelsWithLiveEntries = async (
 
 /**
  * Live entries of a model on sites other than `siteId`, per site (a definition can only move to one site
- * while no other site holds entries of it: plan site-schema, rule 2). Deleted ones do not count: once the
+ * while no other site holds entries of it). Deleted ones do not count: once the
  * model is not in their site's view they can no longer be restored, and the trash purge removes them.
  */
 export const countBySiteOutside = (modelId: string, siteId: string, executor: Executor = db) =>
@@ -305,8 +305,8 @@ export const countBySiteOutside = (modelId: string, siteId: string, executor: Ex
 
 /**
  * Live entries outside one site whose PUBLISHED heads link to live entries of these models on it (any locale),
- * per linking site: what clearing a home would cut off (plan shared-content, D1). Across workspaces only
- * published links count and block (D6, as `relationEdges.countReferrersElsewhere`): a draft elsewhere cannot
+ * per linking site: what clearing a home would cut off. Across workspaces only
+ * published links count and block (as `relationEdges.countReferrersElsewhere`): a draft elsewhere cannot
  * hold the home back, and fails its own publish once the target is gone.
  */
 export const countLinkersBySiteOutside = (
@@ -332,6 +332,6 @@ export const countLinkersBySiteOutside = (
     .orderBy('source.site_id')
     .execute();
 
-/** Moves an entry to another model of its family (change kind, plan polymorphic-types). */
+/** Moves an entry to another model of its family (change kind). */
 export const changeModel = (id: string, modelId: string, now: Date, trx: Executor = db) =>
   trx.updateTable('entries').set({ model_id: modelId, updated_at: now }).where('id', '=', id).execute();

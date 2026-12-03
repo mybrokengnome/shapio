@@ -59,7 +59,7 @@ export const withAddedField = (
 /** Why a field's "Show in document" switch can't change: it is the title, the chosen cover, or the last one. */
 export type PlacementLock = 'title' | 'cover' | 'last';
 
-export type DocumentPlacement = { inDocument: boolean; lock: PlacementLock | undefined };
+type DocumentPlacement = { inDocument: boolean; lock: PlacementLock | undefined };
 
 /**
  * Whether the entry document shows the field (`effectiveLayout`), and why that can't be switched: the title
@@ -109,7 +109,7 @@ export const withDocumentPlacement = (
   return pruneLayout({ ...model, display }, parent) as ModelDefinition;
 };
 
-export type DocumentLayoutChoices = {
+type DocumentLayoutChoices = {
   /** Single image fields that can be the cover. */
   coverOptions: FieldDefinition[];
   /** Canvas-eligible fields: the current canvas in its order, then the others in field order. */

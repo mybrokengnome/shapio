@@ -25,7 +25,7 @@ const randomValue = () => randomBytes(32).toString('base64url');
 export const codeChallengeOf = (verifier: string): string =>
   createHash('sha256').update(verifier).digest('base64url');
 
-export type NewOAuthStateInput = Pick<OAuthState, 'provider' | 'siteId' | 'redirectTo' | 'appCodeChallenge'>;
+type NewOAuthStateInput = Pick<OAuthState, 'provider' | 'siteId' | 'redirectTo' | 'appCodeChallenge'>;
 
 export const newOAuthState = (input: NewOAuthStateInput, ttlMs: number, now = Date.now()): OAuthState => ({
   ...input,

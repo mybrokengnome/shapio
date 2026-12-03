@@ -47,7 +47,7 @@ const decodeCursor = (value: string): MediaAssetCursor => {
   throw new AppError(400, 'INVALID_CURSOR', 'The cursor is not valid');
 };
 
-export type ListAssetsInput = MediaAssetFilter & { cursor?: string; limit?: number };
+type ListAssetsInput = MediaAssetFilter & { cursor?: string; limit?: number };
 
 /** The site's assets, newest first, keyset-paginated. */
 export const listAssets = async (
@@ -82,7 +82,7 @@ export const getAsset = async (context: MediaServiceContext, id: string): Promis
   return toAssetViewOne(context, asset);
 };
 
-export type UpdateAssetInput = {
+type UpdateAssetInput = {
   expectedVersion: number;
   alt?: string;
   caption?: string;

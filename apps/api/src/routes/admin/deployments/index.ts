@@ -5,7 +5,7 @@ import * as schemas from './schemas.js';
 
 /**
  * /api/admin/deployments: connections (`deployments.manage`) and runs. Every admin may see runs (an editor
- * who published needs to see whether the site build failed, brief §7); triggering and retrying need
+ * who published needs to see whether the site build failed); triggering and retrying need
  * `deployments.trigger` (editors have it). Those who may trigger or manage read connection summaries (state
  * and runs, no settings or URLs), so they can deploy without seeing a connection's configuration.
  */

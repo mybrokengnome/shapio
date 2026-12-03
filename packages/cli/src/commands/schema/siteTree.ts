@@ -9,7 +9,7 @@ import {
 import type { LocalFile } from './files.js';
 
 /**
- * Which part of a schema tree one workspace's sync is about (plan site-schema): the shared folders and that
+ * Which part of a schema tree one workspace's sync is about: the shared folders and that
  * workspace's own folder. One tree may hold several workspaces (`sites/<key>/`); a pull or apply for one never
  * reads, sends, rewrites or removes another workspace's files or lock entries.
  */

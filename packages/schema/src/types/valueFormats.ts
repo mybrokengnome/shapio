@@ -1,7 +1,7 @@
 /**
- * Canonical text formats for values stored as JSON strings (ADR 0001: dates and times are canonical UTC
+ * Canonical text formats for values stored as JSON strings (dates and times are canonical UTC
  * ISO-8601 text so they index and sort as text; decimal and biginteger are strings so no precision is lost).
- * The content validator (package E) and the settings validators here share these patterns.
+ * The content validator and the settings validators here share these patterns.
  */
 export const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export const DATETIME_PATTERN =
@@ -13,7 +13,9 @@ export const BIGINTEGER_PATTERN = /^-?(0|[1-9]\d*)$/;
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** URL-safe identifier characters for `uid` fields. */
 export const UID_PATTERN = /^[A-Za-z0-9_.~-]+$/;
+/** An email address's shape for `email` fields: something, `@`, something with a dot, no spaces. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** The rich-text document envelope version this release reads and writes (ADR 0003). */
+/** The rich-text document envelope version this release reads and writes. */
 export const RICHTEXT_FORMAT = 'shapio-richtext';
 export const RICHTEXT_FORMAT_VERSION = 1;

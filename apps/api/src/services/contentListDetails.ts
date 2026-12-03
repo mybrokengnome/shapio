@@ -5,7 +5,7 @@ import * as adminUsersRepository from '../repositories/adminUsers.js';
 import * as entryHeadsRepository from '../repositories/entryHeads.js';
 
 /**
- * What the admin list shows beside each entry's data (the place list, plan editor-experience §4): who
+ * What the admin list shows beside each entry's data (the place list): who
  * created it, and for localized models every locale's status. Two queries per page, never one per row.
  */
 export type ListAuthor = { id: string; name: string };

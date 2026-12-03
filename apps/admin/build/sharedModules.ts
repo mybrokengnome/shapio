@@ -2,11 +2,11 @@ import { createRequire } from 'node:module';
 import type { Plugin } from 'vite';
 
 /**
- * Bare specifiers the admin shares with runtime-loaded custom editors (build plan §3.8, ADR 0009).
+ * Bare specifiers the admin shares with runtime-loaded custom editors.
  * An editor built as an ES module imports these and gets the admin's own instances through the import map,
  * so hooks and context work across the boundary (one React per page).
  */
-export const SHARED_SPECIFIERS = [
+const SHARED_SPECIFIERS = [
   'react',
   'react/jsx-runtime',
   'react-dom',

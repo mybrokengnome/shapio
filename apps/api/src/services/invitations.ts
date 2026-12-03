@@ -32,7 +32,7 @@ import {
 
 export const INVITATION_EMAIL_JOB = 'email.adminInvitation';
 
-export type InvitationView = {
+type InvitationView = {
   id: string;
   email: string;
   /** The role assignments the invitee gets on accepting (`siteId` null: every site). */
@@ -140,7 +140,7 @@ export const revokeInvitation = async (context: ActorContext, id: string): Promi
   });
 };
 
-export type InvitationLink = { acceptUrl: string; expiresAt: Date };
+type InvitationLink = { acceptUrl: string; expiresAt: Date };
 
 const acceptUrlFor = (urls: UrlBuilder, token: string) =>
   tokenLink(urls, ADMIN_LINK_PATHS.acceptInvitation, token);

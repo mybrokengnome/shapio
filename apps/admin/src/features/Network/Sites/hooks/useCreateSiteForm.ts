@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Site } from '@shapio/client';
+import { KEY_PATTERN } from '@shapio/schema';
 import { useCallback, useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -8,14 +9,13 @@ import { deriveKey } from '@/helpers/deriveKey';
 import { settle } from '@/helpers/settle';
 import { requiredText } from '@/helpers/validation';
 import { useValueFromSource } from '@/hooks/useValueFromSource';
-import { SITE_KEY_PATTERN } from '../../constants';
 
 const createSiteSchema = z.object({
   name: requiredText().max(200, 'validation.tooLong'),
-  key: z.string().trim().regex(SITE_KEY_PATTERN, 'validation.siteKey'),
+  key: z.string().trim().regex(KEY_PATTERN, 'validation.siteKey'),
 });
 
-export type CreateSiteValues = z.infer<typeof createSiteSchema>;
+type CreateSiteValues = z.infer<typeof createSiteSchema>;
 
 const EMPTY: CreateSiteValues = { name: '', key: '' };
 

@@ -1,9 +1,9 @@
 import type { CreateEnvironmentInput, Environment, UpdateEnvironmentInput } from '@shapio/client';
+import { KEY_PATTERN } from '@shapio/schema';
 import { z } from 'zod';
-import { SITE_KEY_PATTERN } from '@/features/Network/constants';
 import { requiredText } from '@/helpers/validation';
 
-export type EnvironmentFormMode = 'create' | 'edit';
+type EnvironmentFormMode = 'create' | 'edit';
 
 const isHttpUrl = (value: string) => z.url({ protocol: /^https?$/ }).safeParse(value).success;
 
@@ -17,7 +17,7 @@ export const environmentSchema = (mode: EnvironmentFormMode) =>
     .object({
       name: requiredText().max(100, 'validation.tooLong'),
       url: requiredText().max(2048, 'validation.tooLong').refine(isHttpUrl, 'validation.url'),
-      upstreamSiteKey: z.string().trim().regex(SITE_KEY_PATTERN, 'validation.siteKey'),
+      upstreamSiteKey: z.string().trim().regex(KEY_PATTERN, 'validation.siteKey'),
       secrets: z.object({ token: z.string().max(4096, 'validation.tooLong') }),
       allowPrivateNetwork: z.boolean(),
       enabled: z.boolean(),

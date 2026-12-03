@@ -5,7 +5,7 @@ import type { DB, MediaUploadGrants } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type MediaUploadGrantRow = Selectable<MediaUploadGrants>;
-export type GrantStatus = 'pending' | 'consumed' | 'rejected' | 'expired';
+type GrantStatus = 'pending' | 'consumed' | 'rejected' | 'expired';
 
 export const insert = (grant: Insertable<MediaUploadGrants>, trx: Executor = db) =>
   trx.insertInto('media_upload_grants').values(grant).returningAll().executeTakeFirstOrThrow();

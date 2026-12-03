@@ -22,7 +22,7 @@ export type GoogleUserInfo = {
 };
 
 /** GitHub GET /user (subset) and GET /user/emails entries. */
-export type GitHubUser = { login: string; id: number; name: string | null; email: string | null };
+type GitHubUser = { login: string; id: number; name: string | null; email: string | null };
 export type GitHubEmail = {
   email: string;
   primary: boolean;

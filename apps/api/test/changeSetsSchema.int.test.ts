@@ -21,7 +21,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Change sets with schema items (developer-face plan §5): drafts, the review, a ship that activates the
+ * Change sets with schema items: drafts, the review, a ship that activates the
  * schema and publishes entries in ONE transaction and ONE snapshot (inline, and through the prerequisite
  * job with value conversions), prerequisite failure, restore to an earlier snapshot, and ship-with-deploy.
  */
@@ -337,7 +337,7 @@ describe('change sets (schema + content)', () => {
     ]);
   });
 
-  it('a metadata-only activation outside a change set takes no snapshot number (brief §10)', async () => {
+  it('a metadata-only activation outside a change set takes no snapshot number', async () => {
     const before = await database.current.db
       .selectFrom('publication_state')
       .select('last_seq')

@@ -37,7 +37,7 @@ const inputSchemaOf = (kind: unknown) =>
       ? InterfaceDefinitionInputSchema
       : ModelDefinitionInputSchema;
 
-/** Field properties that mean nothing on a contract field (plan interfaces); normalizing would drop them. */
+/** Field properties that mean nothing on a contract field; normalizing would drop them. */
 const CONTRACT_FIELD_REFUSED = ['editor', 'width', 'defaultValue', 'deprecated'] as const;
 
 /** The value normalizing stores, which a pulled file or a stored definition sent back carries: accepted. */

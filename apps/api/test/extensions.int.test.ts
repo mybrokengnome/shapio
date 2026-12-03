@@ -37,7 +37,7 @@ type LogRow = {
   event_id: string | null;
 };
 
-/** Package K: lifecycle hooks, custom routes, services and jobs from shapio.config (ADR 0009). */
+/** Extension points: lifecycle hooks, custom routes, services and jobs from shapio.config. */
 describe('extension points', () => {
   const database = useTestDatabase();
   let runtime: ExtensionRuntime;

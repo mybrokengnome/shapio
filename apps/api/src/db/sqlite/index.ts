@@ -71,7 +71,7 @@ const scoped = <DB>(builder: TransactionBuilder<DB>): TransactionBuilder<DB> =>
  * Kysely on SQLite. Transactions run in a scope so a write that would wait for its own enclosing write
  * transaction fails at once instead of hanging (`writeLock.ts`).
  */
-export class SqliteKysely<DB> extends Kysely<DB> {
+class SqliteKysely<DB> extends Kysely<DB> {
   readonly sqliteDriver: SqliteDriver;
 
   constructor(config: KyselyConfig & { dialect: ShapioSqliteDialect }) {
@@ -84,14 +84,14 @@ export class SqliteKysely<DB> extends Kysely<DB> {
   }
 }
 
-export type CreateSqliteDbOptions = {
+type CreateSqliteDbOptions = {
   location: SqliteLocation;
   readers: number;
   busyTimeoutMs?: number;
   strict?: boolean;
 };
 
-export const DEFAULT_BUSY_TIMEOUT_MS = 5000;
+const DEFAULT_BUSY_TIMEOUT_MS = 5000;
 
 export const createSqliteDb = <DB>({
   location,

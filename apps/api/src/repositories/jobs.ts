@@ -6,7 +6,7 @@ import type { DB, Jobs } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type JobRow = Selectable<Jobs>;
-export type NewJob = Insertable<Jobs>;
+type NewJob = Insertable<Jobs>;
 
 /** Inserts a job; with an idempotency key, a second insert of the same key is a no-op returning undefined. */
 export const insertIdempotent = (job: NewJob, trx: Executor = db) =>

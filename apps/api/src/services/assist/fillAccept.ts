@@ -7,6 +7,7 @@ import { guardEntryWrite } from '../../content/write/transaction.js';
 import type { ContentData } from '../../db/contentData.js';
 import type { DB } from '../../db/types.js';
 import { AppError } from '../../helpers/appError.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { Policy } from '../../permissions/types.js';
 import * as assistRunsRepository from '../../repositories/assistRuns.js';
 import * as changeSetItemsRepository from '../../repositories/changeSetItems.js';
@@ -23,9 +24,9 @@ import type { SuggestedValue } from './suggest.js';
 import { fieldLabelOf, resolveSuggestTarget, targetValue, type SuggestTarget } from './suggestTarget.js';
 
 /** `value` as received: `assertShape` checks it is what the field stores. */
-export type AcceptItem = { key: string; value: unknown };
+type AcceptItem = { key: string; value: unknown };
 
-export type AcceptResult = {
+type AcceptResult = {
   entryId: string;
   modelKey: string;
   locale: string;
@@ -103,9 +104,6 @@ const assertShape = (target: SuggestTarget, value: unknown, key: string): Sugges
   }
   return value as SuggestedValue;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * The patch that fills the targets, from the locked draft. A target that holds another value now is
@@ -266,7 +264,7 @@ const acceptInTransaction = (context: ContentServiceContext, prepared: Prepared,
   });
 
 /**
- * Accepts proposals of a fill run, all of one entry locale (plan write-and-fill §3): the (possibly edited)
+ * Accepts proposals of a fill run, all of one entry locale: the (possibly edited)
  * values are saved into the entry's draft and the entry locale is added to the run's change set when that
  * publishes nothing but the fill. A repeated accept answers as the first did.
  */

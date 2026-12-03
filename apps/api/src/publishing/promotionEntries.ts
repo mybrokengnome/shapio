@@ -14,7 +14,7 @@ import { adminIdOf } from './principals.js';
 import { PublicationItemError } from './publicationBatch.js';
 
 /**
- * The entries a pulled change set creates (plan promotion §5): an entry that did not exist on this instance
+ * The entries a pulled change set creates: an entry that did not exist on this instance
  * when the set was pulled gets its row when the set ships, after the schema step (so a model the same set
  * creates exists by then) and before the items publish. Its guard: the ID must not exist on this instance, in
  * any workspace; otherwise the ship is refused (409, the set stays open) without saying where the ID is used.
@@ -55,7 +55,7 @@ const newEntriesOf = (items: readonly ChangeSetItemRow[]): NewEntry[] => {
 };
 
 /**
- * The shipper must be allowed to create entries of each model the set creates entries of (security review L5),
+ * The shipper must be allowed to create entries of each model the set creates entries of,
  * as an editor creating them by hand would; publishing them is checked by the publication batch, as for any set.
  */
 const assertCanCreate = async (

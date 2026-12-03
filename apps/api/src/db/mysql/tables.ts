@@ -1,5 +1,5 @@
 /**
- * What the MySQL layer needs to know about Shapio's tables (ADR 0001, "MySQL"): primary keys, the columns
+ * What the MySQL layer needs to know about Shapio's tables: primary keys, the columns
  * PostgreSQL fills by default that MySQL cannot (UUIDs are generated here, so an emulated `RETURNING` knows
  * the key; the change sequence has no column default), identity columns, unique keys by the columns a
  * conflict target names, and which columns may be NULL (for `ORDER BY` null placement).

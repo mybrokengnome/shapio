@@ -53,7 +53,7 @@ const assistEnv = (fake: FakeLlm, provider = 'anthropic', extra: Record<string, 
   ...extra,
 });
 
-/** Editor assists against a real database and a loopback fake model provider (plan agentic-ecosystem §A0, §I). */
+/** Editor assists against a real database and a loopback fake model provider. */
 describe('assist engine', () => {
   const database = useTestDatabase();
   let fake: FakeLlm;

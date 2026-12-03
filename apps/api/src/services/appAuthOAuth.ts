@@ -27,7 +27,7 @@ import { recordAudit } from './audit.js';
 import { toSiteRef } from './sites.js';
 
 /**
- * Sign in with Google or GitHub (build plan §4.I2). The browser goes to the provider and back to Shapio's
+ * Sign in with Google or GitHub. The browser goes to the provider and back to Shapio's
  * callback (authorization code + PKCE, state bound to the browser by a signed cookie). Shapio then sends the
  * browser to the app with a one-time code, which the app exchanges for tokens: tokens never travel in a URL.
  *
@@ -35,7 +35,7 @@ import { toSiteRef } from './sites.js';
  * the account with that address or creates one. An unverified email never links or creates anything.
  */
 
-export const callbackPath = (provider: string) => `/api/app-auth/oauth/${provider}/callback`;
+const callbackPath = (provider: string) => `/api/app-auth/oauth/${provider}/callback`;
 
 const providerOf = (runtime: AppAuthRuntime, provider: string) => {
   const configured = runtime.providers.get(provider);
@@ -75,7 +75,7 @@ const assertRedirectAllowed = (runtime: AppAuthRuntime, redirectTo: string): str
   return url.toString();
 };
 
-export type OAuthStart = { authorizationUrl: string; stateCookie: string; cookieMaxAgeSeconds: number };
+type OAuthStart = { authorizationUrl: string; stateCookie: string; cookieMaxAgeSeconds: number };
 
 /**
  * Starts a sign-in. `appCodeChallenge` is the S256 challenge of a verifier the app keeps (validated by the
@@ -253,14 +253,14 @@ const issueLoginCode = async (
   return code;
 };
 
-export type OAuthCallbackInput = {
+type OAuthCallbackInput = {
   provider: string;
   stateCookie: string | undefined;
   query: { code?: string; state?: string; error?: string };
 };
 
 /** Where the callback sends the browser: back to the app with `?code=` or `?error=`. */
-export type OAuthCallbackResult = { redirectUrl: string };
+type OAuthCallbackResult = { redirectUrl: string };
 
 const completeSignIn = async (
   runtime: AppAuthRuntime,

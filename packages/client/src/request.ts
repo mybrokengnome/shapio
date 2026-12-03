@@ -14,7 +14,7 @@ export type RequestOptions = {
 
 export type RequestFn = <T>(path: string, options?: RequestOptions) => Promise<T>;
 
-export type RequestConfig = {
+type RequestConfig = {
   baseUrl: string;
   token: string | undefined;
   fetch: typeof globalThis.fetch;

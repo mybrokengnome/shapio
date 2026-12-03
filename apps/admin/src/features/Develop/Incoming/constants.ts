@@ -94,6 +94,24 @@ const ENTRY_REASON_KEYS = {
 export const entryReasonKey = (reason: string) =>
   isKnown(ENTRY_REASON_KEYS, reason) ? ENTRY_REASON_KEYS[reason] : 'incoming.entries.reasons.other';
 
+/**
+ * Reasons whose server text names what failed (the field, the missing target, the model): the plan carries those
+ * specifics as text only, so the card shows it under the sentence.
+ */
+const REASONS_WITH_SPECIFICS: ReadonlySet<string> = new Set([
+  'invalidOnTarget',
+  'uniqueTaken',
+  'missingTarget',
+  'otherModel',
+]);
+
+/**
+ * Whether the card shows the server's text under the reason's sentence: for a reason this admin has no sentence
+ * for, and for one whose specifics only that text names.
+ */
+export const showsEntryReasonDetail = (reason: string) =>
+  !isKnown(ENTRY_REASON_KEYS, reason) || REASONS_WITH_SPECIFICS.has(reason);
+
 export const MEDIA_CONFLICT_KEYS = {
   otherWorkspace: 'incoming.media.reasons.otherWorkspace',
   checksum: 'incoming.media.reasons.checksum',

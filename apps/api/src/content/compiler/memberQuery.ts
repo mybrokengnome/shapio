@@ -2,14 +2,14 @@ import type { FieldDefinition } from '@shapio/schema';
 import type { ContentQuery, FilterNode, FilterTarget, PopulateTree, SortTerm } from './types.js';
 
 /**
- * A query parsed against an interface's contract, rewritten for one member (plan interfaces, decision 2).
+ * A query parsed against an interface's contract, rewritten for one member.
  * Members hold the contract's fields under their own field IDs (BlogPost's `title` and Guide's `title` are
  * different fields), so every field the query names (filter and sort targets, the search field, `fields`,
  * `populate` keys) becomes the member's own field; everything else is kept. `fieldFor` maps a contract field
  * to the member's (`DefinitionIndex.memberFieldOf`); the contract guarantees one exists, so a missing one is
  * a bug and throws.
  */
-export type MemberFieldLookup = (contractField: FieldDefinition) => FieldDefinition | undefined;
+type MemberFieldLookup = (contractField: FieldDefinition) => FieldDefinition | undefined;
 
 const mapped = (fieldFor: MemberFieldLookup, contractField: FieldDefinition): FieldDefinition => {
   const field = fieldFor(contractField);

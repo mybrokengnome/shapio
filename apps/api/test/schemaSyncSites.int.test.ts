@@ -33,7 +33,7 @@ const exists = async (path: string) =>
   );
 
 /**
- * `shapio schema pull | apply | scope` per site (plan site-schema, acceptance 6): one tree holds the shared
+ * `shapio schema pull | apply | scope` per site: one tree holds the shared
  * folders and a folder per site; a site's pull and apply never read, send, change or remove another site's
  * definitions; scope refusals are reported per item; `schema scope` moves a definition between scopes.
  */

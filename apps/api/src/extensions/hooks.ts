@@ -37,14 +37,14 @@ import {
 import { servicesForSite } from './siteServices.js';
 
 /**
- * Project lifecycle hooks on top of the content hook engine (content/hooks.ts, ADR 0009):
+ * Project lifecycle hooks on top of the content hook engine (content/hooks.ts):
  * - `before*` hooks run in the owning transaction; a `HookError` becomes 422 `HOOK_REJECTED` and the whole
  *   write rolls back.
  * - `after*` hook points write one `extensions.hook` outbox event in the owning transaction (only when a
  *   hook matches). The relay turns it into one job per hook (idempotency key: event ID + hook name), and the
  *   job runs the hook in its own transaction that also records the run, so it happens once per event.
  */
-export type HookEnvironment = {
+type HookEnvironment = {
   db: Database;
   hooks: Readonly<Record<string, ModelHooks>>;
   services: ExtensionServices;
@@ -56,7 +56,7 @@ type MatchedHook<H> = { name: string; hook: H };
 
 type ModelKeys = { id: string; apiKey: string };
 
-/** A model to match hooks for, with the models it extends (root first; ADR 0012). */
+/** A model to match hooks for, with the models it extends (root first). */
 type ModelRef = ModelKeys & { ancestors?: readonly ModelKeys[] };
 
 /**
@@ -161,7 +161,7 @@ const runBeforeHooks = async (
 };
 
 /** What the outbox event carries for the post-commit run (kept out of job payloads, which admins can see). */
-export type AfterHookEventPayload = {
+type AfterHookEventPayload = {
   event: AfterEvent;
   /** The entry's site (absent on events recorded before sites: the built-in site, while it exists). */
   site?: SiteRef;

@@ -11,7 +11,7 @@ import {
 import { newStableId } from '@/helpers/stableId';
 
 /**
- * Interfaces in the builder and the create form (plan interfaces D11): which ones a type may implement,
+ * Interfaces in the builder and the create form: which ones a type may implement,
  * copies of contract fields for a type that starts implementing one, and where a type's membership comes
  * from.
  */
@@ -20,7 +20,7 @@ type Placement = { scope: DefinitionScope; siteId: string | null };
 
 /**
  * The interfaces a type in `placement` may implement, by label: shared ones always, a site's own only for a
- * type on that site (a shared type implements shared interfaces only; plan interfaces D3).
+ * type on that site (a shared type implements shared interfaces only).
  */
 export const interfacesInScope = (
   items: readonly DefinitionListItem[],
@@ -68,7 +68,7 @@ export const contractFieldCopies = (
 };
 
 /** One interface a type is a member of: directly, or through the ancestor `via` (its ID). */
-export type Membership = { interfaceId: string; via?: string };
+type Membership = { interfaceId: string; via?: string };
 
 /**
  * The interfaces `modelId` implements, each with the ancestor it comes from when inherited. `own` is the

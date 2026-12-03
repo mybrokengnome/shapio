@@ -35,12 +35,12 @@ import {
 } from './types.js';
 
 /**
- * Querystring → content query AST, allowlisted against the pinned schema (brief §4 "runtime APIs"). Every
+ * Querystring → content query AST, allowlisted against the pinned schema. Every
  * field name must be a live field of the model, every operator must be allowed for its type, and fields
  * outside the caller's read mask are rejected with 403 so filters, sorts and searches can never be used as
- * an oracle for hidden values (ADR 0005). Unknown parameters, fields and operators are 400s.
+ * an oracle for hidden values. Unknown parameters, fields and operators are 400s.
  */
-/** What a query is parsed against: a model, or an interface's contract (plan interfaces). */
+/** What a query is parsed against: a model, or an interface's contract. */
 export type QueryDefinition = ModelDefinition | InterfaceDefinition;
 
 export type ParseContext = {
@@ -50,7 +50,7 @@ export type ParseContext = {
   /** The read mask, per field: what `populate` may expand, and what `fields` may select unless `isSelectable` says. */
   isReadable: (field: FieldDefinition) => boolean;
   /**
-   * What `fields` may select, when it differs from `isReadable`: a family read (plan polymorphic-types) selects
+   * What `fields` may select, when it differs from `isReadable`: a family read selects
    * only fields readable on every row of every kind it reads.
    */
   isSelectable?: (field: FieldDefinition) => boolean;
@@ -73,7 +73,7 @@ export type ParseContext = {
   resolveModel: (modelId: string) => QueryDefinition | undefined;
   /**
    * Whether `?seo=resolved` has an SEO field to resolve, when the definition's own fields cannot say: an
-   * interface read resolves each member's SEO fields (plan interfaces, Q-d). Absent: the definition decides.
+   * interface read resolves each member's SEO fields. Absent: the definition decides.
    */
   hasSeoField?: boolean;
   /**
@@ -81,7 +81,7 @@ export type ParseContext = {
    * (GraphQL, where `__` names are reserved).
    */
   kinds?: ReadonlyMap<string, string>;
-  /** `kinds` are an interface's members (plan interfaces): a refusal says "member", not "kind". */
+  /** `kinds` are an interface's members: a refusal says "member", not "kind". */
   kindsAreMembers?: boolean;
 };
 

@@ -2,7 +2,7 @@ import { THEME_VARIANTS, type ThemeVariant } from '@shapio/schema';
 import type { ThemeDefinition, ThemeTokens } from './public.js';
 
 /**
- * Extension themes for the admin (docs/plans/themes.md): built once at startup from `shapio.config`
+ * Extension themes for the admin: built once at startup from `shapio.config`
  * `themes`, already validated (keys match THEME_KEY_PATTERN, values THEME_COLOR_PATTERN, so nothing here
  * can escape a declaration). The stylesheet uses the selectors of the built-in theme files:
  * `[data-theme='<key>']` for the light (or only) variant and `[data-theme='<key>'].dark` for the dark one.

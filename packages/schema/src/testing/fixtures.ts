@@ -53,7 +53,7 @@ export const component = (
     fields: (input.fields ?? []) as FieldInputWithId[],
   }) as ComponentDefinition;
 
-/** An interface (plan interfaces): a contract of fields. */
+/** An interface: a contract of fields. */
 export const contract = (
   input: Partial<Omit<InterfaceDefinitionInput, 'fields' | 'kind'>> & { fields?: FixtureFields } = {},
 ): InterfaceDefinition =>

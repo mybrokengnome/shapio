@@ -9,7 +9,7 @@ import { hashDefinition, withDerivedPlural, type SchemaDefinition } from '@shapi
 export const readStoredDefinition = (stored: unknown): SchemaDefinition =>
   withDerivedPlural(stored as SchemaDefinition).definition;
 
-export type StoredDefinition = { definition: SchemaDefinition; hash: string };
+type StoredDefinition = { definition: SchemaDefinition; hash: string };
 
 /**
  * A stored definition with a hash that matches it: the stored hash, or, when a plural API ID was filled,

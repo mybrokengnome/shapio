@@ -1,7 +1,7 @@
 import type { PromotionPlanView } from './plan.js';
 
 /**
- * What a pull keeps of its plan on the `promotions` row (security review M1, N2): per item only its IDs and its
+ * What a pull keeps of its plan on the `promotions` row: per item only its IDs and its
  * status, plus counts; never a reason, a field value, a title, a diff or a definition body. Every user who may
  * see the pull reads this row: each reader sees the entry items of models they may read in full, and only a
  * count of the others (`restrictedEntries`, see `forReader`). Anything richer is computed again through the

@@ -36,8 +36,8 @@ import { silentLogger } from './silentLogger.js';
 import type { TestDatabase } from './testDatabase.js';
 
 /**
- * A home workspace (the primary one, `default`) and a reading workspace (`blog`) for shared entries' reads
- * (plan shared-content, WP5), with a third workspace (`other`). Homes are set through
+ * A home workspace (the primary one, `default`) and a reading workspace (`blog`) for shared entries' reads,
+ * with a third workspace (`other`). Homes are set through
  * `PUT /api/admin/models/:id/home`, and every snapshot link comes from the real `sharedEntries.fanOut` job,
  * run with the content health jobs by a worker the world owns (`runJobs`), waiting on the job and outbox
  * tables, never on time.

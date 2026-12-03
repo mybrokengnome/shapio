@@ -9,7 +9,7 @@ import {
 import { EntryIdSchema, LocaleCodeSchema, ModelKeySchema } from '../../schemas/content.js';
 import { DefinitionSchema } from '../../schemas/schemaRegistry.js';
 
-/** Request and response schemas of the assist endpoints (plan agentic-ecosystem §A0, §I). */
+/** Request and response schemas of the assist endpoints. */
 const closed = { additionalProperties: false } as const;
 const ApiKeySchema = Type.String({ minLength: 1, maxLength: 64 });
 const ModelNameSchema = Type.String();

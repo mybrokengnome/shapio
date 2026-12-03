@@ -1,7 +1,7 @@
 import { request } from 'node:https';
 import type { PeerCertificate, TLSSocket } from 'node:tls';
 
-export type HttpsResponse = { status: number; body: string; peerCertificate: PeerCertificate };
+type HttpsResponse = { status: number; body: string; peerCertificate: PeerCertificate };
 
 /** GET over HTTPS trusting `ca` (fetch cannot take a per-request CA). */
 export const httpsGet = (url: string, ca: string | undefined): Promise<HttpsResponse> =>

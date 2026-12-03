@@ -35,7 +35,7 @@ export type SecretName = (typeof SECRET_NAMES)[number];
 type SecretSpec = { name: SecretName; requiredOnCreate: boolean };
 
 /** Settings a provider shows but does not require (everything else listed in `settings` is required). */
-export const OPTIONAL_SETTINGS: ReadonlySet<SettingName> = new Set(['teamId']);
+const OPTIONAL_SETTINGS: ReadonlySet<SettingName> = new Set(['teamId']);
 
 /** The settings (text inputs; GitHub's `mode` is a select) and write-only secrets of each provider. */
 export const PROVIDER_FIELDS = {

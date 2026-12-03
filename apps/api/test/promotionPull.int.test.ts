@@ -38,7 +38,7 @@ import { silentLogger } from './helpers/silentLogger.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Pulling a change set from an environment (plan promotion WP5), the target side, against a fake upstream that
+ * Pulling a change set from an environment, the target side, against a fake upstream that
  * serves hand-built bundles: environments, the dry run, rights, a pull, idempotency, discard, caps and cleanup.
  * The pull against a real upstream instance is in promotionPullInstances.int.test.ts.
  */
@@ -333,7 +333,7 @@ describe('pulling a change set (target side)', () => {
       expect(item?.title).toBe('From dev');
       expect(plan.permissions.refused).toEqual([]);
 
-      // A puller who may read only some fields learns nothing per entry (security review N2) and may not pull.
+      // A puller who may read only some fields learns nothing per entry and may not pull.
       const masked = await limitedClient([{ action: 'read', fieldIds: [titleId] }, { action: 'update' }]);
       const limited = expectStatus(await dryRun(masked, setId), 200).json<Plan>();
       expect(limited.entries[0]).toMatchObject({
@@ -346,6 +346,104 @@ describe('pulling a change set (target side)', () => {
       expect(limited.permissions.refused).toEqual([
         expect.objectContaining({ kind: 'model', action: 'read' }),
       ]);
+    });
+
+    it('summarizes field values like the review, and titles a related entry only for a caller who may read its type', async () => {
+      const author = await createDefinition(admin, {
+        kind: 'collection',
+        apiKey: 'pullAuthor',
+        label: 'Author',
+        fields: [{ apiKey: 'name', label: 'Name', type: 'string', required: true }],
+      });
+      const story = await createDefinition(admin, {
+        kind: 'collection',
+        apiKey: 'pullStory',
+        label: 'Story',
+        fields: [
+          { apiKey: 'title', label: 'Title', type: 'string', required: true },
+          { apiKey: 'body', label: 'Body', type: 'richtext' },
+          {
+            apiKey: 'author',
+            label: 'Author',
+            type: 'relation',
+            settings: { target: author.definition.id, cardinality: 'one' },
+          },
+        ],
+      });
+      const authorId = expectStatus(
+        await admin.post('/api/admin/content/pullAuthor', { data: { name: 'Priya Raman' } }),
+        201,
+      ).json<{ id: string }>().id;
+      expectStatus(await admin.post(`/api/admin/content/pullAuthor/${authorId}/publish`, {}), 200);
+      const setId = randomUUID();
+      const body = {
+        format: 'shapio-richtext',
+        version: 1,
+        doc: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Two seasons' }] }],
+        },
+      };
+      upstream.serve(setId, [
+        header(setId),
+        {
+          ...entryRecord(randomUUID(), {}),
+          modelId: story.definition.id,
+          locales: [
+            {
+              locale: 'en',
+              action: 'publish',
+              data: {
+                [fieldIdOf(story, 'title')]: 'A new story',
+                [fieldIdOf(story, 'body')]: body,
+                [fieldIdOf(story, 'author')]: authorId,
+              },
+              expectedHash: null,
+              source: { revisionId: randomUUID(), createdAt: new Date().toISOString() },
+            },
+          ],
+        } as PromotionRecord,
+        end,
+      ]);
+      const clientWith = async (readsAuthors: boolean) =>
+        schemaClient(
+          testApp.app,
+          await createTokenForRole(
+            database.current.db,
+            await createRole(database.current.db, 'admin', [
+              { action: 'changes.manage' as 'read', modelId: null },
+              ...(['read', 'update', 'create'] as const).map((action) => ({
+                action,
+                modelId: story.definition.id,
+              })),
+              ...(readsAuthors ? [{ action: 'read' as const, modelId: author.definition.id }] : []),
+            ]),
+          ),
+        );
+      type Field = {
+        apiKey: string;
+        type: string;
+        summary: { before: string | null; after: string | null };
+      };
+      const fieldsFor = async (client: SchemaClient) =>
+        new Map(
+          (
+            expectStatus(await dryRun(client, setId), 200).json<{ entries: Array<{ fields: Field[] }> }>()
+              .entries[0]?.fields ?? []
+          ).map((field) => [field.apiKey, field]),
+        );
+
+      const full = await fieldsFor(await clientWith(true));
+      expect(full.get('body')).toMatchObject({
+        type: 'richtext',
+        summary: { before: null, after: 'Two seasons' },
+      });
+      expect(full.get('author')).toMatchObject({ type: 'relation', summary: { after: 'Priya Raman' } });
+
+      // No read grant on authors: the relation shows its stored ID, never the author's name.
+      const partial = await fieldsFor(await clientWith(false));
+      expect(partial.get('author')).toMatchObject({ type: 'relation', summary: { after: authorId } });
+      expect(JSON.stringify([...partial.values()])).not.toContain('Priya Raman');
     });
 
     it('refuses a field-limited write grant, in the dry run and in the pull', async () => {

@@ -13,14 +13,14 @@ import {
 } from './ssrf.js';
 
 /**
- * A GET to an admin-configured destination whose response is read as a stream (plan promotion: bundles and
+ * A GET to an admin-configured destination whose response is read as a stream (bundles and
  * media files from an upstream instance). The same rules as `sendOutbound` (request.ts): SSRF-checked, pinned
  * to the checked address (TLS still verified against the host name), no redirects followed, bounded time;
  * and the response is capped in bytes while it streams, so a body over the cap fails the read instead of
  * filling memory or disk. `insecureHttpPrivateOnly`: plain `http:` only to a private address the policy
  * allows (an upstream on the operator's own network); a public host over http is refused.
  */
-export type OutboundStreamRequest = {
+type OutboundStreamRequest = {
   url: string;
   headers?: Record<string, string>;
   policy: OutboundPolicy;
@@ -65,7 +65,7 @@ export class OutboundDeadlineError extends Error {
 }
 
 /** Every lookup the socket makes returns the address that passed the check. */
-export const pinnedLookup =
+const pinnedLookup =
   (pinned: ResolvedAddress): LookupFunction =>
   (_hostname, options, callback) => {
     if ((options as { all?: boolean }).all) {

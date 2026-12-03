@@ -10,7 +10,7 @@ import { parseQueryTree } from './querystring.js';
 import { FILTER_OPERATORS, type FilterNode } from './types.js';
 
 /**
- * The guard behind `entry_heads.filter_data` (ADR 0001, "Filter data"): `shapio_scalar_fields`
+ * The guard behind `entry_heads.filter_data`: `shapio_scalar_fields`
  * keeps only top-level scalars and the scalar elements of top-level arrays, and leaves out strings longer than
  * `FILTER_STRING_MAX_CHARS` characters (bytes on SQL_ASCII), which is only safe while every containment document the compiler emits is
  * `{fieldId: scalar}` or `{fieldId: [scalar]}` on a top-level field, with a non-null scalar, and every one whose

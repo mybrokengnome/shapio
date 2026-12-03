@@ -30,7 +30,7 @@ const base = {
   drafts: [{ id: 'draft-1', version: 2 }],
 };
 
-describe('openFingerprint (plan approval)', () => {
+describe('openFingerprint', () => {
   it('is stable across item order and across drafts no item publishes', () => {
     const reordered = { ...base, items: [...base.items].reverse(), drafts: [...base.drafts] };
     expect(openFingerprint(reordered)).toBe(openFingerprint(base));
@@ -70,7 +70,7 @@ describe('openFingerprint (plan approval)', () => {
   });
 });
 
-describe('openFingerprint of pulled items (plan promotion)', () => {
+describe('openFingerprint of pulled items', () => {
   const promotion = (title: string) => ({
     data: { title },
     expectedHash: null,
@@ -122,7 +122,7 @@ describe('openFingerprint of pulled items (plan promotion)', () => {
   });
 });
 
-describe('shippedFingerprint (plan approval)', () => {
+describe('shippedFingerprint', () => {
   it('reads only what shipped: the items and the snapshot', () => {
     const fingerprint = shippedFingerprint({ items: base.items, shippedSeq: 12 });
     expect(shippedFingerprint({ items: [...base.items].reverse(), shippedSeq: 12 })).toBe(fingerprint);

@@ -1,5 +1,5 @@
 /**
- * The built-in SEO component (plan seo-fields). It is ordinary schema data, created through the change planner
+ * The built-in SEO component. It is ordinary schema data, created through the change planner
  * and always shared with every site; what makes it "the" SEO component is its stable ID, never its API ID, so
  * a renamed or extended copy is still recognized and an unrelated `seo` component (an import) never is.
  */

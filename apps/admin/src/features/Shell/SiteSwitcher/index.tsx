@@ -16,7 +16,7 @@ const TILE =
   'flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-foreground [&_svg]:size-4';
 
 /**
- * The sidebar header's site switcher (sites plan §H): the site this page works on, the other sites the admin
+ * The sidebar header's site switcher: the site this page works on, the other sites the admin
  * works on, and the network view for admins who hold a network action. Choosing another site opens it.
  */
 export const SiteSwitcher = () => {

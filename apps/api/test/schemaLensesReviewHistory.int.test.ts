@@ -30,7 +30,7 @@ type Field = Definition['fields'][number];
 
 /**
  * The review's older-clients effects account for what activations did to stored VALUES, not only for the
- * shapes at both ends (plan schema-lenses; counterexamples D and D2 of content/lens/lens.property.test.ts): a
+ * shapes at both ends (counterexamples D and D2 of content/lens/lens.property.test.ts): a
  * step that dropped values, or cut a list to its first item, is reported even when the two shapes agree.
  */
 describe('schema lenses: older clients and the history of stored values', () => {

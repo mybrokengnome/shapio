@@ -34,7 +34,7 @@ const VariantSchema = Type.Object({
   url: Nullable(Type.String()),
 });
 
-export const MediaAssetSchema = Type.Object({
+const MediaAssetSchema = Type.Object({
   id: UuidSchema,
   folderId: Nullable(UuidSchema),
   filename: Type.String(),
@@ -169,7 +169,7 @@ export const updateAssetSchema = {
   response: { 200: MediaAssetSchema, ...errors },
 };
 
-export const DeleteAssetQuerySchema = Type.Object(
+const DeleteAssetQuerySchema = Type.Object(
   { force: Type.Optional(Type.Boolean()) },
   { additionalProperties: false },
 );

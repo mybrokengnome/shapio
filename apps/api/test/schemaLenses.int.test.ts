@@ -38,7 +38,7 @@ const withoutTimes = (entry: Record<string, unknown>) => {
 };
 
 /**
- * Schema lenses (plan schema-lenses, WP3): a client names the schema version it was built against and reads
+ * Schema lenses: a client names the schema version it was built against and reads
  * today's content in that version's shape, over REST, preview, in-process delivery, the snapshot diff and the
  * generated contracts, with today's visibility (rule 7).
  */

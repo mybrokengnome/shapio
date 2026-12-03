@@ -1,22 +1,22 @@
 import type { RichTextValue } from '@shapio/editor-sdk';
-import { RICHTEXT_FORMAT, RICHTEXT_FORMAT_VERSION } from '@shapio/schema';
+import { RICHTEXT_FORMAT, RICHTEXT_FORMAT_VERSION, SAFE_LINK_PATTERN } from '@shapio/schema';
 import type { JSONContent } from '@tiptap/core';
 import { isEmptyValue, isRecord } from '../helpers/values';
 
 /**
- * The stored rich-text envelope (ADR 0003): `{ format: 'shapio-richtext', version, doc }`, where `doc` is
+ * The stored rich-text envelope: `{ format: 'shapio-richtext', version, doc }`, where `doc` is
  * ProseMirror JSON limited to the node and mark set in `packages/schema/src/richtext/spec.ts`.
  */
 export type ProseMirrorDoc = JSONContent & { type: 'doc' };
 
-export const EMPTY_DOC: ProseMirrorDoc = { type: 'doc', content: [{ type: 'paragraph' }] };
+const EMPTY_DOC: ProseMirrorDoc = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 /**
  * Upgrades a document saved in an older format version, one version at a time. A format change is also a
- * schema change with a server-side conversion job (ADR 0003), so stored content is converted there; this
+ * schema change with a server-side conversion job, so stored content is converted there; this
  * hook lets the editor open drafts that have not been converted yet. Version 1 is the first format.
  */
-export const RICHTEXT_MIGRATIONS: Readonly<Record<number, (doc: ProseMirrorDoc) => ProseMirrorDoc>> = {};
+const RICHTEXT_MIGRATIONS: Readonly<Record<number, (doc: ProseMirrorDoc) => ProseMirrorDoc>> = {};
 
 export type PreparedRichText =
   | { status: 'ok'; doc: ProseMirrorDoc }
@@ -66,16 +66,40 @@ export const prepareRichText = (value: unknown): PreparedRichText => {
   return { status: 'ok', doc };
 };
 
+const ANCHOR_BLOCKS = new Set(['heading', 'paragraph']);
+
+/**
+ * The editor gives every heading and paragraph an `id` attribute, `null` when it has no anchor. The stored form
+ * leaves an empty one out (as the server's validator does), so a document without anchors is stored exactly as
+ * before anchors existed and compares equal to what the server sends back.
+ */
+export const withoutEmptyAnchorIds = <T extends JSONContent>(node: T): T => {
+  const copy = { ...node };
+  if (copy.content) {
+    copy.content = copy.content.map(withoutEmptyAnchorIds);
+  }
+  if (copy.attrs && ANCHOR_BLOCKS.has(copy.type ?? '') && copy.attrs.id == null) {
+    const { id: _id, ...attrs } = copy.attrs;
+    if (Object.keys(attrs).length > 0) {
+      copy.attrs = attrs;
+    } else {
+      delete copy.attrs;
+    }
+  }
+  return copy;
+};
+
 /** Editor JSON → the stored value (null when the document is empty, which the server treats as no value). */
-export const toRichTextValue = (doc: ProseMirrorDoc): RichTextValue | null => {
+export const toRichTextValue = (editorDoc: ProseMirrorDoc): RichTextValue | null => {
+  const doc = withoutEmptyAnchorIds(editorDoc);
   const value = { format: RICHTEXT_FORMAT, version: RICHTEXT_FORMAT_VERSION, doc } as RichTextValue;
   return isEmptyValue(value) ? null : value;
 };
 
-/** `href`s a link may carry (the server's `SAFE_LINK_PATTERN`): web, mail, phone, relative and anchors. */
-export const SAFE_LINK_PATTERN = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i;
-
-/** What someone typed into the link box → a safe href (`example.com` becomes `https://example.com`). */
+/**
+ * What someone typed into the link box → a safe href (`example.com` becomes `https://example.com`). A link may
+ * carry what the server's `SAFE_LINK_PATTERN` allows: web, mail, phone, relative and anchors.
+ */
 export const normalizeHref = (text: string): string | null => {
   const trimmed = text.trim();
   if (trimmed === '') {
@@ -90,13 +114,30 @@ export const normalizeHref = (text: string): string | null => {
   return `https://${trimmed}`;
 };
 
+/** A start tag, its attributes read whole (a quoted value may hold `>` or ` id=`). */
+const START_TAG = /<[a-zA-Z][^\s/>]*(?:\s+[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>/g;
+/** One attribute of a start tag, with the white space before it. */
+const TAG_ATTRIBUTE = /\s+([^\s"'<>/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
+
+/**
+ * Ids from the page it was copied from would repeat that page's anchors here: an anchor is set by import or the
+ * API. Every `id` attribute goes (in any letter case, and a repeated one too, which a browser would read once the
+ * first is gone); the rest of the tag is kept as it was.
+ */
+const withoutIds = (html: string): string =>
+  html.replace(START_TAG, (tag) =>
+    tag.replace(TAG_ATTRIBUTE, (attribute, name: string) => (name.toLowerCase() === 'id' ? '' : attribute)),
+  );
+
 /**
  * Pasted HTML, before ProseMirror parses it against the schema (which already drops every node, mark and
  * attribute Shapio does not store): remove scripts, styles, comments and Office markup outright, so none
- * of their text leaks into the document.
+ * of their text leaks into the document, and drop element ids.
  */
 export const sanitizePastedHtml = (html: string): string =>
-  html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|template|iframe|object|noscript)[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\/?(meta|link|base|o:p|xml)[^>]*>/gi, '');
+  withoutIds(
+    html
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(script|style|template|iframe|object|noscript)[\s\S]*?<\/\1\s*>/gi, '')
+      .replace(/<\/?(meta|link|base|o:p|xml)[^>]*>/gi, ''),
+  );

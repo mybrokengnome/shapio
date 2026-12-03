@@ -23,7 +23,7 @@ import { syncUniqueValues, uniqueFields } from '../unique.js';
  */
 export type WriteContext = {
   trx: Transaction<DB>;
-  /** The entry's site (sites plan §H): relation and media targets must be on it. */
+  /** The entry's site: relation and media targets must be on it. */
   siteId: string;
   model: ContentModel;
   actor: Principal;
@@ -44,7 +44,7 @@ export const syncHeadDerivations = async (
   );
 };
 
-export type DraftWrite = {
+type DraftWrite = {
   entryId: string;
   locale: string;
   data: ContentData;
@@ -59,7 +59,7 @@ export type DraftWrite = {
 };
 
 /** Who a revision names as its author (`content_revisions.author_type`, `author_id`). */
-export type RevisionAuthor = { type: string; id: string | null };
+type RevisionAuthor = { type: string; id: string | null };
 
 const insertRevision = (
   context: WriteContext,
@@ -121,7 +121,7 @@ export const writeDraft = async (context: WriteContext, write: DraftWrite): Prom
 };
 
 /**
- * Publishes one locale's draft (ADR 0004: strictly per locale). Autosaved changes get a revision first, so
+ * Publishes one locale's draft (strictly per locale). Autosaved changes get a revision first, so
  * the published head always points at an immutable revision with exactly its data. Returns the revision ID.
  */
 export const publishDraft = async (
@@ -228,8 +228,8 @@ export const publishRevision = async (
 };
 
 /**
- * Publishes data that no draft or earlier revision of this entry holds (a pulled change set's item, plan
- * promotion §5): a new `publish` revision, parent the published revision it replaces (none for a first
+ * Publishes data that no draft or earlier revision of this entry holds (a pulled change set's item):
+ * a new `publish` revision, parent the published revision it replaces (none for a first
  * publish), authored by `author`, and the published head moved to it. The data must be validated already.
  * Returns the revision ID.
  */

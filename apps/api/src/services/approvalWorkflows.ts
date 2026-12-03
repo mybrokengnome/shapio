@@ -18,7 +18,7 @@ import {
 } from '../routes/schemas/approvalWorkflow.js';
 
 /**
- * Approval workflows (plan approval-workflows): where they live, which one applies to a site, and who may sign
+ * Approval workflows: where they live, which one applies to a site, and who may sign
  * off at a stage. The instance default is a `system_settings` row (JSON `{ version, workflow }`, written with a
  * compare-and-swap on the exact text read); a site inherits it, switches approval off, or keeps its own.
  * Stored workflows are checked against the schema when read: an invalid one fails closed (an error, never
@@ -111,7 +111,7 @@ export const findUnknownRoleIds = async (
 export const INSTANCE_MODES = ['off', 'custom'] as const;
 export type InstanceMode = (typeof INSTANCE_MODES)[number];
 
-export type InstanceDefault = {
+type InstanceDefault = {
   version: number;
   mode: InstanceMode;
   /** The stored workflow, kept while the default is off. */
@@ -178,7 +178,7 @@ export const writeInstanceDefault = async (
 
 // A site's workflow ---------------------------------------------------------------------------------
 
-export type SiteApprovalSetting = {
+type SiteApprovalSetting = {
   id: string;
   name: string;
   version: number;
@@ -257,7 +257,7 @@ export const signerOf = (principal: Principal): SignerRef => ({
   apiTokenId: principal.kind === 'token' && principal.scope === 'admin' ? principal.tokenId : null,
 });
 
-export const sameSigner = (a: SignerRef, b: SignerRef) =>
+const sameSigner = (a: SignerRef, b: SignerRef) =>
   (a.adminUserId !== null && a.adminUserId === b.adminUserId) ||
   (a.apiTokenId !== null && a.apiTokenId === b.apiTokenId);
 
@@ -318,8 +318,7 @@ export const ineligibleReason = (input: EligibilityInput): IneligibleReason | nu
 };
 
 /** What a new sign-off does to the review: nothing yet, the next stage, or approval (the last stage). */
-export type ReviewStep =
-  { kind: 'waiting' } | { kind: 'nextStage'; stageIndex: number } | { kind: 'approved' };
+type ReviewStep = { kind: 'waiting' } | { kind: 'nextStage'; stageIndex: number } | { kind: 'approved' };
 
 export const nextReviewStep = (input: {
   stageIndex: number;

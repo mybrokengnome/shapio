@@ -45,11 +45,11 @@ export const withIndexBuildLock = <T>(db: Database, fn: () => Promise<T>): Promi
  * continue). Idempotent and safe to retry: a valid index is kept, an INVALID one left by a failed or
  * interrupted build is dropped and rebuilt. Each index gets an extended-statistics object on the same
  * expression (partial indexes carry no expression statistics), and a fresh build ends with ANALYZE so the
- * planner can use both at once. Without content tables (before package E) there is nothing to index.
+ * planner can use both at once. Without content tables there is nothing to index.
  *
  * On SQLite the build is a plain `CREATE INDEX`: it holds the single write lock until it finishes, so writes
- * wait for it (readers do not). That is the documented single-process limitation (ADR 0001, "D2: as
- * built"); builds stay in this prerequisite job, never in activation, and their duration is logged.
+ * wait for it (readers do not). That is the documented single-process limitation (documentation/sqlite.md);
+ * builds stay in this prerequisite job, never in activation, and their duration is logged.
  */
 export const buildFieldIndex = (
   db: Database,

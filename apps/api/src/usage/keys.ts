@@ -1,7 +1,7 @@
 import type { Principal } from '../permissions/types.js';
 
 /**
- * How delivery reads are attributed (plan developer-face §5). Delivery tokens are consumers, one key per
+ * How delivery reads are attributed. Delivery tokens are consumers, one key per
  * token; app users are counted together, and so are anonymous callers. Admin reads (admin users and
  * admin-scope API tokens), system work and previews are not consumers and are never counted.
  */

@@ -1,11 +1,9 @@
 import { parseArgs } from 'node:util';
 import { createClient, ShapioApiError, type VersionResponse } from '@shapio/client';
+import { isRecord } from '../helpers/isRecord.js';
 import type { CliCommand } from '../types.js';
 
 const DEFAULT_URL = 'http://localhost:4300';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 /** Whether `/api/version` answered like Shapio does (any other server answering 200 is not Shapio). */
 const isShapioVersion = (value: unknown): value is VersionResponse =>

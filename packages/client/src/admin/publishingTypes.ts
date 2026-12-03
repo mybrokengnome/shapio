@@ -1,5 +1,5 @@
 /**
- * Publishing types (package H, `apps/api/src/routes/admin/{jobs,publishing,webhooks,deployments,preview}`).
+ * Publishing types (`apps/api/src/routes/admin/{jobs,publishing,webhooks,deployments,preview}`).
  * Dates are ISO-8601 strings.
  */
 import type { SiteRef } from './sitesTypes.js';

@@ -4,14 +4,14 @@ import { ApprovalStageSchema } from '../../schemas/approvalWorkflow.js';
 import { Nullable, NullableString } from '../../schemas/publishing.js';
 
 /**
- * Approval workflows on change sets (plan approval-workflows): the `approval` block of set views, and the
+ * Approval workflows on change sets: the `approval` block of set views, and the
  * bodies of `/api/admin/change-sets/:id/approval/...`. These schemas are the contract the admin builds against.
  */
-export const APPROVAL_STATUSES = ['none', 'requested', 'approved', 'changes_requested'] as const;
-export const ApprovalStatusSchema = Type.Enum(APPROVAL_STATUSES);
+const APPROVAL_STATUSES = ['none', 'requested', 'approved', 'changes_requested'] as const;
+const ApprovalStatusSchema = Type.Enum(APPROVAL_STATUSES);
 
 /** Why the caller may not approve now (`signed` and `outdated` still allow requesting changes). */
-export const INELIGIBLE_REASONS = ['rolesDeleted', 'role', 'self', 'signed', 'outdated'] as const;
+const INELIGIBLE_REASONS = ['rolesDeleted', 'role', 'self', 'signed', 'outdated'] as const;
 
 const ApprovalActorSchema = Type.Object({
   type: Type.Enum(['admin', 'token', 'system']),

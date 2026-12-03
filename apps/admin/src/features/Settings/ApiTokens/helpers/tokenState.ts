@@ -1,7 +1,7 @@
 import type { ApiToken } from '@shapio/client';
 
 /** A token this close to its expiry shows how many days it has left, in the warning tone. */
-export const EXPIRY_WARNING_DAYS = 14;
+const EXPIRY_WARNING_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * What a token's status says. Expired comes first: it is final, while a paused token (its creator's account
  * is disabled) works again once they are enabled. `expiring` carries the days left, rounded up (never 0).
  */
-export type TokenState =
+type TokenState =
   { kind: 'expired' } | { kind: 'paused' } | { kind: 'expiring'; days: number } | { kind: 'active' };
 
 export const tokenStateOf = (

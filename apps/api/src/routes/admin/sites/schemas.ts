@@ -1,11 +1,11 @@
+import { KEY_PATTERN } from '@shapio/schema';
 import { Type, type Static } from 'typebox';
-import { SITE_KEY_PATTERN } from '../../../constants/sites.js';
 import { DateTimeSchema, IdParamsSchema, UuidSchema } from '../../schemas/adminIdentity.js';
 import { ErrorResponseSchema } from '../../schemas/error.js';
 
-export const SiteKeySchema = Type.String({ pattern: SITE_KEY_PATTERN });
+const SiteKeySchema = Type.String({ pattern: KEY_PATTERN.source });
 
-export const SiteSchema = Type.Object({
+const SiteSchema = Type.Object({
   id: UuidSchema,
   key: Type.String(),
   name: Type.String(),

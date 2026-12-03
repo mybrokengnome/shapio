@@ -1,12 +1,13 @@
 import { createHmac, hash, randomBytes } from 'node:crypto';
 import type { ComponentDefinition, FieldDefinition } from '@shapio/schema';
-import { ITEM_ID_FIELD, ITEM_ID_KEY } from '../constants/itemIds.js';
+import { ITEM_ID_KEY } from '../constants/itemIds.js';
 import type { ContentData } from '../db/contentData.js';
+import { isRecord } from '../helpers/isRecord.js';
 import * as schemaVersionsRepository from '../repositories/schemaVersions.js';
 import { COMPONENT_KEY } from './validator/index.js';
 
 /**
- * Item IDs (plan item-ids): every component instance (a single component, an item of a repeatable component
+ * Item IDs: every component instance (a single component, an item of a repeatable component
  * or of a dynamic zone, at any depth) has an ID. It is stored under `__id`, beside `__component`, and every API
  * shows it as `id`. A write continues an item by the ID it sends; an item without one is new and gets a random
  * ID. Items stored before item IDs existed have none: reads derive one from the stored item (`withItemIds`), a
@@ -16,8 +17,8 @@ import { COMPONENT_KEY } from './validator/index.js';
  * guess of a value it cannot read. A write persists the IDs of the lists it writes.
  */
 
-/** The storage key of an item's ID (`__id`) and the key every API shows it under (`id`). */
-export { ITEM_ID_FIELD, ITEM_ID_KEY };
+/** The storage key of an item's ID (`__id`). */
+export { ITEM_ID_KEY };
 
 export type ComponentLookup = (componentId: string) => ComponentDefinition | undefined;
 
@@ -210,7 +211,7 @@ const derive = (scope: ItemIdScope, path: readonly string[], content: string, oc
  * each derived ID appended, in the walk's order. `replay`: taken, in that same order, from IDs an earlier walk
  * of the same stored value under the same schema and scope recorded (content/itemIdCache.ts); none derived.
  */
-export type DerivedIdSource = { record: string[] } | { replay: readonly string[]; next: number };
+type DerivedIdSource = { record: string[] } | { replay: readonly string[]; next: number };
 
 /** A replay found an instance stored without an ID beyond the IDs it was given. */
 export class DerivedIdsExhausted extends Error {
@@ -233,9 +234,6 @@ const missingId = (source: DerivedIdSource | undefined, derived: () => string): 
   source?.record.push(id);
   return id;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const storedId = (item: Readonly<Record<string, unknown>>): string | undefined => {
   const id = item[ITEM_ID_KEY];
@@ -357,7 +355,7 @@ export const fieldValueWithItemIds = (
 ): unknown => valueWithIds(scope, field, value, [field.id], componentOf, source);
 
 /** How `itemIdsBy` gives one top-level component field (present in the data) its instances' IDs. */
-export type FieldItemIds = (scope: ItemIdScope, field: FieldDefinition, value: unknown) => unknown;
+type FieldItemIds = (scope: ItemIdScope, field: FieldDefinition, value: unknown) => unknown;
 
 /**
  * `data` with every top-level component field's value replaced by what `valueOf` gives it, each field under the
@@ -423,7 +421,7 @@ export const itemIdScopeOf = (
   locale: string,
 ): ItemIdScope => (model.definition.localized ? { key, entryId, locale } : { key, entryId });
 
-export type AssignItemIdOptions = {
+type AssignItemIdOptions = {
   /** Every instance gets a new ID, whatever it holds (a new entry: its IDs are the server's, never the caller's). */
   fresh?: boolean;
   /**

@@ -34,7 +34,7 @@ import { nestsDeeperThan } from '../../../helpers/jsonDepth.js';
  */
 export const MAX_ARGUMENT_DEPTH = MAX_CONTENT_DEPTH;
 /** Room for the deepest selection `GRAPHQL_MAX_DEPTH` allows (50) around the deepest argument value. */
-export const MAX_DOCUMENT_NESTING = 2 * MAX_CONTENT_DEPTH;
+const MAX_DOCUMENT_NESTING = 2 * MAX_CONTENT_DEPTH;
 
 const tooDeep = (message: string, limit: number) => new AppError(422, 'BODY_TOO_DEEP', message, { limit });
 

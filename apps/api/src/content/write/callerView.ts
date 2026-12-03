@@ -1,12 +1,13 @@
 import type { ComponentDefinition, DefinitionLens, FieldDefinition } from '@shapio/schema';
 import { ITEM_ID_KEY } from '../../constants/itemIds.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { matchesFieldType } from '../compiler/select.js';
 import type { ComponentLookup } from '../itemIds.js';
 import { COMPONENT_KEY, isMissingValue } from '../validator/index.js';
 import { itemKey } from './listPairing.js';
 
 /**
- * Everything a write needs to know about what one caller sees of an entry's component items (plan item-ids),
+ * Everything a write needs to know about what one caller sees of an entry's component items,
  * answered in one place for the write without a version, the write through a schema version, and the carry-over:
  *
  * (a) whether the caller can see the stored items at a position: it may read the entry (grant and row filter),
@@ -56,14 +57,14 @@ export type CallerAccess = {
 };
 
 /** The fields a client knows: today's (no version), or a schema version's, by today's stable field IDs. */
-export type FieldSet = {
+type FieldSet = {
   /** The client's version has this (today's) field. */
   knows: (field: FieldDefinition) => boolean;
   /** The client writes it as stored (same type and localization; through a version, unchanged since). */
   writesShape: (field: FieldDefinition) => boolean;
 };
 
-export const TODAY_FIELDS: FieldSet = { knows: () => true, writesShape: () => true };
+const TODAY_FIELDS: FieldSet = { knows: () => true, writesShape: () => true };
 
 /**
  * A schema version's field set, by today's stable IDs, for the fields inside components (top-level fields are
@@ -156,9 +157,6 @@ export type CallerView = {
   /** A stored value as a read at `scope` returns it (storage form): targets and misfits left out. */
   shownValue: (scope: ViewScope, field: FieldDefinition, value: unknown) => unknown;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isComponentField = (field: FieldDefinition) =>
   field.type === 'component' || field.type === 'dynamiczone';

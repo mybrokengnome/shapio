@@ -3,9 +3,9 @@
  * Variables: {token}, {modelKey}, {entryId}, {locale} (URL-encoded) and {path} (`modelKey/entryId`, slashes
  * kept). `modelKey` is the model's route key, as in the delivery and preview APIs: the plural API ID of a
  * collection (`articles`), the API ID of a singleton. The token is a scoped, expiring preview token, never an
- * admin credential (brief §7).
+ * admin credential.
  */
-export type PreviewUrlVariables = {
+type PreviewUrlVariables = {
   token: string;
   /** The route key (`routeKeyOf`). */
   modelKey: string;

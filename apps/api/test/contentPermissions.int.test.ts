@@ -14,7 +14,7 @@ import { createTestApp, type TestApp } from './helpers/createTestApp.js';
 import { createRoleToken, schemaClient } from './helpers/schemaAdmin.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
-/** The admin content API enforces the evaluator's policy: actions, field masks and row filters (ADR 0005). */
+/** The admin content API enforces the evaluator's policy: actions, field masks and row filters. */
 describe('content permissions', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

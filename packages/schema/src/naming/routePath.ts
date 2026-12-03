@@ -4,7 +4,7 @@ import { API_KEY_PATTERN, MAX_API_KEY_LENGTH } from '../validators/apiKey.js';
 import { routeKeyOf } from '../validators/naming.js';
 
 /**
- * Nested delivery paths (plan polymorphic-types). A model that extends another is addressed under its
+ * Nested delivery paths. A model that extends another is addressed under its
  * ancestors: `/api/content/products/digital` is the route key `products/digital`, the ancestors' route keys
  * (`routeKeyOf`) and its own, joined by `/`. `routeKeyOf` alone stays the plural API ID that GraphQL names
  * and the API ID namespace use.

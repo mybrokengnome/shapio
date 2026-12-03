@@ -7,7 +7,7 @@ import * as mediaVariantsRepository from '../repositories/mediaVariants.js';
 import { copyObjectVerified } from './objects.js';
 import type { MediaStorage, StorageAdapter, StorageDriver } from './types.js';
 
-export type MigrateMediaOptions = {
+type MigrateMediaOptions = {
   db: Kysely<DB>;
   storage: MediaStorage;
   from: StorageDriver;
@@ -19,7 +19,7 @@ export type MigrateMediaOptions = {
   report?: (line: string) => void;
 };
 
-export type MigrateMediaResult = {
+type MigrateMediaResult = {
   migrated: number;
   /** Still processing (variants being written); run the command again later. */
   skipped: number;

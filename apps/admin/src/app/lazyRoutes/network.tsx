@@ -11,7 +11,7 @@ import { Editor as AppRoleEditor } from '@/features/Settings/Roles/AppRoles/Edit
 import { Editor as RoleEditor } from '@/features/Settings/Roles/Editor';
 import { Users } from '@/features/Users';
 
-/** The network view's screens (sites plan §H), loaded together on the first visit. */
+/** The network view's screens, loaded together on the first visit. */
 export const networkLazyRoutes = {
   sites: createLazyRoute('/app/network/workspaces')({ component: Sites }),
   site: createLazyRoute('/app/network/workspaces/$siteId')({ component: Site }),

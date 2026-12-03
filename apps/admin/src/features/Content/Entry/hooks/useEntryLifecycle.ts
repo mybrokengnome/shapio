@@ -60,7 +60,7 @@ export const useEntryLifecycle = ({
   const duplicateMutation = useDuplicateEntry(model.apiKey);
   const restoreMutation = useRestoreRevision(model.apiKey);
   const [referrers, setReferrers] = useState<EntryReferrer[]>([]);
-  // Links from other workspaces to a shared entry (plan shared-content, D6): counted only.
+  // Links from other workspaces to a shared entry: counted only.
   const [otherWorkspaceLinks, setOtherWorkspaceLinks] = useState<OtherWorkspaceReferrers | undefined>();
   const markClean = () => flushSync(() => store.getState().load(store.getState().values));
   const openEntry = (entry: AdminEntry) =>

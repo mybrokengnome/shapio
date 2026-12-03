@@ -22,7 +22,7 @@ export type SecretBox = {
   mac: (value: string) => string;
 };
 
-export const secretUnreadable = () =>
+const secretUnreadable = () =>
   new AppError(
     500,
     'SECRET_UNREADABLE',

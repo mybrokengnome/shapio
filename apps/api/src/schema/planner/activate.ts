@@ -62,7 +62,7 @@ export type ActivationItem = {
   /** Activating a change whose revision was written when it was requested (prerequisite path). */
   pending?: { changeJobId: string; revisionId: string | null; version: number | null };
   /**
-   * The watermark re-check and the content rewrite (ADR 0002 pipeline); runs under the exclusive locks
+   * The watermark re-check and the content rewrite; runs under the exclusive locks
    * before the pointer flips and throws to abort the activation.
    */
   recheck?: (trx: Transaction<DB>, activation: ActivationContext) => Promise<ChangeResult | undefined>;
@@ -72,23 +72,23 @@ export type ActivationItem = {
    */
   moveScope?: boolean;
   /**
-   * The change sets or clears the home workspace of a type's entries (services/schemaHome.ts, plan
-   * shared-content D1), given on the family root only. Without it, the stored home is kept.
+   * The change sets or clears the home workspace of a type's entries (services/schemaHome.ts),
+   * given on the family root only. Without it, the stored home is kept.
    */
   moveHome?: { homeSiteId: string | null };
 };
 
 /** Runs inside the activation transaction after the pointers flipped (a change set publishes its entries). */
-export type AfterFlip = (
+type AfterFlip = (
   trx: Transaction<DB>,
   flipped: { schemaVersion: number; results: readonly ActivationResult[]; activation: ActivationContext },
 ) => Promise<void>;
 
-export type ActivationRequest = {
+type ActivationRequest = {
   items: readonly ActivationItem[];
   actor: Principal;
   /**
-   * Decides whether `actor` may move entries between homes (plan shared-content, D1): read and publish of the
+   * Decides whether `actor` may move entries between homes: read and publish of the
    * type in the workspace concerned. Without it, only the system may make a change that moves any model's
    * entries to, from, or between homes.
    */
@@ -155,9 +155,9 @@ const scopeMismatch = (definitionId: string) =>
 
 /**
  * Checks made under the locks: the version guards, one change at a time, every view the changes touch still
- * valid (plan site-schema: a site change its site's view, a shared change or a scope change every view), and
+ * valid (a site change its site's view, a shared change or a scope change every view), and
  * every model whose entries would live somewhere else (a home set, moved, or cleared, or a kind moved into or
- * out of a homed family) free to move (plan shared-content, D1). `actor`: the caller, for the per-workspace
+ * out of a homed family) free to move. `actor`: the caller, for the per-workspace
  * detail of `HOME_IN_USE` (totals only without it). Returns the active revision of each item and the home
  * changes.
  */
@@ -228,13 +228,13 @@ const verifyUnderLock = async (
       proposed.map((entry) => entry.definition),
       deleted,
     ),
-    // A homed type stays a shared root collection or singleton, whatever changed it (plan shared-content D1).
+    // A homed type stays a shared root collection or singleton, whatever changed it.
     ...homeIssues(proposed.filter((entry) => touched.has(entry.definition.id))),
   ];
   if (issues.length > 0) {
     throw schemaInvalid(issues);
   }
-  // Under the lock, so no change can strand relation values between the check and the flip (plan interfaces).
+  // Under the lock, so no change can strand relation values between the check and the flip.
   const stranded = await relationValueIssues(
     active.map((entry) => entry.definition),
     proposed.map((entry) => entry.definition),
@@ -354,7 +354,7 @@ const recordActivation = async (
   await writeOutboxEvent(trx, {
     type: after ? 'schema.activated' : 'schema.deleted',
     // An interface's event stays a `model` event: consumers (the content-health sweep, webhooks, deployments)
-    // read `affectedModelIds`, which are its members (plan interfaces).
+    // read `affectedModelIds`, which are its members.
     aggregateType: category === 'component' ? 'component' : 'model',
     aggregateId: plan.definitionId,
     payload: { ...metadata, siteId: eventSiteId },
@@ -365,7 +365,7 @@ const recordActivation = async (
 };
 
 /**
- * Activates (or deletes) one or more definitions atomically (brief §5 step 7). Under the global schema
+ * Activates (or deletes) one or more definitions atomically. Under the global schema
  * lock and the exclusive locks of every affected model it re-checks each version guard, re-validates the
  * whole resulting schema, runs the watermark re-checks, flips the active pointers, bumps the global schema
  * version once, runs `afterFlip` (a change set's publications), takes the activation's one publication
@@ -424,14 +424,14 @@ const NO_ORIGIN: SeqAllocator = {
 
 /**
  * An activation that changes live content (converted published heads roll their log rows) or ships a change
- * set is a publication snapshot on every site it changes (sites plan §H: one snapshot per affected site),
+ * set is a publication snapshot on every site it changes (one snapshot per affected site),
  * with the schema version it activated. The ledger row of the change set's own site is `change_set`; other
  * sites' rows are `conversion` and name the change set; without a change set every row is `schema`. Each
  * site's number is taken on first use (a change set's publications, an entry-level conversion) or at the
  * end, under the schema lock, and that site's deferred work then runs with it. Activations are serialized
  * by the schema lock and every other publisher holds one site's sequence row at most, so taking several
  * sites' rows in first-use order cannot deadlock. A metadata-only activation (a label rename) takes no
- * number anywhere: live content and every API response stay exactly as they were (brief §10).
+ * number anywhere: live content and every API response stay exactly as they were.
  */
 const createActivationContext = (trx: Transaction<DB>, request: ActivationRequest) => {
   const origin = request.changeSetId ? request.siteId : undefined;
@@ -480,7 +480,7 @@ const createActivationContext = (trx: Transaction<DB>, request: ActivationReques
 
 /**
  * Every reading workspace takes a new number whose snapshot reflects where the moved models' entries now
- * live (plan shared-content, D3): a forced fan-out of each home the change touched, new and former. A new
+ * live: a forced fan-out of each home the change touched, new and former. A new
  * home starts its fan-out state; the run of a workspace that is no longer any type's home drops its state
  * afterwards (services/sharedEntriesFanOut.ts).
  */
@@ -549,7 +549,7 @@ const flipItem = async (
       trx,
     );
   }
-  // Activation history (plan schema-lenses): every flip, scope changes and deletes included; the home is the
+  // Activation history: every flip, scope changes and deletes included; the home is the
   // model's stored one, so a home change above is in it.
   await recordHistory(trx, {
     modelId: plan.definitionId,

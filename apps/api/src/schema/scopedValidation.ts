@@ -7,7 +7,7 @@ import {
 import { SHARED_ENTRY_ERRORS } from '../constants/sharedEntries.js';
 
 /**
- * Schema validation with per-site schemas (plan site-schema, rule 5): a change must leave every view it
+ * Schema validation with per-site schemas: a change must leave every view it
  * touches valid. A view is the shared definitions plus one site's (or the shared ones alone), and API IDs,
  * route keys, generated GraphQL names and references only have to be unique or resolve within a view, so two
  * sites may each have a `post`. A shared change touches every view, which is how a shared API ID can never
@@ -16,7 +16,7 @@ import { SHARED_ENTRY_ERRORS } from '../constants/sharedEntries.js';
 
 /**
  * A definition with its scope: `siteId` null when shared by every site. `homeSiteId`: the home workspace of
- * its entries (plan shared-content, D1), on a family root only; absent or null when it has none.
+ * its entries, on a family root only; absent or null when it has none.
  */
 export type ScopedDefinition = {
   definition: SchemaDefinition;
@@ -25,9 +25,9 @@ export type ScopedDefinition = {
 };
 
 /** An issue found in one site's view names the site (null scope issues name none). */
-export type ScopedIssue = ValidationIssue & { siteKey?: string };
+type ScopedIssue = ValidationIssue & { siteKey?: string };
 
-export type ScopedValidationOptions = {
+type ScopedValidationOptions = {
   /** Site IDs to keys, to name the site an issue was found on. */
   siteKeys?: ReadonlyMap<string, string>;
 };
@@ -80,8 +80,8 @@ const describeScope = (siteId: string | null, siteKeys: ReadonlyMap<string, stri
   siteId === null ? 'shared with all workspaces' : `in workspace "${siteKeys?.get(siteId) ?? siteId}"`;
 
 /**
- * A model and the model it extends have the same scope: both shared, or both on the same site (plan
- * polymorphic-types D3). Otherwise one of the views would hold a child without its parent.
+ * A model and the model it extends have the same scope: both shared, or both on the same site.
+ * Otherwise one of the views would hold a child without its parent.
  */
 const inheritanceScopeIssues = (
   proposed: readonly ScopedDefinition[],
@@ -108,7 +108,7 @@ const inheritanceScopeIssues = (
 };
 
 /**
- * An interface on a site may be implemented only by that site's models (plan interfaces, D3): another site's
+ * An interface on a site may be implemented only by that site's models: another site's
  * model would hold it in a view where the interface does not exist. A shared model implementing a site's
  * interface is the shared-reference rule's (`sharedReferenceIssues`); a shared interface may have members on
  * any site.
@@ -258,14 +258,14 @@ export const scopedDefinitionsOf = (
   }));
 
 /** The issue codes of the home rules; `@shapio/schema`'s validator never produces them. */
-export type HomeIssueCode =
+type HomeIssueCode =
   typeof SHARED_ENTRY_ERRORS.homeRequiresShared | typeof SHARED_ENTRY_ERRORS.homeNotAllowed;
 
 /** An issue of the home rules, reported in `SCHEMA_INVALID` like any validation issue. */
 export type HomeIssue = Omit<ValidationIssue, 'code'> & { code: HomeIssueCode };
 
 /**
- * The home rules (plan shared-content, D1) for the definitions that have a home: only a shared collection or
+ * The home rules for the definitions that have a home: only a shared collection or
  * singleton at the root of its family has one. A homed type cannot become a workspace's own definition
  * (`HOME_REQUIRES_SHARED`: clear the home first), and cannot be a component, an interface, or a kind that
  * extends another (`HOME_NOT_ALLOWED`: a kind's home is its root's).

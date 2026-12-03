@@ -22,7 +22,7 @@ type ErrorBody = {
 };
 
 /**
- * Writes through a schema lens (plan schema-lenses, limited writes): a client on an older schema version
+ * Writes through a schema lens (limited writes): a client on an older schema version
  * writes in its own names; only fields stored as it reads them are written, everything else is refused or
  * left untouched, and errors name its fields.
  */

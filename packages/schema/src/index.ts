@@ -42,3 +42,4 @@ export * from './richtext/plainText.js';
 export * from './themes/tokens.js';
 export * from './themes/contrast.js';
 export * from './seo/index.js';
+export * from './workspaceOption.js';

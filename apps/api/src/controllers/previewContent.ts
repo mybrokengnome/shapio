@@ -25,7 +25,7 @@ const send = (reply: FastifyReply, payload: unknown) => {
     .send(JSON.stringify(payload));
 };
 
-/** The request in today's names when it names an older schema version (plan schema-lenses). */
+/** The request in today's names when it names an older schema version. */
 const lensedRequest = async (request: FastifyRequest<{ Params: ModelParams }>) => {
   // Nothing about a schema version is read here: the service checks the preview token first.
   const { context, versionError } = await contextDeferringVersion(request);

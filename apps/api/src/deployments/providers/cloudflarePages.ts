@@ -6,7 +6,7 @@ import { describeFailure, requestJson, type JsonResponse } from './http.js';
 import { createdSince, toEpochMs } from './matching.js';
 
 /**
- * Cloudflare Pages (build plan decision 5). A run is triggered through the project's deploy hook and its real
+ * Cloudflare Pages. A run is triggered through the project's deploy hook and its real
  * state is then read from the Cloudflare API with an API token (Pages: Read):
  *   POST <deploy hook URL>  →  { success, errors, messages, result: { id } }
  *   GET  {api}/accounts/{account_id}/pages/projects/{project_name}/deployments/{deployment_id}
@@ -30,7 +30,7 @@ type CloudflareStage = {
   ended_on?: string | null;
 };
 
-export type CloudflareDeployment = {
+type CloudflareDeployment = {
   id: string;
   url?: string;
   created_on?: string;
@@ -77,7 +77,7 @@ const logUrlOf = (context: ProviderContext, deploymentId: string) => {
 };
 
 /** Maps a Cloudflare deployment to a run report. Never reports success unless the deploy stage succeeded. */
-export const reportOf = (context: ProviderContext, deployment: CloudflareDeployment): RunReport => {
+const reportOf = (context: ProviderContext, deployment: CloudflareDeployment): RunReport => {
   const stage = deployment.latest_stage ?? {};
   const name = stage.name ?? 'queued';
   const status = stage.status ?? 'idle';

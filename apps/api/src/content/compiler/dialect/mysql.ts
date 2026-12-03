@@ -1,19 +1,20 @@
 import { sql, type RawBuilder } from 'kysely';
 import { toDatetimeText } from '../../../db/mysql/codec.js';
 import { fieldIndexColumnName } from '../../../db/mysql/fieldIndexColumns.js';
+import { mysqlTextMatches } from '../../../db/sql/text.js';
 import { CONTENT_HEADS_COLUMNS, CONTENT_HEADS_TABLE } from '../heads.js';
-import { modelIdMatches } from './modelMatch.js';
+import { snapshotCteOf, snapshotRows } from './snapshot.js';
+import { textMatch } from './textMatch.js';
 import type {
   ContentSqlDialect,
   ReferenceIds,
-  SnapshotArm,
   FieldIndexDefinition,
   ListElement,
   ValueCast,
 } from './types.js';
 
 /**
- * MySQL content SQL (ADR 0001, "MySQL"). `data` is a JSON column; there is no containment index and no
+ * MySQL content SQL. `data` is a JSON column; there is no containment index and no
  * partial index, so:
  * - each filterable or sortable field gets an invisible virtual column holding its value expression and one
  *   index `(site_id, model_id[, locale], state, column)`, built online (`ALGORITHM=INPLACE, LOCK=NONE`; a
@@ -24,8 +25,9 @@ import type {
  *   text indexes and compares the first 255 characters (an index key is bounded), and equality with a longer
  *   value also compares the whole text; numbers compare as DOUBLE, decimal and biginteger strings as
  *   DECIMAL(65,30) (parameters are cast the same way, or MySQL does not use the column);
- * - text compares in the session's binary `utf8mb4_0900_bin` collation (case-sensitive, code point order),
- *   matched with `locate`, so no LIKE escaping; `$containsi` and search fold both sides with `lower()`;
+ * - text compares in the session's binary `utf8mb4_0900_bin` collation (case-sensitive, code point order,
+ *   trailing spaces significant), matched with `like … escape '!'` (`db/sql/text.ts`); `$containsi` and search
+ *   fold both sides with `lower()`;
  * - list membership is `member of` (unindexed); bound lists are `in (?, …)`;
  * - JSON functions return `utf8mb4_bin` text, which MySQL refuses to compare with a literal in the session's
  *   collation, so JSON is compared as JSON (`= cast('null' as json)`) or the literal's collation is named;
@@ -36,7 +38,7 @@ const DATA = sql.ref(CONTENT_HEADS_COLUMNS.data);
 /** Longest text `json_value` returns; longer values read as NULL. */
 const TEXT_LIMIT = 1_000_000;
 /** Characters of a text value that are indexed, compared in ranges and sorted. */
-export const INDEXED_TEXT_LENGTH = 255;
+const INDEXED_TEXT_LENGTH = 255;
 
 /**
  * The JSON path of a field. The `_utf8mb4` introducer gives the literal the character set's own collation
@@ -109,18 +111,6 @@ const addIndexColumn = ({
   sql`alter table ${sql.table(table)} add column ${sql.id(fieldIndexColumnName(name))} ${numericString ? DECIMAL : COLUMN_TYPES[cast]}
     generated always as (${expression}) virtual invisible, algorithm=inplace, lock=none`;
 
-/** Published revisions of a model (or a family) of one workspace as of its sequence (a `snapshotCte` arm, relation targets). */
-const snapshotRows = ({ siteId, modelIds, seq }: SnapshotArm): RawBuilder<unknown> => sql`
-    select pl.entry_id, pl.site_id, pl.model_id, pl.locale, 'published' as state, r.data, 0 as version,
-      r.id as revision_id, pl.published_at as updated_at, null as autosaved_at,
-      en.created_at as entry_created_at
-    from publication_log pl
-    join content_revisions r on r.id = pl.revision_id
-    join entries en on en.id = pl.entry_id
-    where pl.site_id = ${siteId} and ${modelIdMatches(sql`pl.model_id`, modelIds)}
-      and pl.from_seq <= ${seq}
-      and (pl.to_seq is null or pl.to_seq > ${seq})`;
-
 /**
  * One row per field: a list stays one JSON array that the nested subquery tests with `member of` (a correlated
  * `json_table` there loses its rows once the target query has the locale chain's `not exists`, on MySQL 8.4);
@@ -180,20 +170,8 @@ export const mysqlContentDialect: ContentSqlDialect = {
     const json = fieldJson(fieldId);
     return sql`(${json} is null or ${json} = cast('null' as json) or ${json} = cast('""' as json) or ${json} = json_array())`;
   },
-  textMatch: (fieldId, operator, text) => {
-    const value = fieldText(fieldId);
-    switch (operator) {
-      case '$startsWith':
-        return sql`(locate(${text}, ${value}) = 1)`;
-      case '$endsWith':
-        return sql`(right(${value}, ${sql.lit([...text].length)}) = ${text})`;
-      case '$notContains':
-        return sql`(locate(${text}, coalesce(${value}, '')) = 0)`;
-      default:
-        return sql`(locate(${text}, ${value}) > 0)`;
-    }
-  },
-  containsInsensitive: (fieldId, text) => sql`(locate(lower(${text}), lower(${fieldText(fieldId)})) > 0)`,
+  textMatch: (fieldId, operator, text) => textMatch(mysqlTextMatches, fieldText(fieldId), operator, text),
+  containsInsensitive: (fieldId, text) => mysqlTextMatches.containsInsensitive(fieldText(fieldId), text),
 
   localeRank: (chain, column) =>
     sql`(case ${column} ${sql.join(
@@ -208,12 +186,7 @@ export const mysqlContentDialect: ContentSqlDialect = {
       ? sql`(${expression} is null) ${order}, ${expression} ${order}`
       : sql`${expression} ${order}`;
   },
-  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${sql.join(
-    source.arms.map(snapshotRows),
-    sql`
-    union all`,
-  )}
-  ) `,
+  snapshotCte: snapshotCteOf(snapshotRows),
   snapshotRows,
   referenceIds,
 

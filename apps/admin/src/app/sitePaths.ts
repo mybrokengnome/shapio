@@ -1,5 +1,5 @@
 /**
- * Where the site sits in an admin URL (sites plan §H, ADR 0011). Paths here are the router's: relative to
+ * Where the site sits in an admin URL. Paths here are the router's: relative to
  * the router basepath (`{BASE_PATH}/admin`). Site pages carry the site as a prefix (`/s/blog/content/posts`);
  * network pages (`/network/*`) and the signed-out screens (sign-in, setup, password reset, invitations: the
  * links in emails) carry none.
@@ -7,7 +7,7 @@
 
 const SITE_PREFIX = /^\/s\/([a-z][a-z0-9-]{0,62})(?=\/|$)/;
 
-export const NETWORK_PATH = '/network';
+const NETWORK_PATH = '/network';
 
 /** Screens outside any site: signed out, or reached from an email link. */
 const UNSITED_PATHS: readonly string[] = [

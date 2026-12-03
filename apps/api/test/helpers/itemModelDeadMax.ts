@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { PRIMARY_SITE_ID } from '../../src/constants/sites.js';
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { setPublicGrants } from './appUsers.js';
 import { createDefinition, expectStatus, runContentSchemaJobs } from './content.js';
 import { type Problem } from './itemModelRun.js';
 import { headsOf, revisionCount, type World } from './itemModelWorld.js';
 
 type Json = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** An asset row inserted raw (an upload's row without its file), as the world does. */
 const insertAsset = async (w: World, visibility: 'public' | 'private') => {

@@ -48,7 +48,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * Pulling from a compromised upstream (security review of plan promotion): whatever the upstream sends, all it
+ * Pulling from a compromised upstream: whatever the upstream sends, all it
  * can do on this instance is create an open change set that a person reviews, and nobody here learns or
  * reaches more than their own grants allow. Each test names the attack it stops. The same file covers the
  * correctness review's plan rules (unique values, deleted and missing entries) against the same fake upstream.
@@ -522,7 +522,7 @@ describe('pulling from a hostile upstream', () => {
       expect(shaped.body).not.toContain('pruned');
       expect(shaped.body).not.toContain('SNAPSHOT_GONE');
 
-      // A known code gets this instance's own text, never the upstream's message (security review L1).
+      // A known code gets this instance's own text, never the upstream's message.
       upstream.intercept((path, _req, res) => {
         if (path !== '/capabilities') {
           return false;

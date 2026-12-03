@@ -294,7 +294,7 @@ describe('admin model API', () => {
     });
     expect((await admin.put('/api/admin/schema/settings', { readOnly: false })).statusCode).toBe(200);
   });
-  it('renaming a model label and a field label keeps every value, ID and API response (brief §10)', async () => {
+  it('renaming a model label and a field label keeps every value, ID and API response', async () => {
     const before: ModelBody = await createDefinition(admin, {
       kind: 'collection',
       apiKey: 'catalogItem',

@@ -4,14 +4,14 @@ import { digestStream } from './checksum.js';
 import { ObjectNotFoundError } from './errors.js';
 import type { StorageAdapter } from './types.js';
 
-export class ChecksumMismatchError extends Error {
+class ChecksumMismatchError extends Error {
   constructor(key: string, where: 'source' | 'destination', expected: string, actual: string) {
     super(`Checksum mismatch for ${key} at the ${where}: expected ${expected}, got ${actual}`);
     this.name = 'ChecksumMismatchError';
   }
 }
 
-export type CopyObjectInput = {
+type CopyObjectInput = {
   from: StorageAdapter;
   fromKey: string;
   to: StorageAdapter;

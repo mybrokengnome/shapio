@@ -4,6 +4,7 @@ import type { ConversionWarning } from './types.js';
 const WARNING_LABELS: Readonly<Record<string, string>> = {
   imageUnresolved: 'images left out of rich text (not imported)',
   unsafeLink: 'links kept as plain text (unsafe or relative address)',
+  unsafeAnchor: 'heading and paragraph ids left out (not a safe anchor id)',
   embedDropped: 'embeds dropped (iframes, video, forms)',
   invalidOutput: 'rich-text values imported as plain text',
   missingReference: 'references to entries that were not imported',

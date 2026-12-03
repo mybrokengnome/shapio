@@ -1,4 +1,4 @@
-// Smoke test for the npm install path (build plan §4.A Done):
+// Smoke test for the npm install path:
 //   1. pack `@shapio/cms` (prepack builds it and copies the admin bundle in) and `create-shapio`;
 //   2. install the @shapio/cms tarball in an empty directory and run `npx shapio start` (its bin) until
 //      /api/ready is 200;

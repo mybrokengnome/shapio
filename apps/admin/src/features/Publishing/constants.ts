@@ -33,6 +33,3 @@ export const TIMELINE_SOURCE_LABELS = {
   callback: 'publishing.deployments.sources.callback',
   provider: 'publishing.deployments.sources.provider',
 } as const;
-
-/** Longest error text shown in a table cell; the full text is in the details. */
-export const ERROR_PREVIEW_LENGTH = 120;

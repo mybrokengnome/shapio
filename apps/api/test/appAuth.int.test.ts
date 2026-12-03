@@ -16,7 +16,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { startEach } from './helpers/startEach.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
-/** App-user accounts and tokens through /api/app-auth (package I, ADR 0005). */
+/** App-user accounts and tokens through /api/app-auth. */
 describe('app-user authentication', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

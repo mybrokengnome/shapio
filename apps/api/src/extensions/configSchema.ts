@@ -9,22 +9,23 @@ import {
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import { AFTER_EVENTS, BEFORE_EVENTS } from '../content/hooks.js';
+import { isRecord } from '../helpers/isRecord.js';
 
 /**
- * The shape of `shapio.config` (ADR 0009), checked with TypeBox when the file is loaded so a mistake fails
+ * The shape of `shapio.config`, checked with TypeBox when the file is loaded so a mistake fails
  * startup (and `shapio extensions check`) with the path of every problem instead of surfacing at runtime.
  */
 const closed = { additionalProperties: false } as const;
 const anyFunction = Type.Function([], Type.Unknown());
 
 /** Route prefixes, service names and job names. */
-export const ROUTE_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
-export const SERVICE_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]{0,62}$/;
-export const JOB_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_.-]{0,62}$/;
+const ROUTE_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const SERVICE_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]{0,62}$/;
+const JOB_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_.-]{0,62}$/;
 /** Hook keys are a model API key, a stable model ID, or `*`. */
-export const HOOK_MODEL_KEY_PATTERN = /^(\*|[A-Za-z0-9_-]{1,100})$/;
+const HOOK_MODEL_KEY_PATTERN = /^(\*|[A-Za-z0-9_-]{1,100})$/;
 /** Names Shapio's own services use in `services` (a custom service of that name would replace Shapio's). */
-export const RESERVED_SERVICE_NAMES: ReadonlySet<string> = new Set([
+const RESERVED_SERVICE_NAMES: ReadonlySet<string> = new Set([
   'site',
   'forSite',
   'content',
@@ -58,12 +59,12 @@ const themeSchema = Type.Object(
   closed,
 );
 
-export const shapioConfigSchema = Type.Object(
+const shapioConfigSchema = Type.Object(
   {
     hooks: Type.Optional(Type.Record(Type.String(), modelHooksSchema)),
     routes: Type.Optional(Type.Array(Type.Object({ prefix: Type.String(), plugin: anyFunction }, closed))),
     services: Type.Optional(Type.Record(Type.String(), anyFunction)),
-    // File names are checked (and missing files reported) by the editor manifest, as before package K.
+    // File names are checked (and missing files reported) by the editor manifest.
     editors: Type.Optional(Type.Array(Type.String())),
     jobs: Type.Optional(Type.Record(Type.String(), anyFunction)),
     themes: Type.Optional(Type.Array(themeSchema)),
@@ -72,9 +73,6 @@ export const shapioConfigSchema = Type.Object(
 );
 
 export type ConfigProblem = { path: string; message: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const TOP_LEVEL_KEYS = Object.keys(shapioConfigSchema.properties);
 const HOOK_EVENTS = Object.keys(modelHooksSchema.properties);

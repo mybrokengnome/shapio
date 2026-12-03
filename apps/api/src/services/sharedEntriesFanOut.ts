@@ -18,7 +18,7 @@ import { loadSnapshot } from '../schema/loadSnapshot.js';
 import type { NetworkSchema } from '../schema/snapshot.js';
 
 /**
- * The shared-entries fan-out (plan shared-content, D3): after a home workspace took snapshot numbers, every
+ * The shared-entries fan-out: after a home workspace took snapshot numbers, every
  * other workspace gets a new number of its own that records the home number it reads shared entries at
  * (`shared_content_links`), and a `shared_entries.changed` event, so its builds learn that shared entries
  * changed and its pinned reads stay exact.
@@ -28,7 +28,8 @@ import type { NetworkSchema } from '../schema/snapshot.js';
  * 2. When no live period of the home's homed models opened or closed in (L, M] and the run is not forced, the
  *    state moves to M and nobody gets a number: the home's other publishes never number anyone.
  * 3. Otherwise each other workspace W, in ID order, in its own transaction: take W's number (`nextSeq`, which
- *    holds W's sequence row, so the ADR 0011 deadlock argument holds), then, read under that lock, skip W when
+ *    locks W's sequence row until the transaction commits; that transaction locks no other workspace's
+ *    sequence row, and reads the homes' numbers without a lock), then, read under that lock, skip W when
  *    it is linked to M or later already (another run got there; the number rolls back, numbers are never
  *    reserved). A forced run also needs W's previous number to have been taken at the force's schema version
  *    or later (so W reads through the changed home), else W gets a number even when its link is at M.
@@ -50,9 +51,9 @@ export type FanOutForce = {
   readers?: readonly string[];
 };
 
-export type FanOutOptions = { now?: Date; force?: FanOutForce | null; log?: FastifyBaseLogger };
+type FanOutOptions = { now?: Date; force?: FanOutForce | null; log?: FastifyBaseLogger };
 
-export type FanOutResult =
+type FanOutResult =
   /** The workspace is no home (any longer). */
   | { outcome: 'notHome' }
   /** Every reader was linked to the home's latest number already. */
@@ -298,7 +299,7 @@ export const runSharedEntriesFanOut = async (
 /**
  * Queues a forced fan-out of a home in the caller's transaction: every reader (or only `readers`) whose
  * snapshot predates the current schema version gets a number linked to the home, whatever changed (a home was
- * set, moved, or cleared, plan shared-content D3 step 4; a workspace was created). Call it after the change's
+ * set, moved, or cleared; a workspace was created). Call it after the change's
  * schema version bump and, for a new home, after `sharedEntriesRepository.ensureFanOutState`. The job carries
  * the force, so it stays forced across retries and is done when it completes.
  */

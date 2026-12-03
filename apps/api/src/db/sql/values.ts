@@ -4,13 +4,13 @@ import { SequenceValue } from '../mysql/parameters.js';
 import { asBigint, asJson } from './typed.js';
 
 /**
- * Typed values, arrays and sequences (dialect boundary, ADR 0001). Array columns (`text[]`) are read and
+ * Typed values, arrays and sequences (dialect boundary). Array columns (`text[]`) are read and
  * written as JavaScript arrays at the driver boundary; SQLite stores them as JSON text through its value
  * codec, so plain Kysely reads and writes of those columns stay unchanged.
  */
 
 /** Element types an array parameter may carry. */
-export type ArrayElementType = 'uuid' | 'text';
+type ArrayElementType = 'uuid' | 'text';
 
 const ARRAY_TYPES = {
   uuid: sql`uuid[]`,
@@ -118,7 +118,7 @@ export const latestNonNull = <T>(column: string, orderColumn: string): RawBuilde
 };
 
 /** Database sequences Shapio uses. */
-export type SequenceName = 'entry_heads_change_seq';
+type SequenceName = 'entry_heads_change_seq';
 
 /**
  * The next value of a database sequence.

@@ -10,13 +10,13 @@ import type {
 import type { LensEffect, OlderClients } from './usageTypes.js';
 
 /**
- * Schema registry API shapes (package D), mirroring the TypeBox route schemas in
+ * Schema registry API shapes, mirroring the TypeBox route schemas in
  * apps/api/src/routes/admin/{models,components,interfaces,schema,locales}/** and routes/schemas/schemaRegistry.ts.
  */
 
 /**
  * `/api/admin/models` serves collections and singletons, `/api/admin/components` components and
- * `/api/admin/interfaces` interfaces (plan interfaces).
+ * `/api/admin/interfaces` interfaces.
  */
 export type { DefinitionCategory };
 
@@ -140,7 +140,7 @@ export type PlanPreview = {
   impact: PlanImpact;
   /** Per change of `plan.changes`, in order: what a client on the schema version before it sees. */
   olderClientsEffects: LensEffect[];
-  /** Readers on older schema versions and what they see once the change is live (plan schema-lenses). */
+  /** Readers on older schema versions and what they see once the change is live. */
   olderClients: OlderClients;
 };
 
@@ -243,7 +243,7 @@ export type SchemaSummary = {
   definitions: SchemaSummaryItem[];
 };
 
-/** The opt-in read-only lock (ADR 0002): when on, only `shapio schema apply` changes the schema. */
+/** The opt-in read-only lock: when on, only `shapio schema apply` changes the schema. */
 export type SchemaSettings = { readOnly: boolean; readOnlyReason: string | null; updatedAt: string };
 
 export type UpdateSchemaSettingsInput = { readOnly: boolean; readOnlyReason?: string | null };

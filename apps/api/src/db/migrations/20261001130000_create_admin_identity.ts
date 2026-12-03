@@ -1,7 +1,7 @@
 import { sql, type CreateTableBuilder, type Kysely } from 'kysely';
 
 /**
- * Admin identity (package B, ADR 0005): admin users, roles and their permission grants, server-side
+ * Admin identity: admin users, roles and their permission grants, server-side
  * sessions, invitations, password resets, first-run setup tokens and API tokens. Every secret is stored
  * as a SHA-256 hash (tokens) or an argon2id hash (passwords), never in plain text.
  */

@@ -3,7 +3,7 @@ import type { ActiveDefinition, SchemaSnapshot } from '../../schema/snapshot.js'
 import type { PromotionDefinitionRecord } from './format.js';
 
 /**
- * The definitions a promotion bundle carries because its entries need them (plan promotion §6): schema is
+ * The definitions a promotion bundle carries because its entries need them: schema is
  * often created or changed live, outside any change set, so a set's entries may need definitions the set never
  * touched. For each model of an entry the set publishes: the model, the collection it extends (and so on up
  * its family), the interfaces it implements, and every component, dynamic zone component and relation target
@@ -13,7 +13,7 @@ import type { PromotionDefinitionRecord } from './format.js';
  */
 
 /** The definitions one definition names: what extends, implements and its fields reference. */
-export const referencedDefinitionIds = (definition: SchemaDefinition): string[] => [
+const referencedDefinitionIds = (definition: SchemaDefinition): string[] => [
   ...(isModelDefinition(definition)
     ? [...(definition.extends ? [definition.extends] : []), ...(definition.implements ?? [])]
     : []),

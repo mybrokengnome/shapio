@@ -62,7 +62,17 @@ export const planEntry = (entry: PlanEntry) => ({
   fields:
     entry.status === 'restricted'
       ? []
-      : [{ fieldId: 'title', apiKey: 'title', label: 'Title', before: 'Here', after: entry.title }],
+      : [
+          {
+            fieldId: 'title',
+            apiKey: 'title',
+            label: 'Title',
+            type: 'string',
+            before: 'Here',
+            after: entry.title,
+            summary: { before: 'Here', after: entry.title },
+          },
+        ],
 });
 
 /** A definition of a dry run (`DefinitionPlanItemSchema`) whose upstream version was chosen out of date. */

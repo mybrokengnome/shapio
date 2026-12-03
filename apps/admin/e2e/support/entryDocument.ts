@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { createPng } from './png';
 
 /**
- * The entry document (editor experience E1): a top bar, the title typed into the page, a properties strip,
+ * The entry document: a top bar, the title typed into the page, a properties strip,
  * the canvas of blocks, a non-modal settings drawer with every property, and publishing through a
  * pre-flight sheet. Specs that edit or publish entries go through these helpers.
  */

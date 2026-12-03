@@ -70,7 +70,7 @@ const namesOf = (response: LightMyRequestResponse) =>
     .sort();
 
 /**
- * Shared entries, snapshots and events (plan shared-content, D3 and D4), through the real routes and the real
+ * Shared entries, snapshots and events, through the real routes and the real
  * `sharedEntries.fanOut` job: a home's publishes of shared entries give every other workspace a snapshot
  * number linked to the home's, with a `shared_entries.changed` event for its webhooks and deployment
  * connections; pinned reads on a reader resolve at every number it ever had after a home appeared; the

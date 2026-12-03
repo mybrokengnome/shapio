@@ -1,7 +1,7 @@
 import { sql, type CreateTableBuilder, type Kysely } from 'kysely';
 
 /**
- * App users (package I, ADR 0005): the end users of sites and apps built on Shapio, with their own roles
+ * App users: the end users of sites and apps built on Shapio, with their own roles
  * (`public` for anonymous callers, `authenticated` for every signed-in app user, plus custom roles), rotating
  * refresh tokens with reuse detection, OAuth identities, email confirmations, password resets and the
  * short-lived codes that hand an OAuth sign-in back to the app. Secrets are stored as SHA-256 hashes (tokens,
@@ -94,7 +94,7 @@ const createRoles = async (db: Kysely<unknown>) => {
       (${AUTHENTICATED_ROLE_ID}, 'authenticated', 'Authenticated',
         'Held by every signed-in app user, in addition to their custom roles. Grants nothing until you add permissions.', true)
   `.execute(db);
-  // Neither built-in role grants anything by default (brief §8): an admin enables delivery deliberately.
+  // Neither built-in role grants anything by default: an admin enables delivery deliberately.
 };
 
 const createCredentials = async (db: Kysely<unknown>) => {
@@ -175,7 +175,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
   await createUsers(db);
   await createRoles(db);
   await createCredentials(db);
-  // Package E recorded owners without a foreign key; app_users is new, so any earlier value is an orphan.
+  // Owners were recorded without a foreign key; app_users is new, so any earlier value is an orphan.
   await sql`update entries set owner_app_user_id = null where owner_app_user_id is not null`.execute(db);
   await sql`
     alter table entries add constraint entries_owner_app_user_fk

@@ -86,7 +86,7 @@ async function* schemaRecords(trx: Executor, siteId: string): AsyncGenerator<Bun
     lock.definitions[definition.id] = { kind: definition.kind, apiKey: definition.apiKey, version, hash };
   }
   yield { type: 'schemaLock', lock };
-  // Homes travel as information only (plan shared-content D9): the home workspace's key, never its ID.
+  // Homes travel as information only: the home workspace's key, never its ID.
   const homeKeys = new Map(
     (
       await sitesRepository.findByIds(
@@ -317,7 +317,7 @@ async function* entryRecords(
  * Every record of one site's bundle, read inside one consistent (REPEATABLE READ) transaction. The schema,
  * locales and roles are shared; content, media, app users, webhooks and connections are the site's.
  */
-export async function* bundleRecords(
+async function* bundleRecords(
   trx: Executor,
   siteId: string,
   options: ExportOptions,

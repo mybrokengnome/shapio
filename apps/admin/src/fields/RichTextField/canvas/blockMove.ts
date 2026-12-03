@@ -4,7 +4,7 @@ import { NodeSelection, TextSelection, type EditorState, type Transaction } from
 import type { EditorView } from '@tiptap/pm/view';
 
 /** A top-level block of the document: its node and where it starts. */
-export type TopLevelBlock = { node: ProseMirrorNode; pos: number; index: number };
+type TopLevelBlock = { node: ProseMirrorNode; pos: number; index: number };
 
 /** The top-level block containing a position (the document's direct child). */
 export const topLevelBlockAt = (doc: ProseMirrorNode, pos: number): TopLevelBlock | undefined => {

@@ -10,7 +10,7 @@ import type { ContentSqlDialect } from './dialect/types.js';
 import { compileOrderBy } from './sort.js';
 
 /**
- * Interface reads (plan interfaces, decision 2): members hold the contract's fields under their own field IDs
+ * Interface reads: members hold the contract's fields under their own field IDs
  * and may differ in localization, so each arm carries its own sort expressions, search, locale scope and
  * whether its conditions need the entries join.
  */

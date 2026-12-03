@@ -9,12 +9,12 @@ import type { DB } from '../../db/types.js';
  * *different* definitions (e.g. two renames to colliding GraphQL names). It lives in the model namespace;
  * a collision with a model's hash only costs extra serialization.
  */
-export const SCHEMA_ACTIVATION_LOCK_KEY = lockKeyFromId('shapio:schema-activation');
+const SCHEMA_ACTIVATION_LOCK_KEY = lockKeyFromId('shapio:schema-activation');
 
 /**
  * Takes the global schema lock, then the exclusive per-model lock of each affected model in key order (the
  * same order entry writes use for their shared locks, so no deadlock). Entry writes to these models wait
- * until the activation commits (ADR 0002, transitional write policy).
+ * until the activation commits (transitional write policy).
  */
 export const lockForActivation = async (trx: Transaction<DB>, modelIds: readonly string[]): Promise<void> => {
   await acquireXactLock(trx, LOCK_NAMESPACE.model, SCHEMA_ACTIVATION_LOCK_KEY);

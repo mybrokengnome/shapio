@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Sites (plan agentic-ecosystem §H, ADR 0011): one instance hosts many sites with one schema and one login.
+ * Sites: one instance hosts many sites with one schema and one login.
  * A site owns its content, media, tokens, change sets, snapshots, app users and usage counters; models,
  * locales, admin users and roles stay instance-wide. Role assignments carry a site (null = every site).
  *
@@ -84,7 +84,7 @@ const createSites = async (db: Kysely<unknown>) => {
   );
 
   // Which app roles anonymous callers (`public`) and every signed-in app user (`authenticated`) hold on a
-  // site. A new site binds nothing: deny by default (brief §8).
+  // site. A new site binds nothing: deny by default.
   await sql`
     create table site_app_roles (
       site_id uuid not null references sites(id) on delete cascade,

@@ -32,7 +32,7 @@ export type PresignedUploadInput = {
 export type PresignedUpload = { url: string; fields: Record<string, string> };
 
 /**
- * One place bytes live (ADR 0001 keeps media out of the database). Keys are relative paths made by
+ * One place bytes live (media stays out of the database). Keys are relative paths made by
  * media/keys.ts; adapters reject anything else. Every operation is idempotent: `put` overwrites and
  * `delete` of a missing object succeeds, so jobs can retry them.
  */

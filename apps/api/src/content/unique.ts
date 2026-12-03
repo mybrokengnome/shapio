@@ -9,7 +9,7 @@ import { isLocalizedField, SHARED_LOCALE } from './model.js';
 import { contentInvalid } from './validator/issues.js';
 
 /**
- * The unique-value registry (ADR 0001): `(field, locale, state, value hash) → entry`, written in the
+ * The unique-value registry: `(field, locale, state, value hash) → entry`, written in the
  * transaction that moves the heads. A pre-save SELECT could not stop two concurrent writers; the registry's
  * primary key does. Uniqueness holds among drafts and among published heads separately; shared fields
  * register under locale `*` because every locale holds the same value.
@@ -50,7 +50,7 @@ export const normalizeUniqueValue = (field: FieldDefinition, raw: unknown): stri
   }
 };
 
-export const hashUniqueValue = (normalized: string) => createHash('sha256').update(normalized).digest('hex');
+const hashUniqueValue = (normalized: string) => createHash('sha256').update(normalized).digest('hex');
 
 /** Top-level fields the registry tracks for a model. */
 export const uniqueFields = (model: ModelDefinition): FieldDefinition[] =>
@@ -58,7 +58,7 @@ export const uniqueFields = (model: ModelDefinition): FieldDefinition[] =>
     (field) => field.unique && !field.deprecated && UNIQUE_CAPABLE_DATA_TYPES.has(field.type),
   );
 
-export type HeadValues = { locale: string; state: string; data: Readonly<ContentData> };
+type HeadValues = { locale: string; state: string; data: Readonly<ContentData> };
 
 /** The registry keys the given heads of one entry hold, for the given fields. */
 export const uniqueKeysOf = (

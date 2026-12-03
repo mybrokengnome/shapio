@@ -1,16 +1,14 @@
 import type { FieldDefinition } from '@shapio/schema';
+import { isRecord } from '../helpers/isRecord.js';
 import { ITEM_ID_KEY, type ComponentLookup } from './itemIds.js';
 import { COMPONENT_KEY } from './validator/index.js';
 
 /**
- * A stored value with every component instance's ID (`__id`, plan item-ids) removed, at any depth, by the
+ * A stored value with every component instance's ID (`__id`) removed, at any depth, by the
  * schema: only component and zone items lose the key, so a `json` field holding a `__id` of its own is left
  * as it is. For callers that compare content (a review diff) or move items to where their IDs mean nothing
  * (a translation proposed for another locale). Values that do not match their field are returned as they are.
  */
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const withoutInstanceId = (
   fields: readonly FieldDefinition[] | undefined,

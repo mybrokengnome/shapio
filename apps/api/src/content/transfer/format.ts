@@ -6,7 +6,7 @@ import { AppError } from '../../helpers/appError.js';
 import { HEAD_STATES } from '../model.js';
 
 /**
- * The content export bundle (package L): newline-delimited JSON, one record per line, in this order:
+ * The content export bundle: newline-delimited JSON, one record per line, in this order:
  * header, locales, schema lock, definitions, app roles, delivery roles, app users (opt-in), webhooks, deployment
  * connections, media folders, media assets (the media manifest: key, size, SHA-256 per file), entries,
  * end. Values are as stored: content keyed by stable field IDs, IDs preserved, so an import into a fresh
@@ -90,7 +90,7 @@ const DefinitionSchema = Type.Object(
      */
     scope: Type.Optional(Type.Union([Type.Literal('network'), Type.Literal('site')])),
     /**
-     * The key of the exporting instance's home workspace of the type's shared entries (plan shared-content D9),
+     * The key of the exporting instance's home workspace of the type's shared entries,
      * on the family's root, present only when it has one. Information only: an import never sets a home.
      */
     home: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 200 }), Type.Null()])),

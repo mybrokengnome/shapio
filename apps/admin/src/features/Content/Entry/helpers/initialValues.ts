@@ -8,7 +8,7 @@ type Collect = (asset: MediaAsset) => void;
 
 /**
  * Values for a locale that has no version of the entry yet: shared fields come from an existing locale
- * (they are the same in every locale, ADR 0004), localized fields start from their defaults.
+ * (they are the same in every locale), localized fields start from their defaults.
  */
 export const newLocaleValues = (
   model: ModelDefinition,

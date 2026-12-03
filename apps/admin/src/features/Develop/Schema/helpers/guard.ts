@@ -9,7 +9,7 @@ import type { ExportedDefinition, SchemaDraftInput, SchemaExport } from '@/api/s
 import type { SchemaFile } from './files';
 
 /**
- * The three-way guard of `shapio schema apply` (ADR 0002), run in the browser before anything is written:
+ * The three-way guard of `shapio schema apply`, run in the browser before anything is written:
  * the base is what the file was loaded from, local is the edited file, remote is the instance now.
  * Unchanged files are skipped, files changed only here become drafts, and a file whose definition also
  * moved on the instance refuses the whole apply, like a rejected non-fast-forward push.
@@ -28,7 +28,7 @@ export type GuardConflict = {
   reason: SyncConflictReason;
 };
 
-export type GuardResult =
+type GuardResult =
   | { status: 'conflict'; conflicts: GuardConflict[] }
   | { status: 'ready'; drafts: SchemaDraftInput[]; skipped: number };
 

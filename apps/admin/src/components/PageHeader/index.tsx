@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/helpers/cn';
 
-export type BreadcrumbItem = {
+type BreadcrumbItem = {
   label: string;
   /** Where the crumb goes; build it with `linkOptions({ to, params })` for typed params. */
   link?: LinkOptions;

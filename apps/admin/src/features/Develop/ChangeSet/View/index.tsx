@@ -40,7 +40,7 @@ export const View = ({ set }: ViewProps) => {
   const navigate = useNavigate({ from: '/changes/$changeSetId' });
   const review = useChangeSetReview(set);
   const flow = useShipFlow(set, review);
-  // The site's effective workflow (plan approval-workflows): with one, a set ships only once approved.
+  // The site's effective workflow: with one, a set ships only once approved.
   const workflow = useSiteChangeSets().data?.effective ?? null;
   const approvalCurrent = set.approval.status === 'approved' && !set.approval.outdated;
   const status = CHANGE_SET_STATUS_DISPLAY[set.status];

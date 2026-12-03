@@ -123,7 +123,7 @@ export const logout = async (context: ActorContext): Promise<void> => {
   });
 };
 
-export type MeView = {
+type MeView = {
   user: AdminUserView;
   /** The roles that apply on the request's site (assigned there or on every site). */
   roles: { id: string; key: string; name: string }[];
@@ -147,13 +147,13 @@ export type MeView = {
 };
 
 /**
- * Entry actions on a model homed in another workspace (plan shared-content, D5): only `read`, whatever the
+ * Entry actions on a model homed in another workspace: only `read`, whatever the
  * roles say, as the content services enforce. Schema actions stay: the definition is shared.
  */
 const ENTRY_WRITE_ACTIONS: ReadonlySet<ContentAction> = new Set(['create', 'update', 'delete', 'publish']);
 
 /** The models of the request's schema view, with where their entries live (`homeOf`). */
-export type MeModels = { ids: readonly string[]; homeOf: SchemaById['homeOf'] };
+type MeModels = { ids: readonly string[]; homeOf: SchemaById['homeOf'] };
 
 /** The content actions this admin may perform on each model (the evaluator caches grants per request). */
 const modelPermissionsOf = async (

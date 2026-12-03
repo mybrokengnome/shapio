@@ -20,11 +20,11 @@ import { consumeLink, isLinkConfigured, linkNotConfigured, requestLink } from '.
 import { deleteAppUserInTransaction } from './appUsers.js';
 import { recordAudit } from './audit.js';
 
-/** App-user account flows behind /api/app-auth (ADR 0005, build plan §4.I2). No HTTP objects here. */
+/** App-user account flows behind /api/app-auth. No HTTP objects here. */
 
 const invalidCredentials = () => new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
 
-export const requireAppUserPrincipal = (principal: Principal): AppUserPrincipal => {
+const requireAppUserPrincipal = (principal: Principal): AppUserPrincipal => {
   if (principal.kind !== 'appUser') {
     throw new AppError(401, 'UNAUTHENTICATED', 'Sign in with an app-user access token');
   }
@@ -41,7 +41,7 @@ const appUserActor = (context: SiteActorContext, appUserId: string): SiteActorCo
  * not the address already had an account (`{ confirmationRequired: true }`), so sign-up cannot be used to
  * find out who has an account.
  */
-export type RegisterResult =
+type RegisterResult =
   { confirmationRequired: false; user: AppUserView; session: AppSession } | { confirmationRequired: true };
 
 const emailTaken = (cause: unknown) =>

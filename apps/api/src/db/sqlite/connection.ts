@@ -14,7 +14,7 @@ import {
 import { translateSqliteError } from './errors.js';
 import { registerFunctions } from './functions.js';
 
-export type ConnectionOptions = {
+type ConnectionOptions = {
   /** File path, or ':memory:'. */
   location: string;
   /** Key of the database's notification bus (the resolved file path). */

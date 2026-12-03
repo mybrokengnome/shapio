@@ -26,7 +26,7 @@ type DeliveryList = {
 };
 
 /**
- * Reading a family (plan polymorphic-types, D4, D5, D7): Products > Digital, Physical > Apparel. A route
+ * Reading a family: Products > Digital, Physical > Apparel. A route
  * lists its model and every kind below it, filtered, sorted and paged across kinds, each row in its own
  * shape with `__model`; nested routes resolve with and without IDs; a relation to Products accepts and
  * populates any kind.
@@ -125,7 +125,7 @@ describe('model inheritance: reading a family', () => {
     ids.d = (await publishNew('apparelItem', { name: 'D', price: 30, weight: 3, size: 'M' })).id;
     ids.e = (await publishNew('product', { name: 'E', price: 40 })).id;
     ids.f = (await publishNew('digitalProduct', { name: 'F', price: 50, url: 'f.pdf' })).id;
-    // Read on Products covers every kind (D8).
+    // Read on Products covers every kind.
     token = await createDeliveryToken(database.current.db, [{ modelId: product.definition.id }]);
   });
   afterAll(async () => {
@@ -348,7 +348,7 @@ describe('model inheritance: reading a family', () => {
     const { atVersions } = permissions;
     // Requests evaluate through `atVersions` when the evaluator has it; without it they call `evaluate`.
     permissions.atVersions = undefined;
-    // Grants flow down to every kind (D8), so a hidden kind needs a policy no role can express today.
+    // Grants flow down to every kind, so a hidden kind needs a policy no role can express today.
     permissions.evaluate = async (actor, request, executor) =>
       request.modelId === physical.definition.id && actor.kind === 'token'
         ? DENIED_POLICY

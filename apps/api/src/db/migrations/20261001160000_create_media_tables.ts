@@ -1,7 +1,7 @@
 import { sql, type CreateTableBuilder, type Kysely } from 'kysely';
 
 /**
- * Media library (package G): folders, assets, image variants, references from content and upload grants.
+ * Media library: folders, assets, image variants, references from content and upload grants.
  * Bytes live in a storage driver (local disk or S3-compatible); rows record which driver and key hold
  * each object, so `shapio media migrate` can move assets one at a time while the server keeps serving.
  */
@@ -115,7 +115,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
     .unique()
     .execute();
 
-  // Which entry heads use an asset ("used in", delete protection). Written by content saves (package E) in
+  // Which entry heads use an asset ("used in", delete protection). Written by content saves in
   // the head-moving transaction; `model_id` is denormalised for display.
   await db.schema
     .createTable('media_references')

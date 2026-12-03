@@ -4,8 +4,8 @@ import type { ToolContext } from './context.js';
 import { findDefinition, readSchema } from './definitions.js';
 import { DELIVERY_API_DOC } from './generated/deliveryApiDoc.js';
 
-export const SCHEMA_URI_TEMPLATE = 'shapio://schema/{apiKey}';
-export const DELIVERY_DOC_URI = 'shapio://docs/delivery-api';
+const SCHEMA_URI_TEMPLATE = 'shapio://schema/{apiKey}';
+const DELIVERY_DOC_URI = 'shapio://docs/delivery-api';
 
 /** Each definition in the pull format (`shapio schema pull`'s files), and the delivery API guide. */
 export const registerResources = ({ server, client }: ToolContext) => {

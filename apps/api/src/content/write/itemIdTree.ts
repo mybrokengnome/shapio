@@ -1,11 +1,12 @@
 import type { DefinitionLens, FieldDefinition, FieldLens } from '@shapio/schema';
 import { ITEM_ID_FIELD, ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { ComponentLookup } from '../itemIds.js';
 import { COMPONENT_KEY } from '../validator/index.js';
 
 /**
- * The IDs of the component instances a write sent (plan item-ids), for its response: the body's component
+ * The IDs of the component instances a write sent, for its response: the body's component
  * fields, in the caller's own API IDs, each instance as `{ id }` (dynamic-zone items with their `__component`)
  * and the component fields the caller sent inside it, nested the same way. Only what the body named: never a
  * field or an item the caller did not send. A caller that cannot read the entry learns the IDs of the items it
@@ -24,9 +25,6 @@ type Level = (key: string) =>
       inside: (item: Readonly<Record<string, unknown>>) => Level | undefined;
     }
   | undefined;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const kindOf = (field: FieldDefinition): 'single' | 'list' | 'zone' | undefined =>
   field.type === 'component'

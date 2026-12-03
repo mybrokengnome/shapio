@@ -32,21 +32,21 @@ import { buildSnapshot, type SchemaSnapshot } from '../../src/schema/snapshot.js
  */
 
 /** Deterministic UUIDs: uuid(1) = 00000000-0000-4000-8000-000000000001. */
-export const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 
 export const MODEL_ID = uuid(1);
-export const TARGET_IDS = [uuid(2), uuid(3)] as const;
-export const COMPONENT_IDS = [uuid(10), uuid(11), uuid(12)] as const;
+const TARGET_IDS = [uuid(2), uuid(3)] as const;
+const COMPONENT_IDS = [uuid(10), uuid(11), uuid(12)] as const;
 /** Field IDs start here; changes allocate fresh ones above `FRESH_FIELD_BASE`. */
 const FIELD_BASE = 0x100;
 const FRESH_FIELD_BASE = 0x10000;
 
-export const LOCALES: LocaleDefinition[] = [
+const LOCALES: LocaleDefinition[] = [
   { code: 'en', label: 'English', isDefault: true, fallbacks: [] },
   { code: 'fr', label: 'French', isDefault: false, fallbacks: ['en'] },
 ];
 
-export const ENUM_POOL = ['a', 'b', 'c', 'd', 'e'] as const;
+const ENUM_POOL = ['a', 'b', 'c', 'd', 'e'] as const;
 const API_KEY_POOL = [
   'alpha',
   'beta',
@@ -150,7 +150,7 @@ const flagsArb = (type: DataType, context: FieldContext) =>
   });
 
 /** A field of a given type (no ID, no API ID), or null when the type cannot be used here. */
-export const fieldOfTypeArb = (
+const fieldOfTypeArb = (
   type: DataType,
   context: FieldContext,
   relationTargets: readonly string[],
@@ -184,7 +184,7 @@ const DEFAULTS: Partial<Record<DataType, unknown>> = {
 };
 
 /** A field's default value, when one can be given: enums default to their first value. */
-export const defaultFor = (field: Record<string, unknown>): unknown => {
+const defaultFor = (field: Record<string, unknown>): unknown => {
   if (field.type === 'enum') {
     const settings = field.settings as { values: Array<{ value: string }>; multiple?: boolean };
     const first = settings.values[0]?.value;
@@ -229,7 +229,7 @@ const target = (index: number): SchemaDefinition =>
 const RELATION_TARGETS = [MODEL_ID, ...TARGET_IDS];
 
 /** Whether a schema is one the server would accept. */
-export const isValidSchema = (schema: Schema): boolean => validateSchema(definitionsOf(schema)).length === 0;
+const isValidSchema = (schema: Schema): boolean => validateSchema(definitionsOf(schema)).length === 0;
 
 /** A schema: 0–3 components (component k may embed components above it), then the model. */
 export const schemaArb: fc.Arbitrary<Schema> = fc
@@ -484,7 +484,7 @@ const liveSchemaOf = (schema: Schema): Schema => {
   return live;
 };
 
-export const canonicalData = (schema: Schema, raw: Readonly<ContentData>): ContentData => {
+const canonicalData = (schema: Schema, raw: Readonly<ContentData>): ContentData => {
   const validator = validatorOf(liveSchemaOf(schema));
   let data: ContentData = { ...raw };
   for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -507,13 +507,13 @@ export const dataArb = (schema: Schema): fc.Arbitrary<ContentData> =>
   fieldsDataArb(schema.model, schema, 0).map((raw) => canonicalData(schema, raw as ContentData));
 
 /** Whether data passes the schema's validator (required not enforced, as activation's checks). */
-export const isValidData = (schema: Schema, data: Readonly<ContentData>): boolean =>
+const isValidData = (schema: Schema, data: Readonly<ContentData>): boolean =>
   validatorOf(schema).validate(data, { skipRequired: true }).issues.length === 0;
 
 // ---------------------------------------------------------------------------------------------------------
 // Changes
 
-export const CHANGE_OPS = [
+const CHANGE_OPS = [
   'renameField',
   'renameDefinition',
   'reorder',
@@ -545,15 +545,7 @@ export const TRANSPARENT_OPS: readonly ChangeOp[] = [
   'addField',
 ];
 
-export const FLAGS = [
-  'required',
-  'unique',
-  'public',
-  'deprecated',
-  'localized',
-  'filterable',
-  'sortable',
-] as const;
+const FLAGS = ['required', 'unique', 'public', 'deprecated', 'localized', 'filterable', 'sortable'] as const;
 
 /** An abstract change: picks are taken modulo what exists when it is applied, so it shrinks well. */
 export type Change = {
@@ -710,7 +702,7 @@ const typedEditable = (schema: Schema, change: Change): Editable | null => {
   return pick === undefined ? null : editableOf(schema, pick);
 };
 
-export const applyChange = (schema: Schema, change: Change): Schema | null => {
+const applyChange = (schema: Schema, change: Change): Schema | null => {
   const editable = typedEditable(schema, change);
   if (!editable) {
     return null;
@@ -966,14 +958,14 @@ export const migrate = (previous: Schema, next: Schema, data: Readonly<ContentDa
   migrateHeads(previous, next, { en: data })?.en ?? null;
 
 /** Draft data per locale (an entry's heads). */
-export type Heads = Record<string, ContentData>;
+type Heads = Record<string, ContentData>;
 
 /**
  * `migrate` for every head of one entry together (entry-level conversions: a field or model that stops being
  * localized unifies or drops locales; a model without drafts publishes them). The draft heads come back by
  * locale; null when the activation is refused for any of them.
  */
-export const migrateHeads = (previous: Schema, next: Schema, heads: Readonly<Heads>): Heads | null => {
+const migrateHeads = (previous: Schema, next: Schema, heads: Readonly<Heads>): Heads | null => {
   const changed = changedDefinition(previous, next);
   if (!changed) {
     return structuredClone(heads);
@@ -1027,7 +1019,7 @@ export const replayHeads = (
 };
 
 /**
- * One entry's heads in both locales, as storage holds them (ADR 0004): shared fields hold the same value in
+ * One entry's heads in both locales, as storage holds them: shared fields hold the same value in
  * every locale, per-locale fields their own. A model that is not localized has one head.
  */
 export const headsArb = (schema: Schema): fc.Arbitrary<Heads> =>
@@ -1049,7 +1041,7 @@ export const headsArb = (schema: Schema): fc.Arbitrary<Heads> =>
   });
 
 /** The versions a change sequence goes through (V first, today last) and the data at each. */
-export type History = { versions: Schema[]; data: ContentData[]; applied: Change[] };
+type History = { versions: Schema[]; data: ContentData[]; applied: Change[] };
 
 /**
  * Applies the changes in order, each as its own activation, migrating `data` through each. A change that does
@@ -1131,10 +1123,10 @@ const describeField = (field: FieldDefinition): string => {
   return `${field.apiKey}#${field.id.slice(-4)}:${bits.join(' ')}`;
 };
 
-export const describeDefinition = (definition: SchemaDefinition): string =>
+const describeDefinition = (definition: SchemaDefinition): string =>
   `${definition.apiKey}#${definition.id.slice(-2)}{${definition.fields.map(describeField).join('; ')}}`;
 
-export const describeSchema = (schema: Schema): string =>
+const describeSchema = (schema: Schema): string =>
   [schema.model, ...schema.components].map(describeDefinition).join(' | ');
 
 export const describeVersions = (versions: readonly Schema[]): string =>

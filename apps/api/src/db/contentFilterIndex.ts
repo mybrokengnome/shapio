@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { sql } from 'kysely';
+import { backoffDelayMs } from '../helpers/backoff.js';
 import { sleep } from '../helpers/sleep.js';
 import type { ContentIndexForm } from './contentIndexForm.js';
 import { currentDialect } from './dialect.js';
@@ -7,7 +8,7 @@ import { isLockTimeout, isUndefinedColumn } from './sql/errors.js';
 import type { Database } from './index.js';
 
 /**
- * `entry_heads.filter_data` and its containment index (ADR 0001, "Filter data"; PostgreSQL only).
+ * `entry_heads.filter_data` and its containment index (PostgreSQL only).
  *
  * The migration `20261112120000_entry_heads_scalars_gin` creates the function `shapio_scalar_fields(jsonb)` and
  * the trigger function. On an empty table (a new install) it also adds the column (nullable), the trigger
@@ -34,9 +35,9 @@ export const DOCUMENT_INDEX = 'entry_heads_data_gin';
 /** An index an unreleased draft of the migration built; dropped with the whole-document index. */
 export const DRAFT_SCALARS_INDEX = 'entry_heads_scalars_gin';
 export const FILTER_CHECK = 'entry_heads_filter_data_present';
-export const FILTER_TRIGGER = 'entry_heads_filter_data';
+const FILTER_TRIGGER = 'entry_heads_filter_data';
 /** Created by the migration, with the function, on every database. */
-export const FILTER_TRIGGER_FUNCTION = 'shapio_entry_heads_filter_data';
+const FILTER_TRIGGER_FUNCTION = 'shapio_entry_heads_filter_data';
 
 /** How often a process still on the old form looks at the catalog again. */
 export const CONTENT_INDEX_RECHECK_MS = 60_000;
@@ -45,10 +46,11 @@ export const CONTENT_INDEX_RECHECK_MS = 60_000;
  * How long one attempt to add the check waits for its table lock. While it waits, every query on `entry_heads`
  * queues behind it, so it gives up quickly and tries again later (`addFilterCheckNotValid`).
  */
-export const LOCK_ATTEMPT_TIMEOUT_MS = 150;
+const LOCK_ATTEMPT_TIMEOUT_MS = 150;
 /** Attempts to add the check before the job is rescheduled (`EntryHeadsLockBusyError`). */
 const LOCK_ATTEMPTS = 8;
-/** The longest pause between two attempts (jittered, doubling from 100 ms). */
+/** The pause between two attempts: jittered, doubling from 100 ms, at most 5 s. */
+const LOCK_RETRY_BASE_PAUSE_MS = 100;
 const LOCK_RETRY_MAX_PAUSE_MS = 5_000;
 
 export type HeadKey = { entryId: string; locale: string; state: string };
@@ -103,7 +105,7 @@ export const hasMissingFilterData = async (db: Database): Promise<boolean> => {
   return rows[0]?.missing ?? true;
 };
 
-export type CheckState = 'missing' | 'notValid' | 'valid';
+type CheckState = 'missing' | 'notValid' | 'valid';
 
 export const filterCheckState = async (db: Database): Promise<CheckState> => {
   const { rows } = await sql<{ valid: boolean }>`
@@ -124,12 +126,7 @@ export class EntryHeadsLockBusyError extends Error {
   }
 }
 
-const lockRetryPause = (attempt: number) => {
-  const ceiling = Math.min(LOCK_RETRY_MAX_PAUSE_MS, 100 * 2 ** (attempt - 1));
-  return Math.round(ceiling / 2 + (Math.random() * ceiling) / 2);
-};
-
-export type LockAttempts = { attempts?: number; signal?: AbortSignal };
+type LockAttempts = { attempts?: number; signal?: AbortSignal };
 
 /**
  * Runs `statements` in a short transaction that needs ACCESS EXCLUSIVE on `entry_heads` for a moment. The lock
@@ -160,7 +157,7 @@ const withPoliteLock = async (
       lastError = error;
     }
     if (attempt < attempts) {
-      await sleep(lockRetryPause(attempt), signal);
+      await sleep(backoffDelayMs(attempt, LOCK_RETRY_BASE_PAUSE_MS, LOCK_RETRY_MAX_PAUSE_MS), signal);
     }
   }
   throw new EntryHeadsLockBusyError(
@@ -304,7 +301,7 @@ export type ContentIndexWatch = {
   stop: () => void;
 };
 
-export type ContentIndexWatchOptions = {
+type ContentIndexWatchOptions = {
   /**
    * Called after every catalog read (at the start and on each re-check) with the form it found, so the caller
    * can keep the jobs that finish the switch queued (an older worker in a rolling upgrade can refuse them).

@@ -39,7 +39,7 @@ const translateKey = i18next.t.bind(i18next) as unknown as (
   values?: Readonly<Record<string, string | number>>,
 ) => string;
 
-/** The limited capabilities an editor gets (ADR 0009): locale, entry, media picking, translation. */
+/** The limited capabilities an editor gets: locale, entry, media picking, translation. */
 export const toEditorContext = (environment: FieldsEnvironment): EditorContext => ({
   locale: environment.locale,
   entryId: environment.entryId,

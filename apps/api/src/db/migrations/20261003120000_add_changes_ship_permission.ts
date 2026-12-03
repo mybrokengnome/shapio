@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * `changes.ship` (agentic plan §I): shipping a change set (and scheduling a ship) becomes its own global
+ * `changes.ship`: shipping a change set (and scheduling a ship) becomes its own global
  * action, split from `changes.manage`, so a role can prepare change sets without being able to make them
  * live. Every role that holds `changes.manage` today keeps what it could do: it gets `changes.ship` too.
  * The permissions version moves only when grants changed, so running instances reload exactly then.

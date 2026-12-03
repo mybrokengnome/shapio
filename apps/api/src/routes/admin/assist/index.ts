@@ -6,7 +6,7 @@ import { createPerActorRateLimit } from '../rateLimits.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/assist (plan agentic-ecosystem §A0, §I). Agents propose, people ship: every action returns a
+ * /api/admin/assist. Agents propose, people ship: every action returns a
  * proposal or writes drafts into a change set; nothing publishes. With AI_PROVIDER unset only `GET /status`
  * exists (it answers `enabled: false`) and no request ever reaches a model provider.
  * Permissions are those of what each action maps to: media (alt text), the model's read/update (summarize,

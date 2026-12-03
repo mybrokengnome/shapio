@@ -5,8 +5,8 @@ import type { AppRolePermissions, AppRoles, DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 export type AppRoleRow = Selectable<AppRoles>;
-export type NewAppRole = Insertable<AppRoles>;
-export type NewAppRolePermission = Insertable<AppRolePermissions>;
+type NewAppRole = Insertable<AppRoles>;
+type NewAppRolePermission = Insertable<AppRolePermissions>;
 
 const PERMISSION_COLUMNS = ['role_id', 'action', 'model_id', 'condition', 'field_ids'] as const;
 

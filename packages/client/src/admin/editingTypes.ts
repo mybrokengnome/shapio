@@ -1,5 +1,5 @@
 /**
- * Shapes of the entry document's endpoints (editor experience, E0b): publish pre-flight, content health
+ * Shapes of the entry document's endpoints: publish pre-flight, content health
  * findings, presence and per-model counts. Sentences are never sent: the admin builds them from `rule` and
  * `params` with its translations.
  */

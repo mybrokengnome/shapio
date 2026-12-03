@@ -7,7 +7,7 @@ import { contentDialect } from './currentDialect.js';
 import type { ContentSqlDialect } from './dialect/types.js';
 
 /**
- * Policies in content queries (ADR 0005): row filters compile to SQL here (and only here); masks decide
+ * Policies in content queries: row filters compile to SQL here (and only here); masks decide
  * which fields a caller sees, may filter on and may write. Row-filter conditions are an enumerated set,
  * never free-form expressions.
  */
@@ -151,7 +151,7 @@ export const assertAllowed = (policy: Policy, what: string): void => {
   }
 };
 
-/** Writes may only touch fields in the write mask (ADR 0005: 403, never a silent drop). */
+/** Writes may only touch fields in the write mask (403, never a silent drop). */
 export const assertWritable = (
   mask: FieldMask,
   fields: readonly FieldDefinition[],

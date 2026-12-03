@@ -36,14 +36,14 @@ import type { SiteActorContext, SiteRef } from './actorContext.js';
 import { recordAudit } from './audit.js';
 
 /**
- * Environments (plan promotion §4.2): the upstream instances a workspace pulls change sets from. The read
+ * Environments: the upstream instances a workspace pulls change sets from. The read
  * token is write-only, as deployment connection secrets are: stored encrypted (`secretBox`) or as a
  * `${ENV:NAME}` reference, reported as set or not, never returned, logged or put in a job payload. The URL
  * must be https; plain http only to a private address the operator's allowlist and the row's opt-in allow.
  * This instance itself is refused (`ENVIRONMENT_IS_SELF`), and so is another workspace of it
  * (`ENVIRONMENT_SAME_INSTANCE`: entry IDs are unique per instance, so such a pull could only conflict).
  */
-export type EnvironmentView = {
+type EnvironmentView = {
   id: string;
   name: string;
   position: number;
@@ -65,7 +65,7 @@ export type EnvironmentView = {
   version: number;
 };
 
-export type EnvironmentInput = {
+type EnvironmentInput = {
   name: string;
   url: string;
   upstreamSiteKey: string;
@@ -164,8 +164,8 @@ const normalizedUrlOf = (value: string): string | undefined => {
 type TokenBinding = { url: string; siteKey: string };
 
 /**
- * A token variable may only be sent to the URL the operator bound it to (`SHAPIO_UPSTREAM_URL_<NAME>`, security
- * review N1), by the workspace the operator bound it to (`SHAPIO_UPSTREAM_WORKSPACE_<NAME>`, review M1). Checked
+ * A token variable may only be sent to the URL the operator bound it to (`SHAPIO_UPSTREAM_URL_<NAME>`),
+ * by the workspace the operator bound it to (`SHAPIO_UPSTREAM_WORKSPACE_<NAME>`). Checked
  * when an environment is saved, tested and used; one answer whichever part fails.
  */
 const assertTokenBound = (runtime: PublishingRuntime, variable: string, binding: TokenBinding) => {

@@ -12,7 +12,7 @@ import { isExportOnlyPrincipal } from '../services/exportOnlyPrincipal.js';
 import { getRequestPermissions, getRequestState } from './requestState.js';
 
 /** `appToken`: an app-user JWT, resolved by plugins/appUserAuth.ts. */
-export type AuthMethod = 'none' | 'session' | 'token' | 'appToken';
+type AuthMethod = 'none' | 'session' | 'token' | 'appToken';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -127,7 +127,7 @@ export const adminSessionPlugin = fp<AdminSessionOptions>(
       }
     });
 
-    // An export-only credential (roles holding nothing but `changes.export`, plan promotion §8) reaches the
+    // An export-only credential (roles holding nothing but `changes.export`) reaches the
     // export routes and nothing else, whatever a route's own guard says: one check for every route. The probes
     // need no identity and stay open. A person signed in with such an account may still read their own
     // session (`GET /auth/me`, which also hands the admin its CSRF token) and sign out.

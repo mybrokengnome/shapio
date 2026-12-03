@@ -20,14 +20,14 @@ import { assertLocale } from './entrySource.js';
 import { resolveSuggestTarget } from './suggestTarget.js';
 
 /**
- * Content-ops (plan §I): a job that works through up to 50 open health findings of one rule and proposes
+ * Content-ops: a job that works through up to 50 open health findings of one rule and proposes
  * fixes. `altMissing` proposes library alt texts as a review list (nothing is written; the person applies
  * each through the media update API); `localeMissing` writes missing locale drafts through the normal save
  * path into one change set (`source: 'assist'`). `requiredEmpty` (the health rule's findings) and `fieldEmpty`
  * (one field of one content type) propose values for empty fields as a review list; each accept saves them into
  * the entry's draft and the run's change set (`services/assist/fillAccept.ts`). Nothing is published.
  */
-export type ContentOpsInput = {
+type ContentOpsInput = {
   rule: ContentOpsRule;
   /** Only findings of this model. */
   modelKey?: string | undefined;
@@ -148,7 +148,7 @@ export const proposeContentOps = async (
   return { runId };
 };
 
-export type ContentOpsRunView = {
+type ContentOpsRunView = {
   runId: string;
   rule: ContentOpsRule;
   status: 'queued' | 'running' | 'succeeded' | 'failed';

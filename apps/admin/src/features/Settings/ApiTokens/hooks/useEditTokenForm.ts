@@ -13,7 +13,7 @@ import {
 
 const editTokenSchema = z.object({ pinnedSchemaVersion: pinnedSchemaVersionField() });
 
-export type EditTokenValues = z.infer<typeof editTokenSchema>;
+type EditTokenValues = z.infer<typeof editTokenSchema>;
 
 /** The edit form of one token (its schema version pin), reset to the token each time the sheet opens. */
 export const useEditTokenForm = (

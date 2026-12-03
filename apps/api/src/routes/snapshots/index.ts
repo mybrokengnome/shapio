@@ -4,7 +4,7 @@ import { declareSiteScope } from '../../plugins/siteResolution.js';
 import { currentSnapshotSchema, snapshotChangesSchema } from './schemas.js';
 
 /**
- * /api/snapshots: publication snapshots for delivery callers (plan developer-face §5). Same credentials as
+ * /api/snapshots: publication snapshots for delivery callers. Same credentials as
  * `/api/content` (delivery tokens, app users, anonymous callers per the `public` role); only models the
  * caller may read are reported.
  */

@@ -4,7 +4,7 @@ import { ADMIN_URL } from './support/constants';
 import { adminRequest, signInAsOwner } from './support/session';
 
 /**
- * Pinning an API token to a schema version (plan schema-lenses): the token's edit sheet pins it to the
+ * Pinning an API token to a schema version: the token's edit sheet pins it to the
  * current version with one click, the list says "Pinned to schema version N", and clearing the field takes
  * the token back to today's shape. Captured at 1440 and 390 in light and dark with axe.
  */

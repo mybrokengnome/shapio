@@ -36,7 +36,7 @@ declare module 'fastify' {
  * `422`, and every schema version and lens error). A `400`, `401`, `403`, `404` or anything else never does: a
  * caller with no grant learns nothing about the schema from it.
  */
-export const answersAuthorizedCaller = (statusCode: number, errorCode: string | null): boolean =>
+const answersAuthorizedCaller = (statusCode: number, errorCode: string | null): boolean =>
   statusCode < 400 ||
   statusCode === 409 ||
   statusCode === 422 ||
@@ -68,7 +68,7 @@ export const isSchemaLensPath = (path: string, apiPrefix: string): boolean => {
 };
 
 /**
- * Schema lenses (plan schema-lenses): reads the schema version a delivery, preview, snapshot, contract or
+ * Schema lenses: reads the schema version a delivery, preview, snapshot, contract or
  * GraphQL request names, from `?schemaVersion=` or the `Shapio-Schema-Version` header, and removes the
  * parameter from the parsed query so a route's strict querystring schema never sees it. Building the lens is
  * the content context's work (`controllers/contentContext.ts`); this only reads. Answers of those requests to a

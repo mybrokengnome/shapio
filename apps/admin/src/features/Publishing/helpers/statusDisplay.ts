@@ -28,10 +28,10 @@ const RUN_DISPLAY = {
   unknown: { labelKey: 'publishing.deployments.statuses.unknown', tone: 'muted' },
 } as const satisfies Record<string, Display>;
 
-export type RunDisplay = (typeof RUN_DISPLAY)[keyof typeof RUN_DISPLAY];
+type RunDisplay = (typeof RUN_DISPLAY)[keyof typeof RUN_DISPLAY];
 
 /**
- * A run's label, honest about what Shapio actually knows (brief §7: never show a success that didn't
+ * A run's label, honest about what Shapio actually knows (never show a success that didn't
  * happen). A trigger without a completion report reads "Trigger sent · completion unknown", not "Deployed";
  * GitHub "deploys" by committing, so its success reads "Committed".
  */

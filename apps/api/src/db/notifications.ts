@@ -9,7 +9,7 @@ import { notificationKeyOf } from './sqlite/driver.js';
 import type { DB } from './types.js';
 
 /**
- * LISTEN/NOTIFY primitives (ADR 0002). Notifications are an optimization only: a listener can miss
+ * LISTEN/NOTIFY primitives. Notifications are an optimization only: a listener can miss
  * messages while disconnected, so every consumer must also check a durable version. Callers get an
  * `onConnect` callback after every (re)connect to resynchronize for anything missed in between.
  *
@@ -45,7 +45,7 @@ export type NotificationListener = {
   isConnected: () => boolean;
 };
 
-export type NotificationListenerOptions = {
+type NotificationListenerOptions = {
   connectionString: string;
   channels: readonly string[];
   onNotification: (channel: string, payload: string | undefined) => void;
@@ -61,7 +61,7 @@ export type NotificationListenerOptions = {
 };
 
 /** MySQL: notifications from other processes arrive within this many milliseconds. */
-export const DEFAULT_NOTIFY_POLL_MS = 250;
+const DEFAULT_NOTIFY_POLL_MS = 250;
 
 /** SQLite: a subscription to the in-process bus of the database file; connected until closed. */
 const createSqliteNotificationListener = (options: NotificationListenerOptions): NotificationListener => {

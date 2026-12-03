@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { setPublicGrants } from './appUsers.js';
 import { createDefinition, expectStatus, runContentSchemaJobs } from './content.js';
 import { entryState } from './itemModelProbes.js';
@@ -13,9 +14,6 @@ import {
 } from './itemModelWorld.js';
 
 type Json = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const stripIds = (value: unknown): unknown =>
   Array.isArray(value)
@@ -484,8 +482,8 @@ export const targetSwapProblems = async (w: World): Promise<Problem[]> => {
  * values, accepted when the write only adds items (every stored item still claimed by id or content), refused with
  * UNKNOWN_ITEM_ID when a stored item would be left unclaimed (the two replace cases), and nothing is written then.
  */
-export type CopyMoveVariant = 'otherReplace' | 'otherAppend' | 'fieldReplace' | 'fieldAppend' | 'move';
-export const COPY_MOVE_VARIANTS: readonly CopyMoveVariant[] = [
+type CopyMoveVariant = 'otherReplace' | 'otherAppend' | 'fieldReplace' | 'fieldAppend' | 'move';
+const COPY_MOVE_VARIANTS: readonly CopyMoveVariant[] = [
   'otherReplace',
   'otherAppend',
   'fieldReplace',

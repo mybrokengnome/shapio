@@ -4,7 +4,7 @@ import * as adminRolesRepository from '../repositories/adminRoles.js';
 import { createLru } from '../schema/lens/lru.js';
 
 /**
- * An export-only principal (plan promotion §8, security review L3): an admin API token, or an admin, whose
+ * An export-only principal: an admin API token, or an admin, whose
  * roles hold `changes.export` and nothing else. Such a credential is what another instance stores to pull
  * change sets, so it may call `/api/admin/promotion-export/*` and nothing more (enforced centrally in
  * plugins/adminSession.ts). An admin's roles on every workspace count: the account is export-only only when
@@ -15,7 +15,7 @@ const CACHE_CAPACITY = 1000;
 /** Role sets already decided, with the permissions version they were decided at. */
 const decided = createLru<string, { permissionsVersion: number; exportOnly: boolean }>(CACHE_CAPACITY);
 
-export const roleIdsOfPrincipal = (principal: Principal): readonly string[] => {
+const roleIdsOfPrincipal = (principal: Principal): readonly string[] => {
   switch (principal.kind) {
     case 'admin':
       return [...new Set(principal.assignments.map((assignment) => assignment.roleId))];

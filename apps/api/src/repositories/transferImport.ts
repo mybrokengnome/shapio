@@ -17,7 +17,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 const nullableStamp = (text: string | null) => (text === null ? null : timestampParam(text));
 
 /**
- * Writes and lookups behind `POST /api/admin/transfer/import` (package L). Imports preserve IDs and
+ * Writes and lookups behind `POST /api/admin/transfer/import`. Imports preserve IDs and
  * timestamps, so these inserts take them explicitly where the regular repositories let the database
  * choose. Everything else (relation edges, media references, the unique registry, the publication log)
  * goes through the same primitives as every content write.
@@ -72,7 +72,7 @@ export const lockEntry = (id: string, trx: Transaction<DB>) =>
     .forUpdate()
     .executeTakeFirst();
 
-export type ImportedEntryRow = {
+type ImportedEntryRow = {
   id: string;
   modelId: string;
   /** The root of the model's family (the model itself for a root): where a home workspace is stored. */
@@ -91,7 +91,7 @@ export type ImportedEntryRow = {
  * Rows `insertEntries` refused: a type homed in another workspace, a model the site may not use, or a family
  * that changed since the caller read its schema (`moved`: read the schema again and retry).
  */
-export type RefusedEntryRows = { homedElsewhere: Set<string>; outOfScope: Set<string>; moved: Set<string> };
+type RefusedEntryRows = { homedElsewhere: Set<string>; outOfScope: Set<string>; moved: Set<string> };
 
 const noneRefused = (): RefusedEntryRows => ({
   homedElsewhere: new Set(),
@@ -104,9 +104,9 @@ const versionOf = (row: ImportedEntryRow) =>
   row.family.find((member) => member.modelId === row.modelId)?.version ?? -1;
 
 /**
- * The model and its family's root, only if the site may hold entries of it: the model shared or the site's own
- * (plan site-schema), and the root without a home workspace or with this site as its home (plan shared-content
- * D5, D9). The home is stored on the root only, so a child kind is covered through its root; the model must
+ * The model and its family's root, only if the site may hold entries of it: the model shared or the site's own,
+ * and the root without a home workspace or with this site as its home. The
+ * home is stored on the root only, so a child kind is covered through its root; the model must
  * still be at the version the caller read, so its family (and its root) is the one the caller named.
  */
 const modelInScope = (row: ImportedEntryRow, siteId: string) => (eb: ExpressionBuilder<DB, 'entries'>) =>
@@ -143,7 +143,7 @@ const insertAllowed = async (
 ): Promise<RefusedEntryRows> => {
   const refused = noneRefused();
   // Held until commit: a home, scope, or family change (an update of these rows) waits for this insert, or
-  // committed before it and is read here, so no row lands outside its type's home (plan shared-content D9).
+  // committed before it and is read here, so no row lands outside its type's home.
   const active = new Map(
     (
       await trx
@@ -291,7 +291,7 @@ export const insertRevision = (
     })
     .execute();
 
-export type ImportedHead = {
+type ImportedHead = {
   entryId: string;
   modelId: string;
   locale: string;
@@ -372,8 +372,6 @@ export const findAssets = (ids: readonly string[], executor: Executor = db) =>
         .select(['id', 'site_id', 'storage_key', 'checksum_sha256', 'deleted_at'])
         .where('id', 'in', ids)
         .execute();
-
-export type TargetAssetRow = Awaited<ReturnType<typeof findAssets>>[number];
 
 export const insertAsset = (
   asset: Insertable<MediaAssets> & { created_at: string; updated_at: string },

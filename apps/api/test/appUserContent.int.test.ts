@@ -25,7 +25,7 @@ type DeliveryList = { data: Array<Record<string, unknown>> };
 type WriteBody = { data: { id: string; version: number; status: string } & Record<string, unknown> };
 
 /**
- * Brief §10 authorization tests extended to app users and anonymous callers (build plan §4.I3–I4): the
+ * Authorization tests for app users and anonymous callers: the
  * `public` and `authenticated` app roles, delivery field masks, owner-only writes through the delivery API.
  */
 describe('app users and the delivery API', () => {

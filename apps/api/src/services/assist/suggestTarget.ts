@@ -12,7 +12,7 @@ import { isMissingValue } from '../../content/validator/index.js';
 import type { ContentData } from '../../db/contentData.js';
 import { AppError } from '../../helpers/appError.js';
 
-/** Field types a suggestion can be written for (plan write-and-fill §2). */
+/** Field types a suggestion can be written for. */
 export type SuggestibleType = 'string' | 'text' | 'enum';
 const SUGGESTIBLE_TYPES: ReadonlySet<string> = new Set<SuggestibleType>(['string', 'text', 'enum']);
 
@@ -31,7 +31,7 @@ export type SuggestTarget = {
   softMaxLength?: number;
 };
 
-export const notSuggestible = (fieldPath: string, reason: string) =>
+const notSuggestible = (fieldPath: string, reason: string) =>
   new AppError(400, 'ASSIST_FIELD_NOT_SUGGESTIBLE', `"${fieldPath}" cannot get a suggestion: ${reason}`, {
     field: fieldPath,
   });

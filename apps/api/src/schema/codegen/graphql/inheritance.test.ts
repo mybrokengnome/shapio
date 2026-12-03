@@ -294,7 +294,7 @@ describe('GraphQL interfaces for models with children', () => {
     expect(isInputObjectType(input) && String(input.getFields().tone?.type)).toBe('ProductToneEnum');
   });
 
-  it('prints the family (the SDL reviewed in the plan)', () => {
+  it('prints the family SDL', () => {
     const printed = ['ProductInterface', 'PhysicalProductInterface', 'Product', 'DigitalProduct', 'Apparel']
       .map((name) => printType(schema.getType(name)!))
       .join('\n\n');
@@ -338,7 +338,7 @@ describe('GraphQL interfaces under a delivery caller', () => {
     expect(Object.keys(masked.getQueryType()?.getFields() ?? {})).not.toContain('products');
   });
 
-  it('keeps every interface field on each readable kind when a child grant widens a parent grant (D8)', async () => {
+  it('keeps every interface field on each readable kind when a child grant widens a parent grant', async () => {
     // A grant on Products applies to every kind (the evaluator adds ancestors' grants); Digital adds its own.
     const masked = await deliverySchema({
       [`read:${IDS.product}`]: allow(SHARED),

@@ -9,7 +9,7 @@ import { Schema } from '@/features/Develop/Schema';
 import { Snapshots } from '@/features/Develop/Snapshots';
 import { Detail as SnapshotDetail } from '@/features/Develop/Snapshots/Detail';
 
-/** The developer pages (plan developer-face §2), loaded together on the first visit to one of them. */
+/** The developer pages, loaded together on the first visit to one of them. */
 export const developLazyRoutes = {
   changes: createLazyRoute('/app/changes')({ component: Changes }),
   changeSet: createLazyRoute('/app/changes/$changeSetId')({ component: ChangeSet }),

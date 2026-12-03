@@ -1,7 +1,7 @@
 import type { Kysely } from 'kysely';
 
 /**
- * MySQL only (plan shared-content, D8): its twin drops the foreign key from `relation_edges.target_entry_id` to
+ * MySQL only: its twin drops the foreign key from `relation_edges.target_entry_id` to
  * `entries`. On MySQL that key's check holds a shared lock on the linked entry's row until the linking
  * transaction commits, so a long change set ship or import in a workspace that links a shared entry would hold
  * back every edit of that entry in its home. PostgreSQL checks the key with a lock that never conflicts with an

@@ -33,7 +33,7 @@ const title = {
 const summary = { apiKey: 'summary', label: 'Summary', type: 'text' };
 
 /**
- * Reading through an interface (plan interfaces, D4, D6): Featurable is implemented by Post (localized, with a
+ * Reading through an interface: Featurable is implemented by Post (localized, with a
  * Guide kind), BlogPost, and the About singleton; Digital is not a member. Every member holds `title` under
  * its own field ID. The list filters, sorts, searches and pages across members; relations to Featurable and
  * to any entry accept, refuse and populate by membership.

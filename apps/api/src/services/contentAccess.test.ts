@@ -60,7 +60,7 @@ const codeOf = async (call: Promise<unknown>) =>
     (error: { code?: string }) => error.code,
   );
 
-describe('writes to shared entries (plan shared-content, D5)', () => {
+describe('writes to shared entries', () => {
   it('refuses every action but read from another workspace, before evaluating any role', async () => {
     const { context, evaluate } = contextOn(READER);
     for (const action of ['create', 'update', 'delete', 'publish'] as const) {

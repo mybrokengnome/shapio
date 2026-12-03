@@ -11,7 +11,7 @@ export const MAX_ITEMS_PER_SET = 2000;
 
 export type PublishItem = { key: string; modelKey: string; entryId: string; locale: string | null };
 
-export type ChangeSetOutcome = { added: number; failed: Array<{ key: string; message: string }> };
+type ChangeSetOutcome = { added: number; failed: Array<{ key: string; message: string }> };
 
 /** Publish items that are not in a change set yet, in plan order. */
 export const pendingPublishItems = (
@@ -96,7 +96,7 @@ export const changeSetUrl = (baseUrl: string, id: string, site: string | null) =
   `${baseUrl.replace(/\/+$/, '')}/admin/${site ? `s/${encodeURIComponent(site)}/` : ''}changes/${encodeURIComponent(id)}`;
 
 /**
- * When the import's workspace requires approval before a change set ships (plan approval), the line that says
+ * When the import's workspace requires approval before a change set ships, the line that says
  * so; null when it does not. `site` is the import's workspace key (null: the primary workspace).
  */
 export const approvalNotice = async (client: ShapioClient, site: string | null): Promise<string | null> => {

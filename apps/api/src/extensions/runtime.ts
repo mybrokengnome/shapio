@@ -16,7 +16,7 @@ import type { ExtensionRoute, ExtensionServices } from './public.js';
 import { createExtensionServices, toHostConfig } from './services.js';
 
 /**
- * One process's extensions (ADR 0009): the loaded project config with its services constructed once, its
+ * One process's extensions: the loaded project config with its services constructed once, its
  * hooks registered on a content hook engine, and its jobs and outbox subscriber for the worker. The API and
  * the worker (inline or dedicated) build it from the same config, so a scheduled or release publish runs
  * the same hooks as a REST or GraphQL one.

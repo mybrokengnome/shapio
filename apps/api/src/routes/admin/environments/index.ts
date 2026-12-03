@@ -6,7 +6,7 @@ import { createOutboundPromotionLimit } from './outboundLimit.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/environments (plan promotion §4.2): the upstreams this workspace pulls change sets from.
+ * /api/admin/environments: the upstreams this workspace pulls change sets from.
  * Managing them needs `deployments.manage`; reading them, their incoming sets and a dry run need
  * `changes.manage` (the dry run's plan also checks the rights the set needs, with the caller's grants).
  */

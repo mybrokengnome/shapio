@@ -4,14 +4,14 @@ import { describeError } from '../helpers/errors.js';
 import * as outboxEventsRepository from '../repositories/outboxEvents.js';
 import type { JobLogger, OutboxSubscriber } from './types.js';
 
-export type OutboxEventInput = {
+type OutboxEventInput = {
   /** Catalog name, e.g. `entry.published`, `schema.activated`. */
   type: string;
   aggregateType: string;
   aggregateId: string;
   payload?: Record<string, unknown>;
   /**
-   * The site the event is about (sites plan §H): site webhooks and deployments only see their site's events.
+   * The site the event is about: site webhooks and deployments only see their site's events.
    * Null: a network event (schema, locales, users), seen by every site's subscribers. Required, so every
    * event says which it is.
    */
@@ -24,7 +24,7 @@ const MAX_EVENTS_PER_PASS = 100;
 
 /**
  * Records a domain event in the caller's transaction. It is dispatched only if that transaction commits,
- * and is never lost if it does (transactional outbox, ADR 0007).
+ * and is never lost if it does (transactional outbox).
  */
 export const writeOutboxEvent = (trx: Transaction<DB>, event: OutboxEventInput) =>
   outboxEventsRepository.insert(

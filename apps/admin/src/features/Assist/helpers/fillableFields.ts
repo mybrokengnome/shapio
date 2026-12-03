@@ -3,7 +3,7 @@ import { isSuggestible } from '@/fields/helpers/assistEligibility';
 import { liveFields } from '@/fields/helpers/formValues';
 
 /** A field a fill run can propose values for: its JSON pointer and how to name it ("SEO › Title"). */
-export type FillableField = { path: string; label: string };
+type FillableField = { path: string; label: string };
 
 /**
  * The fields of a content type that "Fill in…" offers: suggestible top-level fields and the suggestible

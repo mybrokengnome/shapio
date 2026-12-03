@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useMe } from '@/api/auth';
 import { useDefinitions } from '@/api/schema';
 
-/** A content type's home workspace, when it is not this one (plan shared-content, D10). */
+/** A content type's home workspace, when it is not this one. */
 export type SharedEntryHome = NonNullable<DefinitionHome> & {
   /** The admin holds a role there, so a link can open the entries in it. */
   canOpen: boolean;

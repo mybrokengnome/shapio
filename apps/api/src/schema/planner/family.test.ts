@@ -4,7 +4,7 @@ import { fieldIndexName } from '../../content/compiler/expressions.js';
 import { buildChangePlan, type PlanInput } from './plan.js';
 import type { ContentStep, FollowUpStep } from './steps.js';
 
-/** Planning changes to a family of types (plan polymorphic-types, decisions 5 and 6). */
+/** Planning changes to a family of types (decisions 5 and 6). */
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const define = (input: Record<string, unknown>): SchemaDefinition =>

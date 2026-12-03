@@ -13,7 +13,7 @@ import type { SiteRef } from './sitesTypes.js';
 import type { LensEffect, OlderClients } from './usageTypes.js';
 
 /**
- * Change sets and snapshots (developer-face plan §5), mirroring the TypeBox route schemas in
+ * Change sets and snapshots, mirroring the TypeBox route schemas in
  * apps/api/src/routes/admin/{changeSets,snapshots}/schemas.ts. Dates are ISO-8601 strings.
  */
 
@@ -79,7 +79,7 @@ export type ChangeSetSchemaItem = {
 export type ChangeSetItem = ChangeSetEntryItem | ChangeSetSchemaItem;
 
 export const APPROVAL_STATUSES = ['none', 'requested', 'approved', 'changes_requested'] as const;
-/** Approval (plan approval-workflows): not asked, in review, approved, or sent back with a note. */
+/** Approval: not asked, in review, approved, or sent back with a note. */
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 
 /** Why the caller may not approve now (`signed` and `outdated` still allow requesting changes). */

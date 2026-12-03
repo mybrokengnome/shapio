@@ -43,7 +43,7 @@ export const hasErrorCode = (error: unknown, code: string) =>
   error instanceof ShapioApiError && error.code === code;
 
 /** A schema validation issue; `siteKey` names the site whose view it was found in (every-site admins only). */
-export type SchemaIssue = { path: string; code: string; message: string; siteKey?: string };
+type SchemaIssue = { path: string; code: string; message: string; siteKey?: string };
 
 /** Validation issues (JSON-pointer paths) the schema routes return with 422 SCHEMA_INVALID. */
 export const schemaIssuesOf = (error: unknown): SchemaIssue[] => {

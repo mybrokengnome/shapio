@@ -6,7 +6,7 @@ import { testColumnTypes } from './dialect.js';
 import { API_ROOT } from './env.js';
 import { waitFor } from './waitFor.js';
 
-/** The extension-point test project (package K): every hook records itself in `ext_hook_log`. */
+/** The extension-point test project: every hook records itself in `ext_hook_log`. */
 export const FIXTURE_CONFIG = resolve(API_ROOT, 'test/fixtures/extensionProject/shapio.config.ts');
 export const REPO_ROOT = resolve(API_ROOT, '../..');
 

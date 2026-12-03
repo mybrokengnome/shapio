@@ -24,7 +24,7 @@ type SecurityPluginOptions = {
  * share one origin, so CORS is only for the user's own sites and apps), a global rate limit keyed by the
  * client IP (which honors TRUST_PROXY), and @fastify/sensible's httpErrors.
  * The rate-limit store is in memory, so with several instances each counts on its own (documented: put a
- * shared limiter in front for strict limits; ADR 0008).
+ * shared limiter in front for strict limits).
  */
 export const securityPlugin = fp<SecurityPluginOptions>(
   async (app: FastifyInstance, { http, httpsPublicUrl, mediaOrigins = [], adminPrefix }) => {
@@ -51,7 +51,7 @@ export const securityPlugin = fp<SecurityPluginOptions>(
       credentials: false,
       // The delivery API takes app-user updates and deletes, not only GET and POST.
       methods: CORS_METHODS,
-      // A browser client may read the current schema version token (plan schema-lenses).
+      // A browser client may read the current schema version token.
       exposedHeaders: [SCHEMA_VERSION_CURRENT_HEADER],
     });
     await app.register(rateLimit, {

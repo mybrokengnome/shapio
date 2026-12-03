@@ -8,7 +8,7 @@ import { queryKeys } from './queryKeys';
 const silent = { silent: true } as const;
 
 /**
- * The site's approval mode and workflow (plan approval-workflows); the site is the request's (`Shapio-Site`).
+ * The site's approval mode and workflow; the site is the request's (`Shapio-Site`).
  * Read by every admin of the site: the change set screen needs `effective` to know whether sets need approval.
  */
 export const useSiteChangeSets = () =>

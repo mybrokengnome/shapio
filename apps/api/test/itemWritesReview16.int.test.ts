@@ -28,7 +28,7 @@ const idsOf = (value: unknown): string[] =>
   );
 
 /**
- * The sixteenth review (plan item-ids): a write validates only the document it stores. A relation target or media
+ * The sixteenth review: a write validates only the document it stores. A relation target or media
  * asset kept for the caller that has since been deleted is dropped before validation, so `max` counts only what
  * is stored, as before 0.9.0; a save whose only effect would be dropping it changes nothing, whatever `min` or
  * required say of the document without it.

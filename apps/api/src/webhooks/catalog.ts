@@ -6,7 +6,7 @@ import { SHARED_ENTRIES_CHANGED_EVENT } from '../constants/sharedEntries.js';
  * Every event a webhook can subscribe to, as written to the outbox by the services that cause them. A
  * webhook subscribes to exact names or to a whole group with `group.*`.
  */
-export type WebhookEventType = { type: string; group: string };
+type WebhookEventType = { type: string; group: string };
 
 const group = (name: string, types: readonly string[]): WebhookEventType[] =>
   types.map((type) => ({ type, group: name }));
@@ -19,7 +19,7 @@ export const WEBHOOK_EVENT_CATALOG: readonly WebhookEventType[] = [
     'entry.published',
     'entry.unpublished',
     'entry.restored',
-    // An entry moved to another kind of its family (plan polymorphic-types).
+    // An entry moved to another kind of its family.
     'entry.kind_changed',
   ]),
   ...group('media', Object.values(MEDIA_EVENTS)),
@@ -29,8 +29,8 @@ export const WEBHOOK_EVENT_CATALOG: readonly WebhookEventType[] = [
   ...group('deployment', Object.values(DEPLOYMENT_EVENTS)),
   // A workspace's own settings changed (its SEO defaults): websites that render them rebuild or revalidate.
   ...group('site', ['site.updated']),
-  // A home workspace's shared entries changed: this workspace took a snapshot number that reads them (plan
-  // shared-content, D4). Payload `{ home: { id, key }, homeSnapshot, snapshot, models: [{ modelKey, routeKey }] }`.
+  // A home workspace's shared entries changed: this workspace took a snapshot number that reads them.
+  // Payload `{ home: { id, key }, homeSnapshot, snapshot, models: [{ modelKey, routeKey }] }`.
   ...group('shared_entries', [SHARED_ENTRIES_CHANGED_EVENT]),
 ];
 

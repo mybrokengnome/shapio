@@ -1,5 +1,5 @@
 /**
- * Schema lenses (plan schema-lenses): how a client names the schema version it was built against. Delivery
+ * Schema lenses: how a client names the schema version it was built against. Delivery
  * reads take the query parameter (CDNs key on the URL and ignore `Vary`), every other request the header.
  */
 export const SCHEMA_VERSION_QUERY_PARAMETER = 'schemaVersion';
@@ -19,6 +19,12 @@ export const SCHEMA_LENS_ROUTE_PREFIXES = ['content/', 'preview/', 'snapshots/',
 
 /** The exact API paths (below the API prefix) that read a schema version: the GraphQL endpoint. */
 export const SCHEMA_LENS_ROUTE_PATHS = ['graphql', 'graphql/'] as const;
+
+/**
+ * The shape of a `<schemaId>:<version>` token: the schema ID (ASCII letters, digits and hyphens), a colon, and up to
+ * ten digits. The groups capture the two parts.
+ */
+export const SCHEMA_VERSION_TOKEN_PATTERN = /^([0-9A-Za-z-]+):([0-9]{1,10})$/;
 
 /** `<schemaId>:<version>`, as `shapio types generate` writes `SCHEMA_VERSION`. */
 export const schemaVersionToken = (schemaId: string, version: number): string => `${schemaId}:${version}`;

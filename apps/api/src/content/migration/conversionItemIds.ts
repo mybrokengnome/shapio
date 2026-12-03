@@ -6,7 +6,7 @@ import { sameContent } from '../sameContent.js';
 import { withUniqueItemIds } from '../write/itemIdUniqueness.js';
 
 /**
- * Item IDs across a schema change (plan item-ids). An instance stored without an ID reads with one derived
+ * Item IDs across a schema change. An instance stored without an ID reads with one derived
  * from the schema (its field's shape, whether the field and the content type are localized) and its stored
  * content. A change that moves either would give it another ID, different in a draft and its published version
  * when only one of them is converted, and unknown to a client that read the old one. So an activation persists,

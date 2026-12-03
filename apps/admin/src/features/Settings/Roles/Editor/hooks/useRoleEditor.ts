@@ -17,7 +17,7 @@ const detailsSchema = z.object({
   actions: z.array(z.custom<PermissionAction>((value) => typeof value === 'string')),
 });
 
-export type RoleDetails = z.infer<typeof detailsSchema>;
+type RoleDetails = z.infer<typeof detailsSchema>;
 
 /**
  * Editing one admin or delivery role: details and every-model checkboxes in a form, the permission matrix

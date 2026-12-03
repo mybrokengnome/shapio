@@ -20,7 +20,7 @@ export type SnapshotSource =
   | 'conversion'
   | 'import'
   | 'kind_change'
-  // A home workspace's shared entries changed (plan shared-content, D3): taken by the fan-out job.
+  // A home workspace's shared entries changed: taken by the fan-out job.
   | 'shared';
 
 export type SnapshotMeta = {
@@ -31,7 +31,7 @@ export type SnapshotMeta = {
 };
 
 /**
- * Queues the fan-out of a home (plan shared-content, D3), at most one pending job per home: the key names the
+ * Queues the fan-out of a home, at most one pending job per home: the key names the
  * home number every reader is linked to now, and a run links to the home's latest committed number, so every
  * number taken until that run finishes shares the job. A run that finishes behind a number taken meanwhile
  * queues the next one itself (`services/sharedEntriesFanOut.ts`). Normal priority: scheduled publications and
@@ -68,7 +68,7 @@ const committedSeqs = async (siteIds: readonly string[], trx: Transaction<DB>) =
   );
 
 /**
- * Shared entries (plan shared-content, D3), on every number a workspace takes:
+ * Shared entries, on every number a workspace takes:
  * - on a home, the number is noted on its fan-out state and the fan-out is queued;
  * - for every home the workspace has no link to yet, the number links it at the home's committed number, so a
  *   pinned read at any number the workspace takes after a home appeared finds the home's entries (a new
@@ -120,7 +120,7 @@ const noteSharedEntries = async (trx: Transaction<DB>, siteId: string, seq: numb
 };
 
 /**
- * The publication sequence and log behind `?snapshot=N` (ADR 0001). The sequence is one row incremented
+ * The publication sequence and log behind `?snapshot=N`. The sequence is one row incremented
  * inside each publishing transaction: its row lock orders publications by commit, so a reader that sees N
  * also sees every publication before N. Take it as late as possible in the transaction (it serializes every
  * publication instance-wide until commit), and never ahead of the transaction that uses it.
@@ -129,7 +129,7 @@ const noteSharedEntries = async (trx: Transaction<DB>, siteId: string, seq: numb
  * written in the same transaction, and the number is noted for shared entries (`noteSharedEntries`).
  */
 export const nextSeq = async (trx: Transaction<DB>, siteId: string, meta: SnapshotMeta): Promise<number> => {
-  // One sequence per site (sites plan §H): publishing on one site never waits for another's.
+  // One sequence per site: publishing on one site never waits for another's.
   const row = await trx
     .updateTable('publication_state')
     .set((eb) => ({ last_seq: eb('last_seq', '+', '1') }))

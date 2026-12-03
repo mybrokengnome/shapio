@@ -7,7 +7,7 @@ import {
 import type { TFunction } from 'i18next';
 
 /**
- * What a relation field points at, as the admin can see it (plan interfaces D4, D11):
+ * What a relation field points at, as the admin can see it:
  * - `model`: a collection the viewer can read (and its kinds);
  * - `interface`: an interface, labeled from the resolved index (every member of the schema can read it);
  * - `any`: "Any entry" (`settings.target` is `*`);

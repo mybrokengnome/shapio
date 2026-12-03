@@ -19,7 +19,7 @@ const CHOICE_SETTINGS: ReadonlyArray<[RegExp, 'choicesEmpty' | 'choiceValue' | '
 const CONTRACT_CODES: ReadonlySet<string> = new Set(['INTERFACE_FIELD_MISSING', 'INTERFACE_FIELD_MISMATCH']);
 
 /** What a message may look up: a definition's name by stable ID (interfaces named in contract issues). */
-export type DescribeIssueContext = { definitionName?: (id: string) => string | undefined };
+type DescribeIssueContext = { definitionName?: (id: string) => string | undefined };
 
 /**
  * A translated message for a schema validation issue, by its stable code (the server's text otherwise). A

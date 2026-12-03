@@ -14,7 +14,7 @@ export type ContentSchema = {
   components: ReadonlyMap<string, ComponentDefinition>;
   /** Collections and singletons, in label order (for navigation). */
   sortedModels: readonly ResolvedModelDefinition[];
-  /** Families: a type's ancestors, children and descendants (plan polymorphic-types). */
+  /** Families: a type's ancestors, children and descendants. */
   index: DefinitionIndex;
 };
 

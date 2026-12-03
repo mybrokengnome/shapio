@@ -27,7 +27,7 @@ const registerProbe = (app: FastifyInstance) => {
 };
 
 /**
- * Workspace rename (plan workspace-rename, WP1): every way a request names its workspace has a workspace
+ * Workspace rename: every way a request names its workspace has a workspace
  * spelling, and the site spelling keeps working. Header, query, delivery and admin route prefixes, the
  * mismatch rule across all four inputs, `Vary`, the GraphQL playground, the docs page and OpenAPI.
  */

@@ -17,7 +17,7 @@ import { schemaIdOf } from './contentAccess.js';
  * Generated API contracts (OpenAPI, TypeScript) of one workspace's view, rebuilt in memory when the schema
  * version changes: a model change is reflected on the next request, with no restart (CONTRIBUTING.md rule 1).
  * The current contract is kept per workspace, as many as there are workspaces, and replaced when the version
- * moves. Older versions' contracts (`?schemaVersion=`, plan schema-lenses) are kept apart in a small LRU, so
+ * moves. Older versions' contracts (`?schemaVersion=`) are kept apart in a small LRU, so
  * walking versions never evicts a workspace's current contract.
  */
 type Cached = { version: number; openApi: Record<string, unknown>; html?: string; typescript?: string };

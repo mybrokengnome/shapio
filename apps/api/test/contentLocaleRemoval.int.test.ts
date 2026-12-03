@@ -15,7 +15,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 type RemovalImpact = { affectedHeads: number; deletedEntries: number; movedEntries: number };
 
 /**
- * Deleting a locale (ADR 0004): entries of non-localized models stored in it move to the default locale;
+ * Deleting a locale: entries of non-localized models stored in it move to the default locale;
  * entries of localized models that only existed in it are deleted like a normal delete (event, unique values
  * released); entries that merely lose it keep only the unique values their other locales hold.
  */
@@ -163,10 +163,10 @@ describe('deleting a locale', () => {
       {
         modelId: product.definition.id,
         modelKey: 'product',
-        // A root model's route key is its plural; it has no ancestors (plan polymorphic-types).
+        // A root model's route key is its plural; it has no ancestors.
         routeKey: 'products',
         ancestors: [],
-        // The routes of the interfaces it implements (plan interfaces): none.
+        // The routes of the interfaces it implements: none.
         interfaces: [],
         entryId: onlyItalian.id,
         wasPublished: true,

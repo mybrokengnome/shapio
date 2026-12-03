@@ -5,6 +5,7 @@ import {
   type RichTextDocument,
 } from '@shapio/schema';
 import { ITEM_ID_FIELD, ITEM_ID_KEY } from '../../constants/itemIds.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { FieldMask } from '../../permissions/types.js';
 import type { ContentModel } from '../model.js';
 import { COMPONENT_KEY } from '../validator/index.js';
@@ -12,7 +13,7 @@ import { maskAllows } from './policy.js';
 import type { RichTextMode } from './types.js';
 
 /**
- * Storage → API projection with explicit masks (build plan §3.10: generic content routes cannot carry
+ * Storage → API projection with explicit masks (generic content routes cannot carry
  * fixed response schemas, so this is where leaks are prevented). Only fields the mask allows, and the
  * caller selected, are emitted; field IDs become API keys; relation IDs are limited to targets the caller
  * may see (published, readable) unless they were populated. Absent values are emitted as null (or [] for
@@ -29,7 +30,7 @@ export const selectFields = (
   return selected ? allowed.filter((field) => selected.some((choice) => choice.id === field.id)) : allowed;
 };
 
-export type ProjectionOptions = {
+type ProjectionOptions = {
   model: ContentModel;
   fields: readonly FieldDefinition[];
   /** Relation targets the caller may see; null shows every ID (admin reads). */
@@ -86,9 +87,6 @@ const projectRichText = (
   return shaped;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const isListField = (field: FieldDefinition) =>
   (field.type === 'relation' && field.settings.cardinality === 'many') ||
   (field.type === 'media' && field.settings.multiple) ||
@@ -143,7 +141,7 @@ const isStringOrStrings = (value: unknown) =>
 
 /**
  * Whether a stored value has the shape the field's current type produces. Old snapshots are served through
- * the current schema (plan developer-face §5): a value written before a type change (text → rich text) is
+ * the current schema: a value written before a type change (text → rich text) is
  * not converted at read time, it is emitted as empty instead of being passed off as the new type.
  */
 export const matchesFieldType = (field: FieldDefinition, value: unknown): boolean => {

@@ -15,10 +15,10 @@ import {
 /** One definition as it is active right now. */
 export type ActiveDefinition = {
   definition: SchemaDefinition;
-  /** The site the definition belongs to; null when it is shared by every site (plan site-schema). */
+  /** The site the definition belongs to; null when it is shared by every site. */
   siteId: string | null;
   /**
-   * The home workspace of a shared content type's entries (plan shared-content, D1), set on the family root
+   * The home workspace of a shared content type's entries, set on the family root
    * only: every workspace reads them from there. Null or absent: each workspace has its own entries.
    */
   homeSiteId?: string | null;
@@ -36,11 +36,11 @@ export type ActiveDefinition = {
 export type RouteKeyCollision = { routeKey: string; servedApiKey: string; hiddenApiKey: string };
 
 /**
- * Model inheritance over the schema (plan polymorphic-types), from `@shapio/schema`'s `createDefinitionIndex`:
+ * Model inheritance over the schema, from `@shapio/schema`'s `createDefinitionIndex`:
  * `resolve` gives a model's effective definition (inherited fields first, `inheritedFrom` set), the others
  * walk the family. `byId` and `definitions` keep the stored definitions (own fields only), which the planner,
  * activation, sync and hashing need; everything that reads content uses `resolve` (or `ContentModel`).
- * Interfaces (plan interfaces): `interfacesOf`, `implementedBy`, `memberFieldOf` and `contractFieldsOf`
+ * Interfaces: `interfacesOf`, `implementedBy`, `memberFieldOf` and `contractFieldsOf`
  * answer within the same set, so a site's view sees the members on that site and the shared ones.
  */
 export type SchemaInheritance = Pick<
@@ -73,7 +73,7 @@ export type SchemaById = SchemaInheritance & {
   /** Models whose entries embed this component: directly, through other components or by inheritance. */
   dependentModelIds: (componentId: string) => string[];
   /**
-   * The home workspace of a model's entries (plan shared-content): its family root's. Null for a model
+   * The home workspace of a model's entries: its family root's. Null for a model
    * without one, a component, an interface, or an ID not in this set.
    */
   homeOf: (modelId: string) => string | null;
@@ -102,7 +102,7 @@ export type SchemaSnapshot = SchemaById & {
   siteId: string | null;
   /** Collections and singletons by exact API key (the admin content API and GraphQL resolve here). */
   modelsByApiKey: ReadonlyMap<string, ActiveDefinition>;
-  /** Interfaces by exact API key (plan interfaces); never in `modelsByApiKey`. */
+  /** Interfaces by exact API key; never in `modelsByApiKey`. */
   interfacesByApiKey: ReadonlyMap<string, ActiveDefinition>;
   /**
    * Collections by route key (`routePathOf`: the plural API ID, under the ancestors' for a model that extends

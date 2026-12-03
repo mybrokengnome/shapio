@@ -347,9 +347,6 @@ catalogs:
     astro:
       specifier: 7.3.5
       version: 7.3.5
-    axe-core:
-      specifier: 4.13.0
-      version: 4.13.0
     class-variance-authority:
       specifier: 0.7.1
       version: 0.7.1
@@ -743,9 +740,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.1.1(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      axe-core:
-        specifier: 'catalog:'
-        version: 4.13.0
       jsdom:
         specifier: 'catalog:'
         version: 30.1.1

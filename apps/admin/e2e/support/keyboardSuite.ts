@@ -8,7 +8,7 @@ import { expectVisibleFocus, waitForAnimations } from './keyboard';
  * Shared setup for the keyboard-only specs (keyboardContent, keyboardModels, keyboardMedia). Each runs on
  * its own server (a fresh database), so the other specs' "starts empty" screens are unaffected.
  */
-export type KeyboardSuite = { server: ProjectServer; page: Page; api: AdminApi };
+type KeyboardSuite = { server: ProjectServer; page: Page; api: AdminApi };
 
 /**
  * Starts a project server named `name` (with `env` added to its environment), creates the owner and returns

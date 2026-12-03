@@ -4,7 +4,7 @@ import type { PublishingRuntime } from '../publishing/runtime.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    /** Publishing services' shared dependencies (package H): secret encryption, outbound policy, clock. */
+    /** Publishing services' shared dependencies: secret encryption, outbound policy, clock. */
     publishing: PublishingRuntime;
   }
 }

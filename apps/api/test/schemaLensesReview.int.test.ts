@@ -46,7 +46,7 @@ type Preview = {
 };
 
 /**
- * Schema lenses in reviews (plan schema-lenses §6, agreed 13): the change set review and the builder's plan
+ * Schema lenses in reviews (agreed 13): the change set review and the builder's plan
  * preview report, per schema version readers are on, the composite effect of the proposal for them.
  */
 describe('schema lenses: older clients in reviews', () => {

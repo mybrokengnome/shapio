@@ -23,7 +23,7 @@ const LIVE_STATE_DISPLAY = {
  * Today's live value against what ships, what a shipped set changed, nothing (not recorded), or this
  * workspace's published value against what a pull would bring (a dry run).
  */
-export type EntryDiff = 'live' | 'shipped' | 'none' | 'incoming';
+type EntryDiff = 'live' | 'shipped' | 'none' | 'incoming';
 
 const COLUMN_KEYS = {
   live: { before: 'changes.review.before', after: 'changes.review.after' },

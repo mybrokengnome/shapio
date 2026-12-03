@@ -24,7 +24,7 @@ import { recordAudit } from './audit.js';
 import { linkNewWorkspace } from './sharedEntriesFanOut.js';
 
 /**
- * Sites (plan agentic-ecosystem §H, ADR 0011): the tenants of content. The schema, locales, admin users and
+ * Sites: the tenants of content. The schema, locales, admin users and
  * roles are shared; everything a site publishes is its own. Exactly one site is primary: requests that name
  * no site go to it. The flag can move to another site (`makePrimarySite`); the primary site cannot be deleted.
  */
@@ -35,7 +35,7 @@ export type SiteView = {
   isPrimary: boolean;
   /**
    * Ships and schedules approved change sets only: the site has an effective approval workflow (its own, or
-   * the instance default it inherits; plan approval-workflows). Read-only here.
+   * the instance default it inherits). Read-only here.
    */
   requireApproval: boolean;
   version: number;
@@ -45,7 +45,7 @@ export type SiteView = {
 
 export type SiteSummaryView = Pick<SiteView, 'id' | 'key' | 'name' | 'isPrimary'>;
 
-export const toSiteView = (row: SiteRow, instanceWorkflow: ApprovalWorkflow | null): SiteView => ({
+const toSiteView = (row: SiteRow, instanceWorkflow: ApprovalWorkflow | null): SiteView => ({
   id: row.id,
   key: row.key,
   name: row.name,
@@ -148,7 +148,7 @@ export const createSite = async (
     return await database.transaction().execute(async (trx) => {
       const site = await sitesRepository.insert({ key: input.key, name: input.name.trim() }, trx);
       await sitesRepository.insertPublicationState(site.id, trx);
-      // Shared entries (plan shared-content, D3): it reads every home's entries from its first snapshot on.
+      // Shared entries: it reads every home's entries from its first snapshot on.
       await linkNewWorkspace(trx, site.id, new Date());
       await recordAudit(trx, {
         ...context,
@@ -217,9 +217,9 @@ export const deleteSite = async (context: ActorContext, id: string): Promise<voi
     await lockSchema(trx);
     const contents = {
       ...(await sitesRepository.countContents(id, trx)),
-      // The site's own content types and components (plan site-schema): delete or share them first.
+      // The site's own content types and components: delete or share them first.
       definitions: await schemaModelsRepository.countSiteDefinitions(id, trx),
-      // Shared content types whose entries live here (plan shared-content, D9): clear or move the home first.
+      // Shared content types whose entries live here: clear or move the home first.
       homes: await schemaModelsRepository.countHomedDefinitions(id, trx),
     };
     if (Object.values(contents).some((count) => count > 0)) {
@@ -249,7 +249,7 @@ export const deleteSite = async (context: ActorContext, id: string): Promise<voi
 };
 
 /** The site `makePrimarySite` moves the flag to: by ID (the admin API) or by key (the CLI). */
-export type SiteTarget = Exclude<SiteLookup, { by: 'primary' }>;
+type SiteTarget = Exclude<SiteLookup, { by: 'primary' }>;
 
 const matchesTarget = (row: SiteRow, target: SiteTarget) =>
   target.by === 'id' ? row.id === target.id : row.key === target.key;
@@ -293,7 +293,7 @@ export const makePrimarySite = async (
     return toSiteView(updated, await instanceWorkflow(trx));
   });
 
-export type SiteResolutionInput = {
+type SiteResolutionInput = {
   /** The site the credential belongs to (a site token); undefined when the credential names none. */
   credentialSiteId: string | undefined;
   /** The site key the request names (`Shapio-Site` header or `?site=`). */
@@ -301,7 +301,7 @@ export type SiteResolutionInput = {
 };
 
 /** Reads the site a lookup names; undefined when none matches. */
-export type SiteReader = (lookup: SiteLookup) => Promise<SiteRef | undefined>;
+type SiteReader = (lookup: SiteLookup) => Promise<SiteRef | undefined>;
 
 /** The site a lookup names, read on its own (a request whose state was read without its site). */
 export const findSite: SiteReader = async (lookup) => {
@@ -316,7 +316,7 @@ export const findSite: SiteReader = async (lookup) => {
 };
 
 /**
- * Which site a request is about (sites plan §H): the credential's site, else the site the request names,
+ * Which site a request is about: the credential's site, else the site the request names,
  * else the primary site. A request that names a different site than its credential is refused
  * (403 `SITE_MISMATCH`), never redirected; an unknown key is 404 `SITE_NOT_FOUND`.
  * `read`: where the site is read; a request passes its once-per-request state read

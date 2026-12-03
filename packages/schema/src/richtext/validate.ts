@@ -1,3 +1,4 @@
+import { isRecord } from '../helpers/isRecord.js';
 import { RICHTEXT_FORMAT, RICHTEXT_FORMAT_VERSION } from '../types/valueFormats.js';
 import { MARK_RULES, MAX_RICHTEXT_DEPTH, NODE_RULES, type AttrRule } from './spec.js';
 
@@ -19,9 +20,6 @@ export type RichTextResult =
 
 const NODE_KEYS = new Set(['type', 'attrs', 'content', 'text', 'marks']);
 const MAX_PROBLEMS = 20;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 type Walk = { problems: RichTextProblem[]; textLength: number };
 
@@ -50,6 +48,9 @@ const checkAttrs = (
   }
   for (const [key, rule] of Object.entries(rules ?? {})) {
     const value = Object.hasOwn(given, key) ? given[key] : rule.default;
+    if (rule.optional && (value === undefined || value === null)) {
+      continue;
+    }
     if (value === undefined || !rule.check(value)) {
       fail(walk, `${path}/attrs/${key}`, value === undefined ? 'is required' : 'has an invalid value');
       continue;

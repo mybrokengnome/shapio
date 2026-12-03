@@ -11,11 +11,11 @@ import { recordAudit } from './audit.js';
 import { getSite } from './sites.js';
 
 /**
- * Which app roles apply on a site (sites plan §H): those bound to `public` apply to anonymous callers, those
+ * Which app roles apply on a site: those bound to `public` apply to anonymous callers, those
  * bound to `authenticated` to every signed-in app user of the site, on top of the roles assigned to the
  * account. App roles themselves are instance-wide. A new site binds nothing, so it denies by default.
  */
-export type SiteAppRolesView = { siteId: string; public: string[]; authenticated: string[] };
+type SiteAppRolesView = { siteId: string; public: string[]; authenticated: string[] };
 
 const toView = (
   siteId: string,
@@ -35,7 +35,7 @@ export const getSiteAppRoles = async (
   return toView(siteId, await siteAppRolesRepository.listForSite(siteId));
 };
 
-export type SetSiteAppRolesInput = { public: readonly string[]; authenticated: readonly string[] };
+type SetSiteAppRolesInput = { public: readonly string[]; authenticated: readonly string[] };
 
 /**
  * Replaces a site's bindings. Every role must be an existing app role. The permissions version moves in the

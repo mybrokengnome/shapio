@@ -22,7 +22,7 @@ export const guardModelVersions = async (
   siteId: string,
 ): Promise<void> => {
   // Ancestors' keys too: an activation of a parent locks it, and the child's shape depends on it.
-  // And the roots of shared entries homed elsewhere that a relation may link to (plan shared-content, D8):
+  // And the roots of shared entries homed elsewhere that a relation may link to:
   // clearing a home is an activation of that family, so it cannot pass its link check while this write adds one.
   const homed = homedTargetsElsewhere(models, siteId);
   const lockedIds = [
@@ -36,7 +36,7 @@ export const guardModelVersions = async (
   const expected = new Map<string, number>();
   for (const model of models) {
     expected.set(model.definition.id, model.version);
-    // A parent change reshapes this model without moving its own version (plan polymorphic-types).
+    // A parent change reshapes this model without moving its own version.
     for (const [id, ancestor] of model.ancestors) {
       expected.set(id, ancestor.version);
     }
@@ -75,7 +75,7 @@ export const lockWriteLocales = async (
 };
 
 /**
- * Every entry write is one transaction under the transitional write policy (ADR 0002):
+ * Every entry write is one transaction under the transitional write policy:
  * 1. the shared advisory locks of the model and its ancestors (the same keys the planner's activation takes
  *    exclusively, so an activation waits for in-flight writes and blocks new ones while it re-checks and
  *    flips the pointer);

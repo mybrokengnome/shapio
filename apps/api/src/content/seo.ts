@@ -20,11 +20,11 @@ import type { ContentModel } from './model.js';
 import type { ReadEnvironment } from './read.js';
 
 /**
- * `?seo=resolved` (plan seo-fields): the SEO fields a delivered entry carries, with the site's defaults filled
+ * `?seo=resolved`: the SEO fields a delivered entry carries, with the site's defaults filled
  * in. The built-in component is found by stable ID; its fields by stable ID and the type they were created
  * with, so a renamed field still resolves and a removed or retyped one is passed through untouched.
  */
-export type SeoReadOptions = {
+type SeoReadOptions = {
   defaults: SeoDefaults;
   /** The default social image in the delivered shape, when it is a live public image of the site. */
   image: unknown;

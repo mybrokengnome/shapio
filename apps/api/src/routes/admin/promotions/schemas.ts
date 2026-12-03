@@ -9,10 +9,11 @@ import {
 import { DateTimeSchema, IdParamsSchema, UuidSchema } from '../../schemas/adminIdentity.js';
 import { ErrorResponseSchema } from '../../schemas/error.js';
 import { Nullable, NullableString } from '../../schemas/publishing.js';
+import { FieldDiffSchema } from '../changeSets/schemas.js';
 import { LensEffectSchema, OlderClientsSchema } from '../usage/schemas.js';
 
 /**
- * Schemas of `/api/admin/promotions` and of the plan a dry run returns (plan promotion §4.3, §7). The admin,
+ * Schemas of `/api/admin/promotions` and of the plan a dry run returns. The admin,
  * the client and the CLI read these shapes.
  */
 const errors = {
@@ -87,15 +88,8 @@ const EntryPlanItemSchema = Type.Object({
   targetPin: Nullable(PromotionPinSchema),
   overwrite: Type.Boolean(),
   draftKept: Type.Boolean(),
-  fields: Type.Array(
-    Type.Object({
-      fieldId: Type.String(),
-      apiKey: Type.String(),
-      label: Type.String(),
-      before: Type.Unknown(),
-      after: Type.Unknown(),
-    }),
-  ),
+  /** Each changed field with its type and readable summaries, as the change set review shows them. */
+  fields: Type.Array(FieldDiffSchema),
 });
 
 export const PromotionPlanSchema = Type.Object({

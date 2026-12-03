@@ -31,7 +31,7 @@ export const seoSettingsSchema = z.object({
     .refine((value) => value === '' || SEO_TWITTER_HANDLE_PATTERN.test(value), 'validation.twitterHandle'),
 });
 
-export type SeoLocaleTexts = z.infer<typeof localeTextsSchema>;
+type SeoLocaleTexts = z.infer<typeof localeTextsSchema>;
 export type SeoSettingsValues = z.infer<typeof seoSettingsSchema>;
 
 const EMPTY_TEXTS: SeoLocaleTexts = { siteName: '', titleTemplate: '', description: '' };

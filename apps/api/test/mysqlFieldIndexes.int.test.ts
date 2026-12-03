@@ -10,7 +10,7 @@ import { createRoleToken, schemaClient, type SchemaClient } from './helpers/sche
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * MySQL field indexes (ADR 0001, "MySQL"): each filterable or sortable field is an invisible virtual column
+ * MySQL field indexes: each filterable or sortable field is an invisible virtual column
  * and an index on it, built and dropped by the schema jobs; the planner refuses a change that would need more
  * field indexes than InnoDB allows on the content table. Query plans: contentCompilerParity.int.test.ts.
  */

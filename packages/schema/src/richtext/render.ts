@@ -3,7 +3,7 @@ import { SAFE_LINK_PATTERN } from './spec.js';
 import type { RichTextDocument, RichTextNode } from './validate.js';
 
 /**
- * HTML rendering of stored rich text for delivery (ADR 0003). Rendered from JSON only, never from stored
+ * HTML rendering of stored rich text for delivery. Rendered from JSON only, never from stored
  * HTML: every tag comes from this allow-list and every text and attribute value is escaped, so the output
  * is safe whatever the document held. Deterministic, so a site built at a pinned snapshot gets the same HTML.
  */
@@ -87,8 +87,10 @@ const renderNode = (node: RichTextNode, resolveMedia: MediaUrlResolver | undefin
       return '<hr>';
     case 'heading': {
       const level = Math.min(6, Math.max(1, Number(node.attrs?.level ?? 1)));
-      return `<h${level}>${children()}</h${level}>`;
+      return `<h${level}${attribute('id', node.attrs?.id)}>${children()}</h${level}>`;
     }
+    case 'paragraph':
+      return `<p${attribute('id', node.attrs?.id)}>${children()}</p>`;
     case 'orderedList': {
       const start = Number(node.attrs?.start ?? 1);
       return `<ol${start !== 1 ? attribute('start', start) : ''}${attribute('type', node.attrs?.type)}>${children()}</ol>`;

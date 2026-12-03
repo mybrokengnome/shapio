@@ -16,7 +16,7 @@ export const LOCK_NAMESPACE = {
   singletons: 0x5348_0005,
   /**
    * Links to a shared entry from another workspace (shared while a publish adds them) against the home's delete
-   * of that entry (exclusive), plan shared-content D8. Key: hash of the entry ID.
+   * of that entry (exclusive). Key: hash of the entry ID.
    */
   sharedEntryLinks: 0x5348_0006,
   /**

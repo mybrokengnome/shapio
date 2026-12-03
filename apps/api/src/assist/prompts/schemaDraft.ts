@@ -4,7 +4,7 @@ import { Type } from 'typebox';
 const closed = { additionalProperties: false } as const;
 
 /**
- * The simplified definition shape the model fills in (plan §I): API IDs instead of stable IDs, flat
+ * The simplified definition shape the model fills in: API IDs instead of stable IDs, flat
  * settings. The server turns it into real definitions (services/assist/schemaDraft.ts).
  */
 export const DraftFieldSchema = Type.Object(

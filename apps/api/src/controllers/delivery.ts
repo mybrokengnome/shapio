@@ -25,7 +25,7 @@ const cacheControlOf = (request: FastifyRequest, noStore: boolean) => {
  * a head version, a populated target or the projection changes), `Vary` on the credentials that select the
  * principal, on the `Shapio-Site` header that selects the site (`?site=` is part of the URL) and on the
  * `Shapio-Schema-Version` header that selects the shape (`?schemaVersion=` likewise), and `private`
- * caching whenever a principal is authenticated (build plan §4.E6). `noStore`: draft reads, never stored.
+ * caching whenever a principal is authenticated. `noStore`: draft reads, never stored.
  */
 export const sendCacheable = (
   request: FastifyRequest,
@@ -45,7 +45,7 @@ export const sendCacheable = (
   return reply.type('application/json; charset=utf-8').send(body);
 };
 
-/** Field usage is counted after the response is sent, off its path (plan delivery-perf). */
+/** Field usage is counted after the response is sent, off its path. */
 const usageOptions = (request: FastifyRequest) => ({
   usage: request.server.usage,
   defer: (task: () => Promise<void>) => request.server.recordUsageAfterResponse(request.log, task),
@@ -63,7 +63,7 @@ const sendDelivery = (
  * The content context of a delivery, preview, write or snapshot request, with the schema version it names kept
  * for after authorization (nothing parsed, loaded or charged yet), and the error of a version the request could
  * not even name (malformed, repeated, header and parameter disagreeing), answered only once the caller is
- * authorized (plan schema-lenses).
+ * authorized.
  */
 export const contextDeferringVersion = async (
   request: FastifyRequest,

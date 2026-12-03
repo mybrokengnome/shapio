@@ -1,7 +1,7 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import { cn } from '@/helpers/cn';
 
-export type LinkTab = { to: LinkProps['to']; label: string };
+type LinkTab = { to: LinkProps['to']; label: string };
 
 type LinkTabsProps = { label: string; tabs: readonly LinkTab[]; className?: string };
 

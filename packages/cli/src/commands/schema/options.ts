@@ -7,8 +7,8 @@ import type { CliIo } from '../../types.js';
 
 export { UsageError };
 
-export const DEFAULT_URL = 'http://localhost:4300';
-export const DEFAULT_SCHEMA_DIR = 'schema';
+const DEFAULT_URL = 'http://localhost:4300';
+const DEFAULT_SCHEMA_DIR = 'schema';
 
 /** Where a schema command connects: the instance, the admin API token and the workspace whose view it syncs. */
 export type ConnectionOptions = {

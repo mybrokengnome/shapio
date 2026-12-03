@@ -7,6 +7,7 @@ import {
 } from 'graphql';
 import { isSortable } from '../../../content/compiler/operators.js';
 import { FILTER_OPERATORS, queryInvalid, type FilterOperator } from '../../../content/compiler/types.js';
+import { isRecord } from '../../../helpers/isRecord.js';
 import { describeDefinition } from './descriptions.js';
 import { operatorFieldName, type FilterTypeName, type FixedTypes } from './fixedTypes.js';
 import { modelTypeName } from './names.js';
@@ -101,9 +102,6 @@ type Param = [string, string];
 const OPERATOR_BY_NAME = new Map<string, FilterOperator>(
   FILTER_OPERATORS.map((operator) => [operatorFieldName(operator), operator]),
 );
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const toText = (value: unknown, label: string): string => {
   if (typeof value === 'string') {

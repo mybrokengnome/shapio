@@ -26,7 +26,7 @@ type DeployPopoverProps = {
 
 /**
  * "Ship with deploy": ship the set as one snapshot, then trigger the chosen connection's build pinned to
- * that snapshot (plan developer-face §5, option A).
+ * that snapshot.
  */
 export const DeployPopover = ({ flow, connections, currentConnectionId, disabled }: DeployPopoverProps) => {
   const { t } = useTranslation();

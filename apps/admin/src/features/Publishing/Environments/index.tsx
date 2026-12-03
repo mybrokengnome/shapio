@@ -15,7 +15,7 @@ import { CreateSheet } from './CreateSheet';
 import { EditSheet } from './EditSheet';
 
 /**
- * The instances this workspace pulls shipped change sets from (plan promotion §9), as cards. Everyone who may
+ * The instances this workspace pulls shipped change sets from, as cards. Everyone who may
  * manage changes sees them and opens Incoming; adding, editing and deleting them needs `deployments.manage`.
  */
 export const Environments = () => {

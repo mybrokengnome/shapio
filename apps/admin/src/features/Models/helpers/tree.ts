@@ -1,5 +1,5 @@
 /** One item of a list ordered as a tree: its depth (0 for a root) and its parent's ID when it has one. */
-export type TreeRow<T> = { item: T; depth: number; parentId: string | undefined };
+type TreeRow<T> = { item: T; depth: number; parentId: string | undefined };
 
 /**
  * Orders items so every child follows its parent (depth first), keeping the given order among siblings. An

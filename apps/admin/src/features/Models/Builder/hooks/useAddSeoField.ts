@@ -21,10 +21,10 @@ import { labelInputIdOf } from './useNewField';
  * - `present`: the draft already holds the SEO component;
  * - `loading`: the site's components aren't known yet.
  */
-export type SeoFieldAvailability = 'ready' | 'enable' | 'askAdmin' | 'present' | 'loading';
+type SeoFieldAvailability = 'ready' | 'enable' | 'askAdmin' | 'present' | 'loading';
 
 /**
- * "Add field → SEO fields" (plan seo-fields): adds a field holding the shared SEO component to the draft,
+ * "Add field → SEO fields": adds a field holding the shared SEO component to the draft,
  * creating the component first when this admin may (network `schema.create`). The field then goes through
  * the normal review like any other; nothing else is saved here except the component itself.
  */

@@ -12,12 +12,11 @@ import type { ContentServiceContext } from './contentAccess.js';
 /**
  * Entries per model for the places in the sidebar, for the models the caller may read. Models without a
  * row filter are counted together with one GROUP BY on `entries`; the others through the content compiler
- * with the caller's row filter (the number their list would show). A model with kinds counts its family
- * (plan polymorphic-types): its list shows every kind the caller may read. A homed type of another workspace
- * counts the home's entries with a published head, under this workspace's read policy (plan shared-content,
- * D2): one count per such model, never per entry.
+ * with the caller's row filter (the number their list would show). A model with kinds counts its family:
+ * its list shows every kind the caller may read. A homed type of another workspace
+ * counts the home's entries with a published head, under this workspace's read policy: one count per such model, never per entry.
  */
-export type ContentCountView = { modelId: string; modelKey: string; total: number };
+type ContentCountView = { modelId: string; modelKey: string; total: number };
 
 type Readable = { definition: ModelDefinition; policy: Policy };
 

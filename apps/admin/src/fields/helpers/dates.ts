@@ -1,5 +1,5 @@
 /**
- * `datetime` values are canonical UTC ISO-8601 text (`2026-10-01T08:00:00.000Z`, ADR 0001). The browser's
+ * `datetime` values are canonical UTC ISO-8601 text (`2026-10-01T08:00:00.000Z`). The browser's
  * `datetime-local` input works in wall-clock time without a zone, so values are converted both ways, in the
  * viewer's time zone (default) or in UTC (`display: 'utc'`).
  */

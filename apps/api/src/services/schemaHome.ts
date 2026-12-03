@@ -18,7 +18,7 @@ import { assertCanChangeNetworkSchema, assertCanManage, type SchemaServiceContex
 import { assertWritable, plannerInputOf, type HomeView } from './schemaDefinitions.js';
 
 /**
- * The home workspace of a shared content type's entries (plan shared-content, D1). Setting, moving, or
+ * The home workspace of a shared content type's entries. Setting, moving, or
  * clearing it is metadata, like a scope change (services/schemaScope.ts): a new revision of the same
  * definition for every member of the family, the global schema version bumped, no snapshot taken (the
  * fan-out numbers the reading workspaces afterwards). The caller must read and publish the type in the new
@@ -26,7 +26,7 @@ import { assertWritable, plannerInputOf, type HomeView } from './schemaDefinitio
  * other workspace holds a live entry of the family, and only cleared while no entry of another workspace
  * links to its entries (schema/planner/homes.ts); all checked again under the activation's exclusive locks.
  */
-export type HomeChangeInput = {
+type HomeChangeInput = {
   id: string;
   /** The workspace to make the home; null clears it. */
   homeSiteId: string | null;
@@ -34,7 +34,7 @@ export type HomeChangeInput = {
   expectedVersion: number;
 };
 
-export type HomeChangeOutcome = {
+type HomeChangeOutcome = {
   status: 'activated' | 'unchanged';
   definitionId: string;
   home: HomeView | null;

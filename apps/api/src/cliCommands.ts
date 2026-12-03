@@ -3,10 +3,10 @@
  * reference can be generated from these definitions without starting anything.
  */
 import { REMOTE_COMMANDS, type CliCommand, type CliIo } from '@shapio/cli';
+import { KEY_PATTERN } from '@shapio/schema';
 import { Value } from 'typebox/value';
 import { loadConfig } from './config/index.js';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PERSON_NAME_MAX_LENGTH } from './constants/auth.js';
-import { SITE_KEY_PATTERN } from './constants/sites.js';
 import { SHAPIO_VERSION } from './constants/version.js';
 import { backupDatabase, BackupError } from './db/backup.js';
 import { createDb, type Database } from './db/index.js';
@@ -231,8 +231,6 @@ const WORKSPACES_USAGE =
 const WORKSPACES_SUBCOMMANDS = ['list', 'create', 'make-primary'] as const;
 type WorkspacesSubcommand = (typeof WORKSPACES_SUBCOMMANDS)[number];
 
-const SITE_KEY_RE = new RegExp(SITE_KEY_PATTERN);
-
 const usageError = (io: CliIo) => {
   io.stderr(`Usage: ${WORKSPACES_USAGE}\n`);
   return 1;
@@ -252,7 +250,7 @@ const runWorkspacesSubcommand = async (
   }
   const key = options.get('key') ?? '';
   if (subcommand === 'make-primary') {
-    if (!SITE_KEY_RE.test(key)) {
+    if (!KEY_PATTERN.test(key)) {
       return usageError(io);
     }
     try {
@@ -268,7 +266,7 @@ const runWorkspacesSubcommand = async (
     }
   }
   const name = options.get('name')?.trim() ?? '';
-  if (!SITE_KEY_RE.test(key) || name.length === 0) {
+  if (!KEY_PATTERN.test(key) || name.length === 0) {
     return usageError(io);
   }
   const site = await createSite(SYSTEM_CLI_ACTOR, { key, name }, db);

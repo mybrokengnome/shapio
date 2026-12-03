@@ -11,7 +11,7 @@ import { ADMIN_API, signInAsOwner } from './support/session';
 import { siteApi } from './support/sites';
 
 /**
- * Shared entries (plan shared-content, D10) against the real API: a shared content type gets a home workspace
+ * Shared entries against the real API: a shared content type gets a home workspace
  * in the builder; another workspace lists the home's published entries read-only with a link to edit them
  * there, and links its own post to one through the relation picker; the home then can't delete the linked
  * entry and says how many entries of other workspaces link to it. An empty type's home moves, and an admin

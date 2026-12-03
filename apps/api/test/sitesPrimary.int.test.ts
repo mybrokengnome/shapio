@@ -29,7 +29,7 @@ const codeOf = (response: LightMyRequestResponse) => response.json<{ error: { co
 const run = promisify(execFile);
 
 /**
- * Making another site primary (plan make-primary-site): the flag moves live, with no restart. Requests that
+ * Making another site primary: the flag moves live, with no restart. Requests that
  * name no site, top-level extension services and the CLI follow it; the former primary deletes like any
  * other empty site. The tests run in order: each one starts from the state the previous one left.
  */

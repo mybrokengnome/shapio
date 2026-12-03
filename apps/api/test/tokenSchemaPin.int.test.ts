@@ -41,7 +41,7 @@ type Review = {
 };
 
 /**
- * Pinning an API token to a schema version (plan schema-lenses): a request made with a pinned token that
+ * Pinning an API token to a schema version: a request made with a pinned token that
  * names no version is served as if it had named the pin, on REST, GraphQL, the snapshot diff and the
  * contracts; a version the request names wins; writes follow the limited rules; usage records the effective
  * version, and a review lists a pinned token as an older client even before it reads.

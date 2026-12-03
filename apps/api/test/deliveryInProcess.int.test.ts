@@ -33,7 +33,7 @@ type Answer = { status: number; body: unknown };
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 /**
- * In-process delivery (plan next-in-process §2): the same reads as the HTTP API, called as functions with the
+ * In-process delivery: the same reads as the HTTP API, called as functions with the
  * same permissions, shapes and errors; a model change shows on the next call; a release mismatch is refused;
  * only delivery tokens (or none) read.
  */

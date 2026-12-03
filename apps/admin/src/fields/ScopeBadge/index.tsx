@@ -10,7 +10,7 @@ const CHIP_CLASSES =
 
 /**
  * In a localized model, says whether a field is per locale or shared by every locale of the entry. Shared
- * fields explain themselves on click (saving one changes every locale's draft, ADR 0004).
+ * fields explain themselves on click (saving one changes every locale's draft).
  */
 export const ScopeBadge = ({ localized }: ScopeBadgeProps) => {
   const { t } = useTranslation();

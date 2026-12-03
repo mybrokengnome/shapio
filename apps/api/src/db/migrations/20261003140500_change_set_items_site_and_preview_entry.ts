@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Sites, publishing (plan agentic-ecosystem §H, package G5).
+ * Sites, publishing.
  *
  * - `change_set_items.site_id`: a copy of the set's site, tied to the set and to the item's entry by
  *   composite foreign keys, so a change set can never hold another site's entry (schema items have no entry;

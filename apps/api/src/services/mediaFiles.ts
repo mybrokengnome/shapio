@@ -18,7 +18,7 @@ export type ServableFile = {
   expiresAt?: number;
 };
 
-export type FileSignature = { expires?: number; signature?: string };
+type FileSignature = { expires?: number; signature?: string };
 
 const notFound = () => new AppError(404, 'NOT_FOUND', 'Media file not found');
 

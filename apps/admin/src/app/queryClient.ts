@@ -26,8 +26,7 @@ const AUTH_KEYS: ReadonlySet<string> = new Set(['auth', 'setup']);
  */
 const SITE_ACCESS_CODES = ['SITE_FORBIDDEN', 'SITE_MISMATCH', 'SITE_NOT_FOUND'] as const;
 
-export const isSiteAccessError = (error: unknown) =>
-  SITE_ACCESS_CODES.some((code) => hasErrorCode(error, code));
+const isSiteAccessError = (error: unknown) => SITE_ACCESS_CODES.some((code) => hasErrorCode(error, code));
 
 /** 4xx answers are final; only network and 5xx failures are worth retrying. */
 const shouldRetry = (failureCount: number, error: unknown) =>

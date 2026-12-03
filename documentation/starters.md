@@ -48,7 +48,7 @@ SHAPIO_URL=http://localhost:4300 SHAPIO_ADMIN_EMAIL=you@example.com SHAPIO_ADMIN
 npm run build
 # 3. Serve the build, then check it over HTTP:
 npm run start          # Next.js; `npm run preview` for Astro and SvelteKit
-npm run smoke
+npm run smoke          # Astro: `npm run smoke:http` (its `npm run smoke` checks the built dist/ instead)
 ```
 
 The seed signs in, uses a temporary admin API token (revoked when it ends; `SHAPIO_TOKEN=<admin token>` works
@@ -207,9 +207,9 @@ static builds), so only the site and Shapio can frame their pages. Details per s
 ## In the Shapio repository
 
 The starters live in `examples/astro`, `examples/next` and `examples/sveltekit`; the model files, the seed and
-the HTTP smoke check they share live in `examples/shared`. `create-shapio`'s build packs them into its
-templates: workspace and catalog versions become the published versions, and the shared files are copied into
-each project.
+the HTTP smoke check they share (Astro's `smoke:http`) live in `examples/shared`. `create-shapio`'s build packs
+them into its templates: workspace and catalog versions become the published versions, and the shared files
+are copied into each project.
 
 The starters use the builds of `@shapio/client`, `@shapio/visual` and `@shapio/local`, as an installed project does, so build the packages first:
 

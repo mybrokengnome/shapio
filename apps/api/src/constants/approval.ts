@@ -1,4 +1,4 @@
-/** `system_settings` key of the instance's default approval workflow (plan approval-workflows). */
+/** `system_settings` key of the instance's default approval workflow. */
 export const APPROVAL_WORKFLOW_SETTING = 'approval.workflow';
 
 /** How many requested sets one `awaitingMe` list call scans at most before it returns a short page. */

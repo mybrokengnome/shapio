@@ -5,10 +5,10 @@ import { registerApprovalRoutes } from './approval.js';
 import * as schemas from './schemas.js';
 
 /**
- * /api/admin/change-sets: schema drafts and entry publications that ship as one publication snapshot
- * (developer-face plan §5). Needs `changes.manage`; entry items need update permission on their model when
+ * /api/admin/change-sets: schema drafts and entry publications that ship as one publication snapshot.
+ * Needs `changes.manage`; entry items need update permission on their model when
  * added and publish permission when shipped, schema drafts need schema permission (checked by the services).
- * Shipping and scheduling a ship also need `changes.ship` (agentic plan §I).
+ * Shipping and scheduling a ship also need `changes.ship`.
  */
 export const adminChangeSetsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   declareSiteScope(app, 'site');

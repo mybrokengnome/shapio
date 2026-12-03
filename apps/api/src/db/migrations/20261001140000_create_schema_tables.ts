@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Schema registry (package D, ADR 0002): models and components (one table, `kind` discriminator), immutable
+ * Schema registry: models and components (one table, `kind` discriminator), immutable
  * schema revisions, the per-model active pointer, schema change jobs, locales and schema settings.
  * Model definitions are data: creating or changing a model never runs DDL (CONTRIBUTING.md rule 1).
  */
@@ -110,7 +110,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
   // Every instance starts with one locale so localized models work out of the box; it can be renamed.
   await sql`insert into locales (code, label, is_default) values ('en', 'English', true)`.execute(db);
 
-  // Single row. `read_only` is the opt-in lock (ADR 0002): the admin UI cannot change models, only
+  // Single row. `read_only` is the opt-in lock: the admin UI cannot change models, only
   // `shapio schema apply` can. Never on by default.
   await db.schema
     .createTable('schema_settings')

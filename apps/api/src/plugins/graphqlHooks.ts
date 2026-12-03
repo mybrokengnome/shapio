@@ -15,7 +15,7 @@ import { getRequestSite } from './siteResolution.js';
 /** Route hooks and usage counting of `/api/graphql` (routes/graphql, controllers/graphql.ts). */
 
 /**
- * Cookie sessions need the CSRF header on every GraphQL request (ADR 0005). POSTs are already checked by
+ * Cookie sessions need the CSRF header on every GraphQL request. POSTs are already checked by
  * plugins/csrf.ts; this checks GET queries too.
  */
 export const csrfForGet =
@@ -58,13 +58,13 @@ export const cacheHeaders = async (request: FastifyRequest, reply: FastifyReply,
 };
 
 /** What one operation reads, counted once it resolves with data. */
-export type PendingUsage = { principalKey: string; usage: OperationUsage };
+type PendingUsage = { principalKey: string; usage: OperationUsage };
 
 /** An operation run through a schema lens: its lens, today's view and the caller's visibility there. */
 export type UsageLens = { lens: RequestLens; current: SchemaSnapshot; visibility: SchemaVisibility };
 
 /**
- * Field usage (plan developer-face §5), step 1 (before execution): what the executed operation selects,
+ * Field usage, step 1 (before execution): what the executed operation selects,
  * walked once per operation. Admin users and previews are not counted (usage/keys.ts). Through a schema lens,
  * reads count under today's fields, never fields that read null because they are gone or hidden today.
  */
@@ -89,7 +89,7 @@ export const collectUsage = (
  * The schema version a request records for its principal: API tokens only. App users and anonymous callers
  * are counted together, so one of them naming a version must not stand for (or push out) a real client's.
  */
-export const recordedSchemaVersion = (principalKey: string, schemaVersion: number | null): number | null =>
+const recordedSchemaVersion = (principalKey: string, schemaVersion: number | null): number | null =>
   principalKey === APP_USERS_PRINCIPAL_KEY || principalKey === ANONYMOUS_PRINCIPAL_KEY ? null : schemaVersion;
 
 /**

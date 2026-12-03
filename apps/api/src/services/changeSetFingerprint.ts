@@ -7,13 +7,13 @@ import type { ChangeSetRow } from '../repositories/changeSets.js';
 import * as schemaDraftsRepository from '../repositories/schemaDrafts.js';
 
 /**
- * What an approval is pinned to (plan approval): a hash of what the set would ship, so an edit after the
+ * What an approval is pinned to: a hash of what the set would ship, so an edit after the
  * approval makes it outdated. The set's own `version` is not used: it moves on every write (a title edit,
  * scheduling, the approval itself), while an entry's draft can change without touching the set at all.
  *
  * - Open form (every status but `shipped`): each item's ID, action and source revision, the current draft
  *   version of each item that publishes the entry's draft, and each schema draft's ID and row version. A
- *   pulled set's item (plan promotion §5) publishes no draft: it counts by the hash of what it carries.
+ *   pulled set's item publishes no draft: it counts by the hash of what it carries.
  * - Shipped form: each item's ID, action and source revision, and the snapshot the set went live in. It reads
  *   nothing that can change after the ship, so a shipped set's approval never goes stale.
  */
@@ -28,9 +28,9 @@ export type FingerprintItem = {
   promotion?: unknown;
 };
 
-export type DraftVersion = { entry_id: string; locale: string; version: number };
+type DraftVersion = { entry_id: string; locale: string; version: number };
 
-export type SchemaDraftVersion = { id: string; version: number };
+type SchemaDraftVersion = { id: string; version: number };
 
 const hash = (value: unknown) => `sha256:${createHash('sha256').update(JSON.stringify(value)).digest('hex')}`;
 
@@ -134,7 +134,7 @@ export const loadFingerprint = async (row: FingerprintRow, executor: Executor): 
 type ApprovalRow = FingerprintRow & Pick<ChangeSetRow, 'approval_status' | 'approval_fingerprint'>;
 
 /**
- * A review pinned to a fingerprint (plan approval-workflows): a set in review once its round has a sign-off
+ * A review pinned to a fingerprint: a set in review once its round has a sign-off
  * (every sign-off of a round carries the same fingerprint, so the set keeps it), or an approved set.
  */
 const isPinned = (row: ApprovalRow) =>

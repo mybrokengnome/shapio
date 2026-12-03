@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
  * like PostgreSQL's error fields, `constraint` names the violated unique index and `table` the table a
  * failed foreign-key write targeted (SQLite reports no constraint name for foreign keys).
  */
-export class SqliteDatabaseError extends Error {
+class SqliteDatabaseError extends Error {
   readonly code: string;
   readonly errcode: number;
   readonly constraint: string | undefined;

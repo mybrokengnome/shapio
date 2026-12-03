@@ -34,7 +34,7 @@ const SITE_TABLES = [
 ] as const;
 
 /**
- * Deleting a site (sites plan §H): "empty" means no live content. Soft-deleted entries, media assets and app
+ * Deleting a site: "empty" means no live content. Soft-deleted entries, media assets and app
  * users do not block it; they are purged with the site, history included.
  */
 describe('deleting a site with deleted content', () => {

@@ -95,7 +95,7 @@ export const replaceField = async (stagingFieldId: string, fieldId: string, trx:
 
 /**
  * A field's registry rows on the given models; null: on every model. An inherited field keeps its ID in every
- * member of a family (plan polymorphic-types), so dropping it from some members must not release the
+ * member of a family, so dropping it from some members must not release the
  * others' claims.
  */
 export const removeForField = (fieldId: string, modelIds: readonly string[] | null, trx: Executor = db) => {

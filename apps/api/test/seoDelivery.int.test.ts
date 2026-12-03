@@ -41,7 +41,7 @@ const codeOf = (response: LightMyRequestResponse) => response.json<{ error: { co
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 /**
- * SEO defaults per site and `?seo=resolved` (plan seo-fields): defaults are edited per site with
+ * SEO defaults per site and `?seo=resolved`: defaults are edited per site with
  * `site.settings`, merged per head locale into delivered SEO fields, never leak a private image or a hidden
  * title, and never cross sites.
  */

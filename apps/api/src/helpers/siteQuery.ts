@@ -10,7 +10,7 @@ import { AppError } from './appError.js';
  */
 
 /** One place a workspace key may come from, with its name for error messages (`?site=`, `the … header`). */
-export type SiteKeyCandidate = { source: string; value: unknown };
+type SiteKeyCandidate = { source: string; value: unknown };
 
 const QUERY_PARAMETER_NAMES: ReadonlySet<string> = new Set(SITE_QUERY_PARAMETERS);
 

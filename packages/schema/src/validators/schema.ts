@@ -186,7 +186,7 @@ const checkReferences = (definitions: readonly SchemaDefinition[]): ValidationIs
         }
       };
       // A relation targets a collection (and its kinds), an interface (its members, singletons included), or
-      // any entry (`*`). A singleton is reached through an interface it implements (plan interfaces).
+      // any entry (`*`). A singleton is reached through an interface it implements.
       if (field.type === 'relation' && field.settings.target !== ANY_TARGET) {
         const target = byId.get(field.settings.target);
         if (!target) {
@@ -319,8 +319,8 @@ export const findReferencingDefinitions = (
 
 /**
  * Models that embed a component directly, through other components or through an inherited field, i.e.
- * whose entries change shape when the component does (brief §5: "editing a shared component must account for
- * all dependent models").
+ * whose entries change shape when the component does (editing a shared component must account for all
+ * dependent models).
  */
 export const findDependentModels = (
   definitions: readonly SchemaDefinition[],

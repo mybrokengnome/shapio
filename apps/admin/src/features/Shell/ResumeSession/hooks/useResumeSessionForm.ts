@@ -6,7 +6,7 @@ import { settle } from '@/helpers/settle';
 
 const resumeSchema = z.object({ password: z.string().min(1, 'validation.required') });
 
-export type ResumeSessionValues = z.infer<typeof resumeSchema>;
+type ResumeSessionValues = z.infer<typeof resumeSchema>;
 
 /** The in-place sign-in's password form: signs `email` (the admin already on the page) in again. */
 export const useResumeSessionForm = (email: string) => {

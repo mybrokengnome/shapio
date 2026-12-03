@@ -4,7 +4,7 @@ import { buildChangePlan } from './plan.js';
 import { leavingModels, relationValueIssues } from './relationValues.js';
 import { findValueLocations } from './steps.js';
 
-/** The planner with interfaces (plan interfaces, D9 and decision 9). */
+/** The planner with interfaces. */
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const define = (input: Record<string, unknown>): SchemaDefinition =>

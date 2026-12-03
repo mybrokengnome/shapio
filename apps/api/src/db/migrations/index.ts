@@ -91,17 +91,17 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   '20261208150000_mysql_cross_workspace_links': mysqlCrossWorkspaceLinks,
 };
 
-export const staticMigrationProvider: MigrationProvider = {
+const staticMigrationProvider: MigrationProvider = {
   getMigrations: () => Promise.resolve({ ...MIGRATIONS }),
 };
 
 /** SQLite's list: its baseline, then the twins of later migrations (`./sqlite/index.ts`). */
-export const sqliteMigrationProvider: MigrationProvider = {
+const sqliteMigrationProvider: MigrationProvider = {
   getMigrations: () => Promise.resolve({ ...SQLITE_MIGRATIONS }),
 };
 
 /** MySQL's list: its baseline, then the twins of later migrations (`./mysql/index.ts`). */
-export const mysqlMigrationProvider: MigrationProvider = {
+const mysqlMigrationProvider: MigrationProvider = {
   getMigrations: () => Promise.resolve({ ...MYSQL_MIGRATIONS }),
 };
 

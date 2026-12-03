@@ -4,7 +4,7 @@ import { runSharedEntriesFanOut, type FanOutForce } from '../../services/sharedE
 import { PermanentJobError, type JobHandler } from '../types.js';
 
 /** `force`: a forced run (`queueForcedFanOut`); absent on the runs `publications.nextSeq` queues. */
-export type SharedEntriesFanOutPayload = { homeSiteId: string; force?: FanOutForce };
+type SharedEntriesFanOutPayload = { homeSiteId: string; force?: FanOutForce };
 
 const parsePayload = (payload: unknown): { homeSiteId: string; force: FanOutForce | null } => {
   const value = (payload ?? {}) as Partial<SharedEntriesFanOutPayload>;
@@ -19,13 +19,13 @@ const parsePayload = (payload: unknown): { homeSiteId: string; force: FanOutForc
 };
 
 /**
- * `sharedEntries.fanOut` (plan shared-content, D3): gives every other workspace a snapshot number linked to the
+ * `sharedEntries.fanOut`: gives every other workspace a snapshot number linked to the
  * home's latest one after the home's shared entries changed. Queued by `publications.nextSeq` on a home (at
  * most one pending per home; a run links to the latest number, so a burst coalesces), and forced by a home
  * change or a new workspace. Idempotent under
  * retries and concurrent runs (`services/sharedEntriesFanOut.ts`).
  */
-export const createSharedEntriesFanOutHandler =
+const createSharedEntriesFanOutHandler =
   (db: Database): JobHandler =>
   async (context) => {
     const { homeSiteId, force } = parsePayload(context.payload);

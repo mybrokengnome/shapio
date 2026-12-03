@@ -32,7 +32,7 @@ import {
 } from './plan.js';
 
 /**
- * Content export and import (package L): `GET /api/admin/transfer/export`, `POST …/import`, the import's
+ * Content export and import: `GET /api/admin/transfer/export`, `POST …/import`, the import's
  * progress and media file transfer. Both directions cover the whole instance (schema, locales, roles,
  * content, media, publishing config), so they need an instance administrator: every global permission and
  * every content action on every model, which the built-in owner and admin roles hold.
@@ -105,7 +105,7 @@ export const exportBundle = async (context: TransferContext, options: ExportOpti
   });
 };
 
-export type ImportResponse =
+type ImportResponse =
   | { dryRun: true; diff: ImportDiff }
   | {
       dryRun: false;
@@ -226,7 +226,7 @@ export const importBundle = async (
   }
 };
 
-export type ImportStatus = {
+type ImportStatus = {
   id: string;
   status: string;
   attempts: number;
@@ -273,7 +273,7 @@ export const readMediaFile = async (context: TransferContext, assetId: string) =
   };
 };
 
-export type MediaUpload = { storageKey: string; sha256: string; sizeBytes: number; mimeType: string };
+type MediaUpload = { storageKey: string; sha256: string; sizeBytes: number; mimeType: string };
 
 /** Copies a stream to storage while hashing it. */
 const putHashed = async (storage: MediaStorage, input: Readable, upload: MediaUpload) => {

@@ -4,7 +4,7 @@ import type { PromotionPlanView } from './plan.js';
 import type { DefinitionPlanItem } from './planDefinitions.js';
 
 /**
- * What a dry run's caller may see of a plan (security review H3). Entry titles and field diffs were already
+ * What a dry run's caller may see of a plan. Entry titles and field diffs were already
  * read through the caller's grant on each entry (planEntries.ts). Here:
  * - a definition that exists on this instance shows its bodies (`before`, `after`) only to a caller who may
  *   read it (`canReadDefinition`, as the schema routes); one new here has no body on this instance to protect;

@@ -243,7 +243,7 @@ describe('content query compiler', () => {
     expect(status(() => parse(numeric))).toBe(400);
   });
 
-  // The property behind brief §4: any querystring either fails validation or becomes parameterised SQL in
+  // The property: any querystring either fails validation or becomes parameterised SQL in
   // which nothing from the request appears as SQL text.
   const token = fc.stringMatching(/^zq[a-z0-9'";\\ ().*=-]{2,12}$/);
   const key = fc.oneof(

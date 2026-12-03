@@ -7,24 +7,24 @@ import { queryKeys } from './queryKeys';
 
 const silent = { silent: true } as const;
 
-/** Admin routes of the SEO feature (plan seo-fields); the site is the request's (`Shapio-Site`). */
-export const SEO_PATHS = {
+/** Admin routes of the SEO feature; the site is the request's (`Shapio-Site`). */
+const SEO_PATHS = {
   ensure: '/api/admin/components/builtin/seo/ensure',
   siteSeo: '/api/admin/site/seo',
 } as const;
 
 /** `POST …/builtin/seo/ensure`: the shared SEO component, created when it didn't exist yet. */
-export type EnsuredSeoComponent = { definitionId: string; version: number; created: boolean };
+type EnsuredSeoComponent = { definitionId: string; version: number; created: boolean };
 
 /** The site's SEO defaults and the site version a save must name (`expectedVersion`). */
 export type SiteSeo = { version: number; seo: SeoDefaults };
 
-export type UpdateSiteSeoInput = { expectedVersion: number; seo: SeoDefaults };
+type UpdateSiteSeoInput = { expectedVersion: number; seo: SeoDefaults };
 
 /** The unrelated definition that already uses the `seo` API ID (409 `SEO_COMPONENT_CONFLICT`). */
-export type SeoComponentConflict = { id: string; apiKey: string; label: string; scope: string };
+type SeoComponentConflict = { id: string; apiKey: string; label: string; scope: string };
 
-export const SEO_COMPONENT_CONFLICT = 'SEO_COMPONENT_CONFLICT';
+const SEO_COMPONENT_CONFLICT = 'SEO_COMPONENT_CONFLICT';
 
 /** The definition a `SEO_COMPONENT_CONFLICT` names, or undefined for any other error. */
 export const seoConflictOf = (error: unknown): SeoComponentConflict | undefined => {
@@ -78,7 +78,7 @@ export const useUpdateSiteSeo = () => {
       withCsrf(() => apiClient.request<SiteSeo>(SEO_PATHS.siteSeo, { method: 'PUT', body: input })),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.siteSeo, saved);
-      // The site version is shared with its change set settings (plan approval).
+      // The site version is shared with its change set settings.
       return queryClient.invalidateQueries({ queryKey: queryKeys.siteChangeSets });
     },
   });

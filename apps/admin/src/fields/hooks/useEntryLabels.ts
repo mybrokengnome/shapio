@@ -9,7 +9,7 @@ const MAX_LOOKUP = 100;
 
 /**
  * A linked entry as a relation shows it: its title (undefined: untitled), its own model's API ID, and the
- * workspace it lives in when it is a shared entry of another workspace (plan shared-content, D10).
+ * workspace it lives in when it is a shared entry of another workspace.
  */
 export type LinkedEntryLabel = { title: string | undefined; model: string; home?: SharedEntryHome };
 
@@ -18,7 +18,7 @@ const sortedLookup = (ids: readonly string[]) => [...ids.slice(0, MAX_LOOKUP)].s
 /**
  * Titles and models of a relation's linked entries by ID, in one request: a model target's list
  * (`filters[id][$in]`), or for an interface or any entry the content-targets lookup by `ids`, which finds
- * each entry whatever its type (plan interfaces D11). Shared entries of another workspace resolve through the
+ * each entry whatever its type. Shared entries of another workspace resolve through the
  * same calls (the server answers from their home, published only), so one that isn't published there stays
  * unresolved; `targetHome` names that home for a model target, so the field can say so.
  */

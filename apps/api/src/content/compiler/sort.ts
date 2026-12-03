@@ -12,8 +12,7 @@ import type { OrderTerm, SortTerm } from './types.js';
  * the model's default sort applies when the caller may read that field, else newest first. `createdAt` is the
  * entry's creation time copied on the head (`h.entry_created_at`), so the default order and its tie-breaker
  * are both head columns, which `entry_heads_entry_order_idx` (site, model, state, `entry_created_at desc`,
- * `entry_id`) serves: a page is read in index order and the scan stops at the limit (ADR 0001, "Delivery perf
- * 2").
+ * `entry_id`) serves: a page is read in index order and the scan stops at the limit.
  */
 const SYSTEM_SORT_COLUMNS = {
   id: 'h.entry_id',

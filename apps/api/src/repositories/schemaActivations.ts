@@ -5,8 +5,8 @@ import type { DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Activation history (plan schema-lenses): which revision of each definition, in which scope and with which
- * home workspace (plan shared-content), every global schema version made active. `revisionId` null: the
+ * Activation history: which revision of each definition, in which scope and with which
+ * home workspace, every global schema version made active. `revisionId` null: the
  * definition was deleted at that version. Rows are written
  * by activation in its own transaction; `backfilled` rows were rebuilt afterwards (the migration's baseline
  * and the `schema.lensHistoryBackfill` job).
@@ -16,7 +16,7 @@ export type NewSchemaActivation = {
   schemaVersion: number;
   siteId: string | null;
   /**
-   * The home workspace the definition has at this version (plan shared-content, D3). `insert` takes the
+   * The home workspace the definition has at this version. `insert` takes the
    * model's stored home when absent, so an activation records it without knowing about homes; the backfill
    * (`insertMissing`) writes null when absent: no home existed before 0.10.0.
    */
@@ -73,7 +73,7 @@ export const insertMissing = async (
  * Rows one workspace's view holds: the shared ones and that workspace's (`siteId` null: the shared ones
  * alone). Absent: every workspace's.
  */
-export type ActivationScope = { siteId: string | null };
+type ActivationScope = { siteId: string | null };
 
 /**
  * Per model, the row with the greatest `schema_version` at or below `version`, with its revision. With a

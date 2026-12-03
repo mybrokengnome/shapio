@@ -1,10 +1,9 @@
 /** A slot taken by `reserve`; hand it back to `release` if the attempt should not count. */
 export type WindowReservation = { readonly key: string; readonly resetAt: number };
 
-export type ReserveResult =
-  { ok: true; reservation: WindowReservation } | { ok: false; retryAfterSeconds: number };
+type ReserveResult = { ok: true; reservation: WindowReservation } | { ok: false; retryAfterSeconds: number };
 
-export type WindowCounter = {
+type WindowCounter = {
   /** Takes a slot for `key` if fewer than `max` are taken in its window; checking and counting is one step. */
   reserve: (key: string, now?: number) => ReserveResult;
   /** Gives a slot back. Does nothing once the window it came from has ended. */
@@ -26,7 +25,7 @@ type Entry = { count: number; resetAt: number };
 /**
  * An in-process fixed-window counter whose check and increment happen together, so requests in flight at the
  * same time can never all pass the check before any of them is counted. Per process, like the rate-limit
- * plugin's own store (ADR 0008).
+ * plugin's own store.
  */
 export const createWindowCounter = ({
   max,

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { expectStatus } from './content.js';
 import { entryState, stripKeys } from './itemModelProbes.js';
 import {
@@ -27,7 +28,7 @@ type Json = Record<string, unknown>;
  */
 
 /** Where the draft is ahead of the published head (or how the entry was saved). */
-export type AheadKind = 'item' | 'nested' | 'single' | 'zone' | 'equal' | 'never' | 'twoLocales';
+type AheadKind = 'item' | 'nested' | 'single' | 'zone' | 'equal' | 'never' | 'twoLocales';
 export const AHEAD_KINDS: readonly AheadKind[] = [
   'item',
   'nested',
@@ -37,9 +38,6 @@ export const AHEAD_KINDS: readonly AheadKind[] = [
   'never',
   'twoLocales',
 ];
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const BASE = {
   title: 't',

@@ -5,9 +5,9 @@ import * as assistRunsRepository from '../../repositories/assistRuns.js';
 import type { SiteRef } from '../actorContext.js';
 import type { AssistRuntime } from './context.js';
 
-export type AssistUsageView = { month: string; runs: number; inputTokens: number; outputTokens: number };
+type AssistUsageView = { month: string; runs: number; inputTokens: number; outputTokens: number };
 
-export type AssistStatusView = {
+type AssistStatusView = {
   enabled: boolean;
   provider?: AiProvider;
   model?: string;

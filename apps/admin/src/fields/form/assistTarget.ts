@@ -14,7 +14,7 @@ export type AssistDocument = { entryId: string; saveIfDirty: () => Promise<SaveB
 /** Provided by the entry document (Entry/index.tsx) only for an entry whose locale exists (edit mode). */
 export const AssistDocumentContext = createContext<AssistDocument | null>(null);
 
-export type AssistTarget = {
+type AssistTarget = {
   modelKey: string;
   entryId: string;
   locale: string | null;

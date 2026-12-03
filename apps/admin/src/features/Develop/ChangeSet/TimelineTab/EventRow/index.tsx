@@ -6,7 +6,7 @@ import { formatDateTime, formatRelativeTime } from '@/helpers/formatDate';
 import { useActorLabel } from '../../../Changes/hooks/useActorLabel';
 import { DraftKept, type TimelineEntry } from '../DraftKept';
 
-/** Timeline event kinds (D0's TimelineEventSchema) and how each reads. Unknown kinds show their raw name. */
+/** Timeline event kinds (`TimelineEventSchema`) and how each reads. Unknown kinds show their raw name. */
 const EVENT_DISPLAY = {
   created: { labelKey: 'changes.timeline.created', tone: 'neutral' },
   updated: { labelKey: 'changes.timeline.updated', tone: 'neutral' },

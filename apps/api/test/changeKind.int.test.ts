@@ -19,7 +19,7 @@ type KindResult = {
 type DeliveryList = { data: Array<Record<string, unknown>>; meta: { snapshot: number } };
 
 /**
- * Change kind (plan polymorphic-types, D11): Post > Guide, Opinion. An entry moves within its family; values
+ * Change kind: Post > Guide, Opinion. An entry moves within its family; values
  * of fields the new kind lacks are dropped after an acknowledgement; history, older snapshots, uniqueness and
  * relation edges stay intact; the move is a new snapshot and an `entry.kind_changed` event.
  */

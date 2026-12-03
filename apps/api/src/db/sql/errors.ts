@@ -1,5 +1,5 @@
 /**
- * Database error classification (dialect boundary, ADR 0001): services ask what kind of constraint failed,
+ * Database error classification (dialect boundary): services ask what kind of constraint failed,
  * never for a driver's error code.
  *
  * PostgreSQL reports the SQLSTATE and the constraint name. The SQLite driver (`db/sqlite/errors.ts`) reports

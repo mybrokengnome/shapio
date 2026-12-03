@@ -13,7 +13,7 @@ import { createReadableFieldsOf } from './entryReadAccess.js';
  * A change set's timeline (from its audit rows and its deployment run) and the drafts not yet in any set
  * (the "Unassigned" list on the Changes page).
  */
-export type TimelineEventView = {
+type TimelineEventView = {
   at: Date;
   kind: string;
   actor: ChangeSetActorView | null;
@@ -22,7 +22,7 @@ export type TimelineEventView = {
   deploymentRunId: string | null;
   /**
    * `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship.
-   * `item.draftKept`: the entry whose draft stayed when a pulled item published (plan promotion; no versions).
+   * `item.draftKept`: the entry whose draft stayed when a pulled item published (no versions).
    */
   item: { entryId: string; locale: string; fromVersion: number | null; toVersion: number | null } | null;
   /** Approval rows: the round, the stage and, for a sign-off, k of required. */
@@ -83,7 +83,7 @@ const ITEM_OF: Readonly<Record<string, (metadata: Record<string, unknown>) => Ti
 
 const numberOr = (value: unknown) => (typeof value === 'number' ? value : null);
 
-/** The round and stage of an approval row (plan approval-workflows); null for other rows. */
+/** The round and stage of an approval row; null for other rows. */
 const approvalOf = (action: string, metadata: Record<string, unknown>): TimelineEventView['approval'] =>
   action.startsWith('change_set.approval') || action === 'change_set.approve'
     ? {
@@ -102,7 +102,7 @@ const kindOf = (action: string, outcome: string) => {
 };
 
 const messageOf = (metadata: Record<string, unknown>): string | null => {
-  // An approval row shows its note (plan approval); other rows their error, title or subject.
+  // An approval row shows its note; other rows their error, title or subject.
   for (const key of ['note', 'error', 'title', 'modelKey', 'apiKey', 'at']) {
     const value = metadata[key];
     if (typeof value === 'string' && value !== '') {
@@ -168,7 +168,7 @@ export const getTimeline = async (
   );
 };
 
-export type UnassignedEntryView = {
+type UnassignedEntryView = {
   entryId: string;
   modelId: string;
   modelKey: string | null;

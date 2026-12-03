@@ -42,7 +42,7 @@ const PlaceScreen = ({ schema, model, locales, modelKey }: PlaceScreenProps) => 
   const requested = placeSearch.search.tab ?? 'entries';
   const tab: PlaceTab = permissions.canSeeStructure ? requested : 'entries';
   const collection = model.kind === 'collection';
-  // Shared entries that live in another workspace: read-only here (plan shared-content, D10).
+  // Shared entries that live in another workspace: read-only here.
   const { home } = useSharedEntryHome(model.id);
   const list = useEntryList(model.apiKey, placeSearch.query, collection && tab === 'entries' && !home);
   const search = placeSearch.search;

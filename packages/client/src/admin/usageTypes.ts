@@ -52,7 +52,7 @@ export type FieldUsageResponse = {
   principals: PrincipalUsageSummary[];
 };
 
-/** `GET /api/admin/usage/schema-versions` (plan schema-lenses; needs `tokens.manage`). */
+/** `GET /api/admin/usage/schema-versions` (needs `tokens.manage`). */
 export type SchemaVersionReader = {
   /** `token:<id>`, `app_users` or `anonymous`. */
   principalKey: string;

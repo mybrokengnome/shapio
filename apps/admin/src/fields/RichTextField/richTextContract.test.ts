@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { richTextExtensions } from './extensions';
 import { normalizeHref, prepareRichText, sanitizePastedHtml, toRichTextValue } from './richTextDocument';
 
-// The server's validator (`validateRichText`) is the contract (ADR 0003): what the editor produces must pass it
+// The server's validator (`validateRichText`) is the contract: what the editor produces must pass it
 // unchanged.
 const IMAGE = '9c9c9c9c-9999-4999-8999-999999999999';
 
@@ -79,8 +79,29 @@ const BASELINE_DOC = {
 const schema = getSchema(richTextExtensions());
 
 describe('rich-text editor schema (the shapio-richtext v1 contract)', () => {
-  it('round-trips the baseline document exactly', () => {
-    expect(Node.fromJSON(schema, BASELINE_DOC).toJSON()).toEqual(BASELINE_DOC);
+  it('round-trips the baseline document exactly (an absent anchor id reads back as null, which is not stored)', () => {
+    const value = toRichTextValue(
+      Node.fromJSON(schema, BASELINE_DOC).toJSON() as typeof BASELINE_DOC & { type: 'doc' },
+    );
+    expect(value?.doc).toEqual(BASELINE_DOC);
+  });
+
+  it("keeps a heading's and a paragraph's stored anchor id, never copies it to a split-off block, and drops pasted ids", () => {
+    const doc = {
+      type: 'doc' as const,
+      content: [
+        { type: 'heading', attrs: { level: 2, id: 'pricing' }, content: [{ type: 'text', text: 'Pricing' }] },
+        { type: 'paragraph', attrs: { id: 'apps' }, content: [{ type: 'text', text: 'Apps' }] },
+      ],
+    };
+    const value = toRichTextValue(Node.fromJSON(schema, doc).toJSON() as typeof doc);
+    expect(value?.doc).toEqual(doc);
+    const result = validateRichText(value);
+    expect(result.ok && result.document.doc).toEqual(doc);
+    expect(schema.nodes.paragraph?.spec.attrs?.id).toBeDefined();
+    expect(sanitizePastedHtml('<h2 id="x" class="y">T</h2><p id=z>P</p>')).toBe(
+      '<h2 class="y">T</h2><p>P</p>',
+    );
   });
 
   it('produces documents the server validator accepts unchanged', () => {
@@ -203,5 +224,13 @@ describe('rich-text documents', () => {
         '<!-- x --><style>p{color:red}</style><p>Hi<o:p></o:p></p><script>alert(1)</script><meta charset="utf-8">',
       ),
     ).toBe('<p>Hi</p>');
+  });
+
+  it('drops every id from pasted HTML without touching attribute values that mention one', () => {
+    expect(sanitizePastedHtml('<p ID="a" id=\'b\' class="c">P</p>')).toBe('<p class="c">P</p>');
+    expect(sanitizePastedHtml('<img alt="photo id=4" title="a > b" id="x" src="/i.png">')).toBe(
+      '<img alt="photo id=4" title="a > b" src="/i.png">',
+    );
+    expect(sanitizePastedHtml('<p data-id="k">id=5 stays</p>')).toBe('<p data-id="k">id=5 stays</p>');
   });
 });

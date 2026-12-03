@@ -17,7 +17,7 @@ declare module 'fastify' {
 const MUTATING_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * CSRF protection for cookie-authenticated mutations (ADR 0005), including GraphQL POSTs later. The secret
+ * CSRF protection for cookie-authenticated mutations, including GraphQL POSTs later. The secret
  * is server-side and bound to the session (`admin_sessions.csrf_secret`, exposed by the session plugin
  * as `request.session._csrf`, which is how @fastify/csrf-protection's session mode reads it). Clients get
  * a token from login/setup/me or GET /api/admin/auth/csrf and send it in `X-CSRF-Token`. Bearer-token and

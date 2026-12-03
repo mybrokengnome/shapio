@@ -5,7 +5,7 @@ import { mysqlDatabaseKey, mysqlPoolOptions, SESSION_SETUP } from './driver.js';
 import { loadMysql } from './module.js';
 
 /**
- * Notifications on MySQL (ADR 0001, "MySQL"; ADR 0002): MySQL has no LISTEN/NOTIFY, so `notify()` inserts a
+ * Notifications on MySQL: MySQL has no LISTEN/NOTIFY, so `notify` inserts a
  * row into `notifications` inside the caller's transaction (it becomes visible when, and only if, that
  * transaction commits) and every listener polls the table on its own connection. Listeners in the
  * publishing process also hear it at once through the in-process bus; the row ID de-duplicates the two.
@@ -20,7 +20,7 @@ const WINDOW_SECONDS = 30;
 const RETENTION_SECONDS = 300;
 const PRUNE_EVERY_MS = 60_000;
 
-export type MysqlNotificationListenerOptions = {
+type MysqlNotificationListenerOptions = {
   connectionString: string;
   channels: readonly string[];
   onNotification: (channel: string, payload: string | undefined) => void;

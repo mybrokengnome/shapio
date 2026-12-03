@@ -58,11 +58,11 @@ export const createChangeSetsApi = (request: RequestFn) => ({
     schedule: (id: string, body: ScheduleChangeSetInput) =>
       request<ChangeSet>(`${setPath(id)}/schedule`, { method: 'POST', body }),
     unschedule: (id: string) => request<ChangeSet>(`${setPath(id)}/unschedule`, { method: 'POST' }),
-    /** Sends the set for approval: freezes the workspace's workflow and starts a new round (plan approval-workflows). */
+    /** Sends the set for approval: freezes the workspace's workflow and starts a new round. */
     requestApproval: (id: string, body: ApprovalNoteInput = {}) =>
       request<ChangeSet>(`${setPath(id)}/approval/request`, { method: 'POST', body }),
     /**
-     * Signs off at the current stage (plan approval-workflows); after the last stage the set is approved. An
+     * Signs off at the current stage; after the last stage the set is approved. An
      * edit afterwards makes the review outdated. Needs `changes.approve` and eligibility at the stage.
      */
     approve: (id: string, body: ApprovalNoteInput = {}) =>

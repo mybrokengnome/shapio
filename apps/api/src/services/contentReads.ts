@@ -13,7 +13,7 @@ import {
 import { matchesNothing } from '../content/compiler/conditions.js';
 import { paginationMeta, toLimitOffset, type Pagination } from '../content/compiler/paginate.js';
 import { parseContentQuery, type QueryDefinition } from '../content/compiler/parse.js';
-import { compileRowFilter, everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
+import { everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
 import { parseQueryTree } from '../content/compiler/querystring.js';
 import { compileOrderBy, defaultSortTerms } from '../content/compiler/sort.js';
 import { queryInvalid, type ContentQuery } from '../content/compiler/types.js';
@@ -75,7 +75,7 @@ export const statusOf = (
 
 /**
  * Admin reads see drafts of the workspace's own entries; homed types of another workspace are read from the
- * home's published heads (plan shared-content, D2), with delivery visibility of their relation IDs.
+ * home's published heads, with delivery visibility of their relation IDs.
  */
 const adminEnvironment = (context: ContentServiceContext, locale: string | undefined): ReadEnvironment => ({
   executor: context.db,
@@ -113,7 +113,7 @@ export type LocaleState = {
   version: number;
   status: EntryStatus;
   publishedAt: string | null;
-  /** The published version's shared fields are older than the draft's (ADR 0004 prompt). */
+  /** The published version's shared fields are older than the draft's (the admin offers to publish it). */
   sharedOutdated: boolean;
 };
 
@@ -167,8 +167,8 @@ export type AdminEntryView = {
   readOnly?: ReadOnlyView;
 };
 
-/** Why an admin read is read-only: a shared entry, read from another workspace (plan shared-content, §4). */
-export type ReadOnlyView = { reason: 'sharedEntry'; home: SharedHomeRef };
+/** Why an admin read is read-only: a shared entry, read from another workspace. */
+type ReadOnlyView = { reason: 'sharedEntry'; home: SharedHomeRef };
 
 /** The home a route's entries are read from when it is not this workspace (null: they are its own). */
 const homeOfRoute = (context: ContentServiceContext, modelKey: string): string | null => {
@@ -177,7 +177,7 @@ const homeOfRoute = (context: ContentServiceContext, modelKey: string): string |
 };
 
 /**
- * One shared entry read from another workspace (plan shared-content, D2): its published version in the
+ * One shared entry read from another workspace: its published version in the
  * requested locale, from the home, under this workspace's read policy of its kind, with delivery visibility of
  * its relation IDs. Every locale it lists is published; the home's drafts and history never show here. An
  * entry not published (or not readable) reads as missing, as delivery does.
@@ -238,7 +238,7 @@ const getSharedAdminEntry = async (
 };
 
 /** One entry's draft in one locale, with every locale's status. */
-export const buildAdminEntryView = async (
+const buildAdminEntryView = async (
   context: ContentServiceContext,
   model: ContentModel,
   policy: Policy,
@@ -337,10 +337,6 @@ export const getAdminEntry = async (
 const queryFilterReadsEntries = (query: ContentQuery): boolean =>
   (query.filter !== null && filterReadsEntries(query.filter)) || query.author !== undefined;
 
-/** Whether `queryConditions` names an `entries` column (`HeadQueryPlan.conditionsReadEntries`). */
-export const queryReadsEntries = (query: ContentQuery, policy: Policy): boolean =>
-  queryFilterReadsEntries(query) || policy.rowFilter !== null;
-
 /** Filters, search and admin filters of a parsed query as SQL conditions. */
 const queryFilterConditions = (query: ContentQuery) => [
   ...(query.filter ? [compileFilter(query.filter)] : []),
@@ -349,14 +345,8 @@ const queryFilterConditions = (query: ContentQuery) => [
   ...(query.author ? [compileAuthorCondition(query.author)] : []),
 ];
 
-/** Filters, search and row filter of a parsed query as SQL conditions. */
-export const queryConditions = (context: ContentServiceContext, query: ContentQuery, policy: Policy) => {
-  const rowFilter = compileRowFilter(policy.rowFilter, context.actor);
-  return [...queryFilterConditions(query), ...(rowFilter ? [rowFilter] : [])];
-};
-
 /**
- * The plan of a read over a family's readable members (plan polymorphic-types): the members, and the query's
+ * The plan of a read over a family's readable members: the members, and the query's
  * conditions shared by every arm. A lone member's row filter is a shared condition, so a model without kinds
  * compiles as it always has.
  */
@@ -405,7 +395,7 @@ export const familyMembersFor = (
 ): Promise<ReadMember[]> =>
   readableMembers(
     context.snapshot,
-    // Through a lens, the kinds the client's version knows (plan schema-lenses).
+    // Through a lens, the kinds the client's version knows.
     familyIdsOf(context.snapshot, model.definition.id).filter((id) => knownToLens(context, id)),
     (modelId) =>
       modelId === model.definition.id
@@ -416,8 +406,7 @@ export const familyMembersFor = (
 
 /**
  * A field the query may filter, sort or search on (and, in a family read, select): readable on every row of
- * every kind read, so a query never reveals a value one kind's grant hides (plan polymorphic-types, decision
- * 11).
+ * every kind read, so a query never reveals a value one kind's grant hides.
  */
 const readableOnEveryRow =
   (members: readonly ReadMember[]) =>
@@ -426,7 +415,7 @@ const readableOnEveryRow =
 
 /**
  * What a nested populate path below a relation names fields of: the target model's effective definition, or
- * an interface's contract (plan interfaces; each member then populates its own field). Undefined for a
+ * an interface's contract (each member then populates its own field). Undefined for a
  * relation to any entry (`*`): its targets have no fields in common, so nothing can be named below it.
  */
 export const queryDefinitionOf = (snapshot: SchemaById, id: string): QueryDefinition | undefined => {
@@ -473,9 +462,9 @@ export const parseQueryFor = (
 export const sortOf = (query: ContentQuery, model: ContentModel, members: readonly ReadMember[]) =>
   query.sort.length > 0 ? query.sort : defaultSortTerms(model.definition, readableOnEveryRow(members));
 
-export type AdminListItem = {
+type AdminListItem = {
   id: string;
-  /** The API ID of the entry's own model: a family's list mixes kinds (plan polymorphic-types). */
+  /** The API ID of the entry's own model: a family's list mixes kinds. */
   model: string;
   locale: string;
   version: number;
@@ -510,7 +499,7 @@ export const listAdminEntries = async (
     allowAdminFilters: true,
     members,
   });
-  // A homed type of another workspace lists the home's published entries, read-only (plan shared-content, D2).
+  // A homed type of another workspace lists the home's published entries, read-only.
   const homeSiteId = homeElsewhere(context.snapshot, context.site.id, model.definition.id);
   if (homeSiteId !== null) {
     refuseHomeOnlyFilters(parsed);
@@ -647,7 +636,7 @@ const actorNames = (context: ContentServiceContext, actors: readonly ActorRef[])
   );
 };
 
-export type EntryPublicationView = {
+type EntryPublicationView = {
   revisionId: string;
   locale: string;
   publishedAt: Date;

@@ -52,7 +52,7 @@ export const adminAuthRoutes: FastifyPluginAsyncTypebox = async (app) => {
     logout,
   );
   // GET /api/admin/auth/me
-  // Site route: `me` reports the permissions on the request's site (sites plan §H).
+  // Site route: `me` reports the permissions on the request's site.
   app.get(
     '/me',
     { schema: getMeSchema, config: { site: 'site', siteAccess: 'unassigned' }, ...signedIn },

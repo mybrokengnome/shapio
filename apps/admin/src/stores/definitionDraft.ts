@@ -3,7 +3,7 @@ import type { FieldDefinition, SchemaDefinition } from '@shapio/schema';
 import { create } from 'zustand';
 
 /** What the builder's settings panel shows: the definition's own settings, or one field. */
-export type DraftSelection = { type: 'definition' } | { type: 'field'; fieldId: string };
+type DraftSelection = { type: 'definition' } | { type: 'field'; fieldId: string };
 
 type DraftState = {
   /** `${category}:${id}` of the definition being edited, or null before one is loaded. */

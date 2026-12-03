@@ -13,7 +13,7 @@ import { resolveSite } from '../services/sites.js';
 import { readRequestSite } from './requestState.js';
 
 /**
- * Sites (plan agentic-ecosystem §H, ADR 0011). Every API route declares whether it is about one site
+ * Sites. Every API route declares whether it is about one site
  * (`config.site = 'site'`: content, media, publishing, change sets, snapshots, tokens, delivery) or about the
  * whole instance (`'network'`: users, roles, schema, audit, sites, health, setup). Startup fails on an API
  * route without a declaration, like the audit declaration, so a new route cannot forget which it is.
@@ -24,7 +24,7 @@ import { readRequestSite } from './requestState.js';
  * The admin principal is then narrowed to that site's roles. Network routes keep the network-narrowed
  * principal and have no `request.site`. (User-facing text calls a site a workspace; code keeps `site`.)
  */
-export type RouteSiteScope = 'site' | 'network';
+type RouteSiteScope = 'site' | 'network';
 
 declare module 'fastify' {
   interface FastifyContextConfig {

@@ -20,7 +20,7 @@ import { silentLogger } from './helpers/silentLogger.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * A home is stored on a family's root only (plan shared-content D1), so a child kind of a homed root must be
+ * A home is stored on a family's root only, so a child kind of a homed root must be
  * held back through its root on every path that creates entries: the normal create path (the access guard, and
  * the write transaction's re-check of the model's ancestors under the write lock) and the transfer import (its
  * entry rows are inserted under the models' rows, checked against the root's home, and a refused row is the

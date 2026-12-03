@@ -3,7 +3,7 @@ import type { SchemaById } from '../schema/snapshot.js';
 import type { HeadSource, MemberRead, MemberReads } from './compiler/compile.js';
 
 /**
- * Where a workspace finds a homed type's entries (plan shared-content, D1 and D2), for the content layer and
+ * Where a workspace finds a homed type's entries, for the content layer and
  * the services alike. Two questions, never written out anywhere else:
  *
  * - `homeElsewhere` / `homedElsewhere`: a schema fact. The type's entries live in a home other than this
@@ -77,8 +77,8 @@ const OWNS_NOTHING: Principal = { kind: 'anonymous', siteId: null };
 
 /**
  * The principal row rules ("own entries") are evaluated for, on a model's rows: the caller on its own
- * workspace's rows, and a principal that owns nothing on rows read from another workspace (plan
- * shared-content, D5). Admin users are instance-wide and app users' IDs are not the home's, so an ownership
+ * workspace's rows, and a principal that owns nothing on rows read from another workspace.
+ * Admin users are instance-wide and app users' IDs are not the home's, so an ownership
  * condition never matches a home's row. Use it for row filters and row masks only, never to evaluate grants.
  */
 export const rowPrincipalOf = (

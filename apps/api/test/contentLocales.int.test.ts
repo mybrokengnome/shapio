@@ -13,7 +13,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 
 type Delivered = { data: Record<string, unknown>; meta: { locale: string } };
 
-/** Brief §10 locale tests and ADR 0004 (fan-out of shared fields, per-locale publishing, fallback). */
+/** Localization: fan-out of shared fields, per-locale publishing, fallback. */
 describe('content localization', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

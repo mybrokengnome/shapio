@@ -19,7 +19,7 @@ export const VARIANT_FORMAT = { format: 'webp', mimeType: 'image/webp', extensio
  * A thumbnail for the library, plus responsive widths. Responsive variants are only made when the original
  * is wider, so nothing is upscaled.
  */
-export const VARIANT_DEFINITIONS: readonly VariantDefinition[] = [
+const VARIANT_DEFINITIONS: readonly VariantDefinition[] = [
   { name: 'thumbnail', width: 400, height: 400 },
   { name: 'w640', width: 640 },
   { name: 'w1280', width: 1280 },
@@ -45,7 +45,7 @@ export const readImageSize = async (input: Buffer): Promise<{ width: number; hei
   return { width, height };
 };
 
-export type RenderedVariant = { data: Buffer; width: number; height: number };
+type RenderedVariant = { data: Buffer; width: number; height: number };
 
 export const renderVariant = async (input: Buffer, variant: VariantDefinition): Promise<RenderedVariant> => {
   const { data, info } = await open(input)

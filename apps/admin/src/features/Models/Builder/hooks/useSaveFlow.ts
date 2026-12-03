@@ -23,11 +23,11 @@ import type { useReloadDraft } from './useReloadDraft';
 
 type ReloadDraft = ReturnType<typeof useReloadDraft>;
 
-export type SaveFlowState =
+type SaveFlowState =
   | { step: 'idle' }
   | { step: 'review'; preview: PlanPreview }
   | { step: 'conflict' }
-  /** An interface's new contract field that some members lack (plan interfaces decision 4). */
+  /** An interface's new contract field that some members lack. */
   | { step: 'missing'; issues: MissingContractIssue[] };
 
 /** Plan refusals the builder's own validators can't see (they read content). */
@@ -36,7 +36,7 @@ const SERVER_ONLY_CODES: ReadonlySet<string> = new Set(['RELATION_VALUES_EXIST']
 const isVersionConflict = (error: unknown) => hasErrorCode(error, 'SCHEMA_VERSION_CONFLICT');
 
 /**
- * Saving a model (brief §5, plan developer-face §5): plan the draft against the version it was based on,
+ * Saving a model: plan the draft against the version it was based on,
  * show the impact, then ship it as a one-item change set with the acknowledgements the plan needs (or put
  * it in a change set from the review sheet). A stale version at either step shows the conflict banner;
  * changes with prerequisites ship in the background and the builder follows the change until it ends.

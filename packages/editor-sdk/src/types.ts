@@ -2,7 +2,7 @@ import type { DataType, DataTypeSettings, JsonValue, MEDIA_KINDS } from '@shapio
 import type { ComponentType } from 'react';
 
 /**
- * The contract between the Shapio admin and a field editor (brief §6, ADR 0009). Built-in editors and
+ * The contract between the Shapio admin and a field editor. Built-in editors and
  * custom editors loaded at runtime from a project's `extensions/editors/*.js` receive exactly these props.
  *
  * An editor gets the field's value and metadata plus a small, explicit context. It never gets a network
@@ -14,7 +14,7 @@ import type { ComponentType } from 'react';
  */
 export const EDITOR_CONTRACT_VERSION = 1;
 
-/** The rich-text envelope stored for `richtext` fields (ADR 0003). `doc` is ProseMirror JSON. */
+/** The rich-text envelope stored for `richtext` fields. `doc` is ProseMirror JSON. */
 export type RichTextValue = {
   format: 'shapio-richtext';
   version: number;

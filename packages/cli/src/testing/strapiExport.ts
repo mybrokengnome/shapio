@@ -16,7 +16,7 @@ const PNG_1X1 = Buffer.from(
   'base64',
 );
 
-export const STRAPI_SCHEMAS = [
+const STRAPI_SCHEMAS = [
   {
     uid: 'api::article.article',
     modelType: 'contentType',
@@ -111,7 +111,7 @@ export const STRAPI_SCHEMAS = [
   },
 ];
 
-export const ARTICLE_BLOCKS = [
+const ARTICLE_BLOCKS = [
   {
     type: 'paragraph',
     children: [
@@ -164,7 +164,7 @@ const articleData = (locale: string, publishedAt: string | null, title: string) 
   ],
 });
 
-export const STRAPI_ENTITIES = [
+const STRAPI_ENTITIES = [
   { type: 'api::article.article', id: 1, data: articleData('en', null, 'Hello') },
   { type: 'api::article.article', id: 2, data: articleData('en', '2024-05-01T10:00:00.000Z', 'Hello') },
   { type: 'api::article.article', id: 3, data: articleData('fr', null, 'Bonjour') },
@@ -202,7 +202,7 @@ export const STRAPI_ENTITIES = [
   },
 ];
 
-export const STRAPI_LINKS = [
+const STRAPI_LINKS = [
   {
     kind: 'relation.morph',
     relation: 'morphToMany',

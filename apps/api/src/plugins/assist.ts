@@ -13,7 +13,7 @@ declare module 'fastify' {
 
 type AssistPluginOptions = { config: AssistConfig; resolve: HostResolver };
 
-/** Decorates `app.assist` (plan agentic-ecosystem §A0). Nothing is contacted at startup. */
+/** Decorates `app.assist`. Nothing is contacted at startup. */
 export const assistPlugin = fp<AssistPluginOptions>(
   async (app: FastifyInstance, options) => {
     app.decorate('assist', createAssistRuntime(options.config, options.resolve));

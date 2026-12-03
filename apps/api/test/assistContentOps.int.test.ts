@@ -50,7 +50,7 @@ type ChangeSetView = {
 
 const JOB_TYPES = [...Object.values(CONTENT_HEALTH_JOBS), ASSIST_CONTENT_OPS_JOB];
 
-/** Content-ops (plan agentic-ecosystem §I): a job that proposes fixes for health findings; nothing publishes. */
+/** Content-ops: a job that proposes fixes for health findings; nothing publishes. */
 describe('assist content-ops', () => {
   const database = useTestDatabase();
   let fake: FakeLlm;

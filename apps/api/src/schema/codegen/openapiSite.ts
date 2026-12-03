@@ -1,7 +1,7 @@
 import { getDeliverySiteSchema } from '../../routes/site/schemas.js';
 
 /**
- * `GET /api/workspace` in the OpenAPI document (plan seo-fields, plan workspace-rename): the workspace's key,
+ * `GET /api/workspace` in the OpenAPI document: the workspace's key,
  * name and SEO defaults. Its schema is the route's own TypeBox schema, never a second copy. `GET /api/site`,
  * the same route under its original name, stays in the document as deprecated, with its original tag and
  * operationId, so clients generated from an older document keep their names.

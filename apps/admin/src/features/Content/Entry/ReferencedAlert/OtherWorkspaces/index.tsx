@@ -9,7 +9,7 @@ type OtherWorkspacesProps = {
 
 /**
  * "Also linked from N entries in other workspaces": a shared entry's links from other workspaces, counted and
- * never listed (plan shared-content, D6); per workspace for admins who see every workspace.
+ * never listed; per workspace for admins who see every workspace.
  */
 export const OtherWorkspaces = ({ links, also }: OtherWorkspacesProps) => {
   const { t } = useTranslation();

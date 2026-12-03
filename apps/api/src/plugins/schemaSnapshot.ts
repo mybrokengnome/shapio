@@ -10,7 +10,7 @@ import { getRequestState } from './requestState.js';
 declare module 'fastify' {
   interface FastifyInstance {
     schemaRegistry: SchemaRegistry;
-    /** Content storage as the schema planner sees it (package E provides the real ports). */
+    /** Content storage as the schema planner sees it. */
     schemaContent: SchemaContentPorts;
   }
   interface FastifyRequest {
@@ -28,7 +28,7 @@ type SchemaSnapshotPluginOptions = {
 };
 
 /**
- * The schema registry and per-request snapshot pinning (ADR 0002). The pin is lazy: requests that never
+ * The schema registry and per-request snapshot pinning. The pin is lazy: requests that never
  * touch the schema (health, static admin) pay nothing; the first call in a request checks the cache against
  * the request's schema version (`getRequestState`, read once per request).
  */

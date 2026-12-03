@@ -15,7 +15,7 @@ const sqliteSkip = dialectSkipReason(import.meta.url);
 
 const LEASE_MS = 1500;
 
-/** Package K: hooks in the dedicated worker (`shapio worker`), and after* hooks across a worker crash. */
+/** Extension hooks in the dedicated worker (`shapio worker`), and after* hooks across a worker crash. */
 describe.skipIf(sqliteSkip)(
   withSkipReason('extension hooks in the dedicated worker (child processes)', sqliteSkip),
   { timeout: 60_000 },

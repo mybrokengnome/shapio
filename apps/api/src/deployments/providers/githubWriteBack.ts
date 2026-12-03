@@ -73,11 +73,7 @@ export const gitBlobSha = (content: string): string => {
  * shared definitions in `models/` and `components/`, the site's own under `sites/<siteKey>/` (plan
  * site-schema), and a format-2 lock covering that site.
  */
-export const schemaFilesOf = (
-  snapshot: SchemaSnapshot,
-  directory: string,
-  siteKey: string,
-): Map<string, string> => {
+const schemaFilesOf = (snapshot: SchemaSnapshot, directory: string, siteKey: string): Map<string, string> => {
   const files = new Map<string, string>();
   const lock: LockFile = {
     formatVersion: LOCK_FILE_FORMAT_VERSION,
@@ -164,7 +160,7 @@ const ensurePullRequest = async (context: ProviderContext, commitSha: string, ti
 
 const writeBack = async (context: RunContext) => {
   const { branch, mode, directory } = settingsOf(context);
-  // The connection's site: shared definitions and the site's own (plan site-schema).
+  // The connection's site: shared definitions and the site's own.
   const site = await getSiteRef(context.connection.row.site_id, context.environment.runtime.db);
   const snapshot = (await context.environment.registry.getSnapshot()).forSite(site.id);
   const head = await github<{ object: { sha: string } }>(

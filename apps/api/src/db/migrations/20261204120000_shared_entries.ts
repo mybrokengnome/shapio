@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Shared entries (plan shared-content, ADR 0017): a shared content type can have a home workspace whose
+ * Shared entries: a shared content type can have a home workspace whose
  * entries every workspace reads and links to.
  * - `models.home_site_id`: the home, on the family root only (null: entries per workspace, as before). No
  *   cascade: a workspace cannot be deleted while it is a home.

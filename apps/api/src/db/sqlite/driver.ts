@@ -15,7 +15,7 @@ import { SqliteConnection, type StatementContext } from './connection.js';
 import { markersOf } from './plugin.js';
 import { currentTransactionScope, WriteLock } from './writeLock.js';
 
-export type SqliteDriverOptions = {
+type SqliteDriverOptions = {
   location: SqliteLocation;
   /** Read connections (read-only transactions run on their own; autocommit reads share one). */
   readers: number;
@@ -67,7 +67,7 @@ const contextOf = (query: CompiledQuery): StatementContext => ({
 });
 
 /** How often the writer refreshes the query planner's statistics. */
-export const STATISTICS_INTERVAL_MS = 10 * 60 * 1000;
+const STATISTICS_INTERVAL_MS = 10 * 60 * 1000;
 
 /**
  * Planner statistics (`sqlite_stat1`), as SQLite recommends for long-lived connections: `full` also

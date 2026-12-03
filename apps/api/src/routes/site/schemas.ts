@@ -5,7 +5,7 @@ import { ErrorResponseSchema } from '../schemas/error.js';
 /** The default social image as delivery shows any asset (the media field shape). */
 const DeliveredImageSchema = Type.Record(Type.String(), Type.Unknown());
 
-export const DeliverySiteSchema = Type.Object({
+const DeliverySiteSchema = Type.Object({
   key: Type.String(),
   name: Type.String(),
   seo: Type.Object({

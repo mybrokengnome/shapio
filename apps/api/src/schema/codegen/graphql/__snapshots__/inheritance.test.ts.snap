@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`GraphQL interfaces for models with children > prints the family (the SDL reviewed in the plan) 1`] = `
+exports[`GraphQL interfaces for models with children > prints the family SDL 1`] = `
 """"Product"""
 interface ProductInterface implements Entry {
   id: ID!

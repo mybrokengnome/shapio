@@ -23,12 +23,12 @@ import { planEntries, type EntryPlanItem, type EntryWrite } from './planEntries.
 import { maskPlanView } from './planMasking.js';
 
 /**
- * A pull's plan (plan promotion §7), used by the dry run and by the pull job before it writes anything:
+ * A pull's plan, used by the dry run and by the pull job before it writes anything:
  * definitions, entries, media, the rights the puller lacks, the acknowledgements the ship will ask for, what
  * the changes mean for clients on older schema versions, and this workspace's state. Read-only. `view` is what the dry run returns and the promotion row keeps; `work`
  * is what the pull's creating step writes when the plan has no conflict and no refused right.
  */
-export type MediaConflictReason = 'otherWorkspace' | 'checksum' | 'typeNotAllowed';
+type MediaConflictReason = 'otherWorkspace' | 'checksum' | 'typeNotAllowed';
 
 export type PromotionPlanView = {
   upstream: {
@@ -68,7 +68,7 @@ export type PromotionPlanView = {
   ok: boolean;
 };
 
-export type RefusedRight = {
+type RefusedRight = {
   kind: 'model' | 'definition' | 'schema';
   id: string | null;
   apiKey: string | null;
@@ -233,7 +233,7 @@ const refusedForDefinitions = async (context: ChangeSetServiceContext, drafts: r
 
 /**
  * Every model the set touches needs unrestricted read and write grants (no field list, no row condition): a
- * puller writes every field, and sees what the plan says about every entry (security review N2).
+ * puller writes every field, and sees what the plan says about every entry.
  */
 const refusedForModels = async (context: ChangeSetServiceContext, entries: readonly EntryPlanItem[]) => {
   const refused: RefusedRight[] = [];
@@ -301,6 +301,7 @@ export const planPromotion = async (
     proposed: definitions.proposed,
     overwrite: input.overwrite,
     bundleAssetIds: new Set(bundle.assets.map((asset) => asset.id)),
+    bundleMediaNames: new Map(media.assets.map((asset) => [asset.id, asset.filename])),
     promotionKey: input.promotionKey,
     pinKey: input.pinKey,
   });

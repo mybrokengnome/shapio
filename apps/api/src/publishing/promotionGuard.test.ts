@@ -58,7 +58,7 @@ const target = (overrides: Partial<GuardTarget> = {}): GuardTarget => ({
   ...overrides,
 });
 
-describe('the pulled items guard (plan promotion §5.1)', () => {
+describe('the pulled items guard', () => {
   it('passes when the content live here is what the upstream had live, item IDs aside', () => {
     expect(findGuardFailures([target()])).toEqual([]);
     // Legacy items stored without IDs here hash as the same content.
@@ -73,7 +73,7 @@ describe('the pulled items guard (plan promotion §5.1)', () => {
     ]);
     expect(failures.map((failure) => failure.itemId)).toEqual(['item-1', 'item-3']);
     expect(failures[0]).toEqual({ itemId: 'item-1', entryId: 'entry-1', locale: 'en' });
-    // Entries the shipper may not read are counted, never named; no content hash appears (security review N3).
+    // Entries the shipper may not read are counted, never named; no content hash appears.
     const error = promotionTargetMoved(failures.slice(0, 1), 1);
     expect(error).toMatchObject({
       statusCode: 409,
@@ -113,7 +113,7 @@ describe('the pulled items guard (plan promotion §5.1)', () => {
   });
 });
 
-describe('the draft follows a pulled publish when clean (plan promotion §5.3)', () => {
+describe('the draft follows a pulled publish when clean', () => {
   const head = (data: Record<string, unknown>, autosaved = false) => ({
     data,
     autosaved_at: autosaved ? new Date() : null,

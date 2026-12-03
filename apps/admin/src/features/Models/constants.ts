@@ -101,7 +101,7 @@ export const DATA_TYPE_GROUPS: readonly {
   { key: 'structure', types: ['media', 'relation', 'component', 'dynamiczone'] },
 ];
 
-/** What a contract field may be: every data type but those holding components (plan interfaces D1). */
+/** What a contract field may be: every data type but those holding components. */
 export const INTERFACE_EXCLUDED_DATA_TYPES: ReadonlySet<DataType> = new Set(['component', 'dynamiczone']);
 
 /** How a plan change is applied (see helpers/planBuckets), as shown on its chip. */

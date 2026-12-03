@@ -29,8 +29,7 @@ import * as jobsAdminRepository from '../../repositories/jobsAdmin.js';
 import { withIndexBuildLock, type IndexBuildOutcome } from './indexes.js';
 
 /**
- * `entry_heads.filter_data` on an instance upgraded with heads present (ADR 0001, "Filter data"; PostgreSQL
- * only). `schema.contentFilterIndex`, enqueued by the migration `20261112120000_entry_heads_scalars_gin`:
+ * `entry_heads.filter_data` on an instance upgraded with heads present (PostgreSQL only). `schema.contentFilterIndex`, enqueued by the migration `20261112120000_entry_heads_scalars_gin`:
  * 1. fills the column on rows written before the trigger, in short batches that skip locked rows;
  * 2. adds the check `entry_heads_filter_data_present` `NOT VALID` and validates it: from then on no row can
  *    lack the column, which is what lets a process use it (`readContentIndexForm`);
@@ -49,9 +48,9 @@ export const CONTENT_DOCUMENT_INDEX_DROP_JOB = 'schema.contentDocumentIndexDrop'
 export const CONTENT_DOCUMENT_INDEX_DROP_KEY = 'schema.contentDocumentIndexDrop:v1';
 export const DOCUMENT_INDEX_DROP_DELAY_MS = 5 * CONTENT_INDEX_RECHECK_MS;
 /** How long a build or drop that found `entry_heads` locked waits before it tries again (plus up to as much). */
-export const LOCK_BUSY_RESCHEDULE_MS = 60_000;
+const LOCK_BUSY_RESCHEDULE_MS = 60_000;
 /** A dead job is queued again at most this often (the daily retention job looks). */
-export const CONTENT_INDEX_REQUEUE_AFTER_MS = 24 * 60 * 60 * 1000;
+const CONTENT_INDEX_REQUEUE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 const FILL_BATCH = 500;
 /** Passes over the table before giving up on rows that stay locked (the job retries later). */
@@ -62,7 +61,7 @@ const isPostgresWithHeads = async (db: Database) =>
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export type FillHooks = {
+type FillHooks = {
   /** Called once the column and trigger exist, before the fill (tests write rows there). */
   afterColumn?: () => Promise<void>;
   /** Called after each batch (tests write rows between batches). */
@@ -285,7 +284,7 @@ export const requeueDeadContentFilterIndexJobs = async (
 /** What 0.8.2 and earlier workers record when they claim a job type they do not know. */
 const noHandlerError = (type: string) => `No handler registered for job type "${type}"`;
 
-export type EnsureOutcome = 'skipped' | 'live' | 'queued' | 'requeued' | 'waiting' | 'finished';
+type EnsureOutcome = 'skipped' | 'live' | 'queued' | 'requeued' | 'waiting' | 'finished';
 
 type JobSpec = { type: string; key: string; runAt?: Date; priority?: number };
 

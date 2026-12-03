@@ -105,15 +105,15 @@ describe('json primitives', () => {
 describe('text primitives', () => {
   it('escapes LIKE wildcards in the bound pattern', () => {
     expect(compile(containsInsensitive(sql.ref('email'), '50%_off\\'))).toMatchObject({
-      sql: '"email" ilike $1',
+      sql: '("email" ilike $1)',
       parameters: ['%50\\%\\_off\\\\%'],
     });
     expect(compile(startsWith(sql.ref('mime_type'), 'image/'))).toMatchObject({
-      sql: '"mime_type" like $1',
+      sql: '("mime_type" like $1)',
       parameters: ['image/%'],
     });
     expect(compile(endsWith(sql.ref('mime_type'), '/x_y'))).toMatchObject({
-      sql: '"mime_type" like $1',
+      sql: '("mime_type" like $1)',
       parameters: ['%/x\\_y'],
     });
   });
@@ -209,15 +209,15 @@ describe('SQLite forms', () => {
 
   it('matches text without LIKE', () => {
     expect(onSqlite(() => containsInsensitive(sql.ref('email'), 'ÉTÉ_%'))).toMatchObject({
-      sql: 'instr(shapio_fold("email"), ?) > 0',
+      sql: '(instr(shapio_fold("email"), ?) > 0)',
       parameters: ['été_%'],
     });
     expect(onSqlite(() => startsWith(sql.ref('mime_type'), 'image/'))).toMatchObject({
-      sql: 'substr("mime_type", 1, 6) = ?',
+      sql: '(substr("mime_type", 1, 6) = ?)',
       parameters: ['image/'],
     });
     expect(onSqlite(() => endsWith(sql.ref('mime_type'), '/pdf'))).toMatchObject({
-      sql: 'substr("mime_type", -4) = ?',
+      sql: '(substr("mime_type", -4) = ?)',
       parameters: ['/pdf'],
     });
   });

@@ -1,23 +1,21 @@
 import type { DefinitionLens, FieldDefinition, FieldLens, NestedLens } from '@shapio/schema';
 import { ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { COMPONENT_KEY } from '../validator/index.js';
 import { fitValue, toCardinality } from './values.js';
 
 /**
  * Stored content (keyed by stable field IDs, in today's shape) read in the shape of the client's schema
- * version (plan schema-lenses), still keyed by field IDs and in storage form: the projection then emits it
+ * version, still keyed by field IDs and in storage form: the projection then emits it
  * through the client's field definitions with today's visibility. A field the lens reads as null is left out
  * (the projection emits null or `[]`), and so is any value that does not fit the client's field.
  */
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const isMissing = (value: unknown) => value === undefined || value === null;
 
 /**
- * One component instance through its component's lens, with its ID (plan item-ids); undefined when the
+ * One component instance through its component's lens, with its ID; undefined when the
  * component is gone.
  */
 const readInstance = (

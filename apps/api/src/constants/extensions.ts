@@ -1,4 +1,4 @@
-/** Extension points (package K, ADR 0009). */
+/** Extension points. */
 
 /** Outbox event written in the content transaction when a project has `after*` hooks for the change. */
 export const EXTENSION_HOOK_EVENT = 'extensions.hook';

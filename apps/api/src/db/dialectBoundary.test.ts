@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The dialect boundary (ADR 0001, "Dialect boundary"): database-specific SQL lives only in `db/` (its
+ * The dialect boundary: database-specific SQL lives only in `db/` (its
  * primitives in `db/sql/`, migrations, locks, notifications, catalog queries) and in `content/compiler/`.
  * Every other source file uses Kysely's portable API and the `db/sql` primitives, so a second dialect is a
  * contained change.

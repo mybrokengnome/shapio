@@ -24,7 +24,7 @@ const withoutIds = (value: unknown): unknown =>
 const SYSTEM = new Set(['id', 'locale', 'createdAt', 'updatedAt', 'publishedAt', 'status', 'version']);
 
 /**
- * The twelfth review (plan item-ids): one answer for a sent item whose ID the draft lacks. A published read sent
+ * The twelfth review: one answer for a sent item whose ID the draft lacks. A published read sent
  * back while the draft holds the same content under other item IDs changes nothing, and swapping look-alikes never
  * tells a caller whether relation targets it cannot see differ.
  */

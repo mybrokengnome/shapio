@@ -46,9 +46,9 @@ import { readableFields } from './visibility.js';
  * Root query fields per model, named only by naming.ts: `page(id)` and `pageCollection(…)` (singletons:
  * `home(…)`). They call the delivery service REST uses (`services/contentDelivery.ts`) with the querystring
  * REST would receive, so both APIs parse, authorize and read identically. A model with children reads its
- * whole family there (plan polymorphic-types D5) and is typed as its interface (D9): filters and sorts name
+ * whole family there and is typed as its interface: filters and sorts name
  * its effective fields, and each row resolves to its own kind's type. An interface definition has the same
- * two queries (`featurable(id)`, `featurables(…)`, plan interfaces D8), served by its interface route: rows of
+ * two queries (`featurable(id)`, `featurables(…)`), served by its interface route: rows of
  * every readable member, filters and sorts over the contract fields every readable member exposes.
  */
 export type RootField = GraphQLFieldConfig<unknown, GraphqlContext, Record<string, unknown>>;
@@ -77,7 +77,7 @@ const readArgs = (build: SchemaBuild): GraphQLFieldConfigArgumentMap => ({
 
 /**
  * The read scope of a root read. Drafts: the delivery service checks the caller may read them (admin
- * principals, delivery tokens granted Read drafts; plan drafts-mode) before reading any head, and the
+ * principals, delivery tokens granted Read drafts) before reading any head, and the
  * response is marked never to be stored.
  */
 const scopeOf = (args: ReadArgs, context: GraphqlContext): ReadScope => {
@@ -138,7 +138,7 @@ const connectionType = (build: SchemaBuild, served: Served) =>
   });
 
 /**
- * The page of a definition gone since the client's version (plan schema-lenses): no entries, so a query naming
+ * The page of a definition gone since the client's version: no entries, so a query naming
  * it stays valid and reads nothing.
  */
 const emptyConnection = (args: Record<string, unknown>, scope: ReadScope, defaultLocale: string) => {
@@ -270,7 +270,7 @@ export const queryFields = (
 };
 
 /**
- * `featurable(id)` and `featurables(…)` of an interface definition (plan interfaces D8); none when the caller
+ * `featurable(id)` and `featurables(…)` of an interface definition; none when the caller
  * may read no member (the interface is then not in its schema).
  */
 export const interfaceQueryFields = (

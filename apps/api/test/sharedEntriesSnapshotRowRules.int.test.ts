@@ -21,7 +21,7 @@ type GraphqlChanges = { _changes: { nodes: Array<{ id: string; modelKey: string 
 const CHANGES_QUERY = '{ _changes(from: 0) { nodes { id modelKey } } }';
 
 /**
- * "Own entries" row rules on the snapshot diff of a reading workspace (plan shared-content, D3 and D5): the
+ * "Own entries" row rules on the snapshot diff of a reading workspace: the
  * changes API (REST and GraphQL `_changes`) and restore judge the workspace's own rows under the caller's row
  * rules, and the home's rows as a principal that owns nothing there, as the content reads do. The home's
  * revision IDs are never named to the reader.

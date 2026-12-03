@@ -42,7 +42,7 @@ const missing = async (
     )
   ).map((issue) => issue.message.split(' ')[1]);
 
-describe('relation targets with shared entries (plan shared-content, D8)', () => {
+describe('relation targets with shared entries', () => {
   beforeEach(() => {
     rows.current = [
       { id: 'author-live', model_id: AUTHOR, site_id: HOME, deleted_at: null },

@@ -7,8 +7,8 @@ import { captureRendered, captureScreen, type ViewportName } from './support/cap
 import { entryDocument } from './support/entryDocument';
 
 /**
- * Package F: editors and content, against a create-shapio project's server with the example star-rating
- * editor installed at runtime (see content/projectServer.ts). Builds the brief's page in English and
+ * Editors and content, against a create-shapio project's server with the example star-rating
+ * editor installed at runtime (see content/projectServer.ts). Builds a landing page in English and
  * French: hero, feature grid, gallery, rich text with a table and an image, a relation; autosave and Save,
  * per-locale publishing and the "publish other locales too" notice, the conflict banner, history and
  * restore, the list's search/filters/sort/bulk publish, delete protection, and the custom editor getting
@@ -172,7 +172,7 @@ test("the project's custom editor is served from the create-shapio project and l
   await expect(rating.getByRole('radio')).toHaveCount(8);
 });
 
-test("creates the brief's page: hero, feature grid, gallery, rich text with a table and an image, a relation", async () => {
+test('creates a landing page: hero, feature grid, gallery, rich text with a table and an image, a relation', async () => {
   await field('/title').getByRole('textbox').fill('Home');
   await expect((await doc().property('slug')).getByRole('textbox')).toHaveValue('home');
   await (await doc().property('rating')).getByRole('radio', { name: '4 stars' }).click();

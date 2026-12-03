@@ -10,7 +10,7 @@ export const toActorContext = (request: FastifyRequest): ActorContext => ({
   ...(request.site ? { site: request.site } : {}),
 });
 
-/** The actor context of a site route: the site is required (sites plan §H). */
+/** The actor context of a site route: the site is required. */
 export const toSiteActorContext = (request: FastifyRequest): SiteActorContext => ({
   ...toActorContext(request),
   site: getRequestSite(request),

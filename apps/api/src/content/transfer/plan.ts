@@ -39,7 +39,7 @@ import {
 } from './permissions.js';
 
 /**
- * The import plan (package L): a dry run that reads the whole bundle once and compares it with the target
+ * The import plan: a dry run that reads the whole bundle once and compares it with the target
  * by stable ID. `shapio import --dry-run` prints it; a real import computes it again and refuses when it has
  * conflicts, exactly like a rejected `schema apply`.
  */
@@ -50,7 +50,7 @@ export const EMPTY_LOCK: LockFile = {
 };
 
 /** How many IDs or conflicts a plan lists per category (counts are always complete). */
-export const LIST_LIMIT = 100;
+const LIST_LIMIT = 100;
 const BATCH = 200;
 
 export type ImportOptions = { prune: boolean };
@@ -446,7 +446,7 @@ const toSchemaItem = (item: SyncResultItem): SchemaItem => ({
 });
 
 /**
- * The schema part through the same three-way sync as `shapio schema apply` (ADR 0002), against an empty
+ * The schema part through the same three-way sync as `shapio schema apply`, against an empty
  * base: missing definitions are created with their IDs, identical ones skipped, and a definition the target
  * has in another form is a conflict. An import never changes an existing model.
  */

@@ -13,3 +13,9 @@ export const isStableId = (value: unknown): value is string =>
   typeof value === 'string' && STABLE_ID_PATTERN.test(value);
 
 export const createStableId = (): string => globalThis.crypto.randomUUID();
+
+/**
+ * The key of a workspace, an admin role or an app role: a lower-case letter, then up to 62 lower-case letters,
+ * digits or hyphens. A workspace key appears in URLs and `?workspace=`; every key is fixed once created.
+ */
+export const KEY_PATTERN = /^[a-z][a-z0-9-]{0,62}$/;

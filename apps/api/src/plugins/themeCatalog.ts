@@ -4,7 +4,7 @@ import type { ThemeCatalog } from '../extensions/themeStylesheet.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    /** Admin color themes from the project (read at startup; docs/plans/themes.md). */
+    /** Admin color themes from the project (read at startup). */
     themeCatalog: ThemeCatalog;
   }
 }

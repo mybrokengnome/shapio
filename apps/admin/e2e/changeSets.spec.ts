@@ -4,7 +4,7 @@ import { ADMIN_URL, E2E_BASE_PATH, E2E_ORIGIN } from './support/constants';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * The developer pages against the real API (plan developer-face): Changes (open sets, unassigned drafts,
+ * The developer pages against the real API: Changes (open sets, unassigned drafts,
  * "Add to…"), a change set reviewed like a pull request (diffs, checks with a breaking acknowledgement,
  * consumers from real delivery traffic, timeline) and shipped strictly (a draft that moved after the review
  * is refused with "changed since you looked"), the model builder's "Review in a change set", Snapshots

@@ -9,7 +9,7 @@ import type { World } from './itemModelWorld.js';
 import { silentLogger } from './silentLogger.js';
 
 /**
- * Import bundles for the item-write model (review 8, dup/imp1, imp2, loc2): export, a crafted edit of one
+ * Import bundles for the item-write model (dup/imp1, imp2, loc2): export, a crafted edit of one
  * entry's heads (each edited head on a new revision on top of the old), and an import run to its end by a worker.
  */
 

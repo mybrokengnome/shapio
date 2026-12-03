@@ -3,7 +3,7 @@ import type { UrlBuilder } from '../helpers/publicUrl.js';
 import { encodeKeyPath, visibilityOfKey, withVisibility, type MediaVisibility } from './keys.js';
 import type { MediaStorage, StorageDriver } from './types.js';
 
-export type StoredObjectRef = {
+type StoredObjectRef = {
   driver: StorageDriver;
   key: string;
   visibility: MediaVisibility;
@@ -11,7 +11,7 @@ export type StoredObjectRef = {
   mimeType: string;
 };
 
-export type ResolvedUrl = { url: string; expiresAt: Date | null };
+type ResolvedUrl = { url: string; expiresAt: Date | null };
 
 /**
  * The URL a client should use for a stored object. Public: the CDN/bucket base when configured, otherwise

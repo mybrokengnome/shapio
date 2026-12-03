@@ -1,6 +1,6 @@
 import type { RawConfig } from './schema.js';
 
-/** Field usage from delivery traffic (plan developer-face §5). */
+/** Field usage from delivery traffic. */
 export type UsageConfig = {
   /** Count delivery reads per field and principal. */
   enabled: boolean;

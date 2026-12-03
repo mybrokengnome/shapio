@@ -6,7 +6,7 @@ import { i18next } from '@/app/i18n';
  * Validation issues (the server's 422 CONTENT_INVALID `details.issues`, and the admin's own client-side
  * checks) keyed by JSON pointer in API keys, e.g. `/sections/0/title`, the same paths the form uses.
  */
-export type IssueMap = ReadonlyMap<string, readonly ContentIssue[]>;
+type IssueMap = ReadonlyMap<string, readonly ContentIssue[]>;
 
 /** RFC 6901 pointer segment. API keys never need escaping, but component keys and indexes are appended. */
 export const pointerOf = (base: string, segment: string | number) =>

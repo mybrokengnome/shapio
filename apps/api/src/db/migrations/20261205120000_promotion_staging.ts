@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Pulled change sets hold what they create until they ship (plan promotion §5, §7):
+ * Pulled change sets hold what they create until they ship:
  * - `change_set_items`: a pulled item whose entry does not exist here yet has no `entry_id` until the set ships
  *   (the ship creates the entry; `promotion.newEntryId` names it), so the shape check lets an entry item
  *   without `entry_id` through when it has `promotion`.

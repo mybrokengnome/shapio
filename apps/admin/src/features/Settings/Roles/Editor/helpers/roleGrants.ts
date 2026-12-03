@@ -14,7 +14,7 @@ import {
 } from '../../PermissionMatrix/helpers/permissionMatrix';
 
 /** A role's grants as its editor shows them. */
-export type RoleGrants = {
+type RoleGrants = {
   /** Content actions per model (or every model). */
   matrix: PermissionMatrix<ContentAction>;
   /** Every-model checkboxes: instance actions, or read drafts. */

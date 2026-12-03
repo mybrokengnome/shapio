@@ -5,7 +5,7 @@ import { ADMIN_URL } from './support/constants';
 import { ADMIN_API, signInAsOwner } from './support/session';
 
 /**
- * Component item IDs through the admin editor (docs/plans/item-ids.md): every item the API returns carries
+ * Component item IDs through the admin editor: every item the API returns carries
  * a stable `id`, and the editor sends it back. Reordering keeps each item's ID, a duplicate is a new item
  * (nested items included), and saving twice changes nothing: the IDs the first save gave new items are the
  * ones the second save sends. Checked through the admin API after each save.

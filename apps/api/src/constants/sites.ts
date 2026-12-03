@@ -1,4 +1,4 @@
-/** Sites (plan agentic-ecosystem §H, ADR 0011). */
+/** Sites. */
 
 /**
  * The ID of the built-in site (key `default`), which the sites migration created as the primary site; every
@@ -7,12 +7,6 @@
  * `findPreSitesSite`: work queued before sites existed (a transfer import, an after-hook event) belongs here.
  */
 export const PRIMARY_SITE_ID = '00000000-0000-4000-b000-000000000001';
-
-/**
- * A workspace key: lower case, starts with a letter (the same rule as role keys). Used in URLs and
- * `?workspace=`.
- */
-export const SITE_KEY_PATTERN = '^[a-z][a-z0-9-]{0,62}$';
 
 /** Requests name their workspace with this header (the user-facing spelling since 0.8.2). */
 export const WORKSPACE_HEADER = 'shapio-workspace';
@@ -37,10 +31,10 @@ export const SITE_QUERY_PARAMETERS = [WORKSPACE_QUERY_PARAMETER, SITE_QUERY_PARA
 
 /**
  * `Vary` of cacheable delivery responses (REST and GraphQL GETs): the credentials that select the principal,
- * both headers that select the workspace, and the schema version header (plan schema-lenses). CDNs that key on
+ * both headers that select the workspace, and the schema version header. CDNs that key on
  * the URL only need `?workspace=` (or `?site=`) and `?schemaVersion=` instead of headers.
  */
 export const DELIVERY_VARY = 'Authorization, Cookie, Shapio-Workspace, Shapio-Site, Shapio-Schema-Version';
 
-/** `Cache-Control` of delivery responses carrying drafts (REST and GraphQL; plan drafts-mode): never stored. */
+/** `Cache-Control` of delivery responses carrying drafts (REST and GraphQL): never stored. */
 export const DRAFTS_CACHE_CONTROL = 'private, no-store';

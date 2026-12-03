@@ -45,7 +45,7 @@ describe('SSRF address checks', () => {
     '64:ff9b:1::a00:1', // NAT64 local-use
     '::7f00:1', // IPv4-compatible ::127.0.0.1
     '::127.0.0.1',
-    // IPv4-translated (SIIT) and other spellings of the mapped and NAT64 forms (security review L4).
+    // IPv4-translated (SIIT) and other spellings of the mapped and NAT64 forms.
     '::ffff:0:7f00:1',
     '::ffff:0:127.0.0.1',
     '::ffff:0:808:808', // translated 8.8.8.8: refused outright, like the other transition forms

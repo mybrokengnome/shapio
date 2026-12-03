@@ -10,7 +10,7 @@ import {
 } from './schemas.js';
 
 /**
- * /api/admin/site: the request's site's own settings (plan seo-fields; change set settings, plan approval-workflows), named by the `Shapio-Site` header.
+ * /api/admin/site: the request's site's own settings (SEO, change set settings), named by the `Shapio-Site` header.
  * Reading them needs read access to some content of the site (checked by the service); changing them needs
  * `site.settings` on that site (a site admin needs no network role).
  */

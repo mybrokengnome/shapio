@@ -19,13 +19,13 @@ import type { SchemaSnapshot } from '../snapshot.js';
  * registry like OpenAPI, never committed into Shapio itself: the project that consumes the API writes them
  * to its own source tree. Output types describe delivery responses; `<Name>Input` types describe writes.
  *
- * A model that extends another (plan polymorphic-types) builds on its parent: `<Name>Fields` holds the
+ * A model that extends another builds on its parent: `<Name>Fields` holds the
  * system fields and every field (the parent's `<Parent>Fields` and its own), `<Name>` adds the `__model`
  * literal and the `__kinds` lineage tuple every delivery entry carries, and a model with children gets
  * `<Name>Any`, the union of its
  * family, which its list, its single-entry route and relations to it return.
  *
- * An interface (plan interfaces) gets `<Name>` (the system fields and its contract fields, what every member
+ * An interface gets `<Name>` (the system fields and its contract fields, what every member
  * has) and `<Name>Any`, the union of its members (kinds included), which its list, its route and relations
  * to it return. `AnyEntry` is the union of every collection and singleton: what a relation to any entry holds.
  */
@@ -175,7 +175,7 @@ const fieldLines = (fields: readonly FieldDefinition[], snapshot: SchemaSnapshot
 const objectType = (lines: readonly string[]) => (lines.length > 0 ? `{\n${lines.join('\n')}\n}` : '{}');
 
 /**
- * Every component item's stable ID (plan item-ids): always present on output; optional on input, where sending
+ * Every component item's stable ID: always present on output; optional on input, where sending
  * back the `id` of each item read is what pairs it with the stored item it continues.
  */
 const ITEM_ID_LINES: Readonly<Record<Mode, string>> = {
@@ -264,7 +264,7 @@ const interfaceDeclarations = (definition: InterfaceDefinition, snapshot: Schema
  * which a client passes as `createClient({ schemaVersion })` to keep reading in this shape (plan
  * schema-lenses); `shapio types generate` finds it by this exact line.
  */
-export type TypeScriptOptions = { schemaId?: string };
+type TypeScriptOptions = { schemaId?: string };
 
 const schemaVersionExport = (snapshot: SchemaSnapshot, schemaId: string | undefined): string =>
   schemaId === undefined

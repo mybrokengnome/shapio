@@ -18,7 +18,7 @@ import { createRoleToken, schemaClient } from './helpers/schemaAdmin.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 /**
- * Parity for `entry_heads.filter_data` (ADR 0001, "Filter data"): every filter the compiler can emit
+ * Parity for `entry_heads.filter_data`: every filter the compiler can emit
  * containment for answers the same rows, in the same order, and the same count, whether containment is emitted
  * against `filter_data` (kept by the trigger; on a snapshot read of older revisions, their `data`) or the whole
  * `data`, on live heads and on a snapshot. The corpus stores what the validator writes and also what it never writes but storage can

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { lookValue } from '@/helpers/theme';
 import { useThemeOptions } from '@/hooks/useThemeOptions';
 
-export type LookOption = {
+type LookOption = {
   /** `<theme key>:<variant>`, the radio value. */
   value: string;
   themeKey: string;

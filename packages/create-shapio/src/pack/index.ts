@@ -18,7 +18,7 @@ import {
  * template is the starter plus what the starters share (examples/shared: the model files in shapio/ and the
  * seed and smoke scripts in scripts/), rewritten into a standalone npm project (see rewrite.ts).
  */
-export type PackOptions = { repoRoot: string; outDir: string };
+type PackOptions = { repoRoot: string; outDir: string };
 
 /** Shared directories copied into every starter, under the same names. */
 const SHARED_DIRECTORIES = ['shapio', 'scripts'] as const;
@@ -26,7 +26,7 @@ const SHARED_DIRECTORIES = ['shapio', 'scripts'] as const;
 const readJson = <T>(path: string) => JSON.parse(readFileSync(path, 'utf8')) as T;
 
 /** Name → version of every workspace package (apps/* and packages/*). */
-export const readWorkspaceVersions = (repoRoot: string): Record<string, string> => {
+const readWorkspaceVersions = (repoRoot: string): Record<string, string> => {
   const versions: Record<string, string> = {};
   for (const group of ['apps', 'packages']) {
     for (const entry of readdirSync(join(repoRoot, group), { withFileTypes: true })) {
@@ -51,7 +51,7 @@ export const readWorkspaceVersions = (repoRoot: string): Record<string, string> 
 };
 
 /** The content a file gets in the template, by its path in the template. */
-export const transformFile = (path: string, content: string, versions: VersionSources): string => {
+const transformFile = (path: string, content: string, versions: VersionSources): string => {
   if (path === 'package.json') {
     return `${JSON.stringify(rewritePackageJson(JSON.parse(content) as PackageJson, versions), null, 2)}\n`;
   }

@@ -13,11 +13,11 @@ import { recordAudit } from './audit.js';
 import { toAssetViews } from './mediaViews.js';
 
 /**
- * A site's SEO defaults (plan seo-fields): default texts per locale, a default social image and the Twitter
+ * A site's SEO defaults: default texts per locale, a default social image and the Twitter
  * handle, stored on `sites.seo_defaults`. Edited by `site.settings`; delivered on `GET /api/site` and merged
  * into SEO fields by `?seo=resolved` reads.
  */
-export const SITE_UPDATED_EVENT = 'site.updated';
+const SITE_UPDATED_EVENT = 'site.updated';
 
 export type SiteSeoContext = SiteActorContext & {
   db: Database;
@@ -25,7 +25,7 @@ export type SiteSeoContext = SiteActorContext & {
   permissions: PermissionEvaluator;
 };
 
-export type SiteSeoView = { version: number; seo: SeoDefaults };
+type SiteSeoView = { version: number; seo: SeoDefaults };
 
 const siteNotFound = () => new AppError(404, 'SITE_NOT_FOUND', 'Workspace not found');
 
@@ -149,7 +149,7 @@ export const updateSiteSeo = async (
   });
 };
 
-export type DeliverySiteContext = {
+type DeliverySiteContext = {
   db: Database;
   snapshot: SchemaSnapshot;
   permissions: PermissionEvaluator;

@@ -21,13 +21,13 @@ import type { ChangeSetView } from './changeSetViews.js';
 import { diffRowFilters, readableModels, sharedEntryDiffArms } from './snapshotChanges.js';
 
 /**
- * Restore to snapshot N (developer-face plan §5, feature 6): a new, reviewable change set that brings live
+ * Restore to snapshot N (feature 6): a new, reviewable change set that brings live
  * content back to what N served. Nothing is deleted and nothing goes live until the set ships, as a new
  * snapshot. Entries live now but not at N are unpublished; entries changed or unpublished since N publish
  * the revision N served (`publishRevision`, the draft is left alone). Schema is not rolled back. Entries
  * that cannot be restored are listed on the set (the review shows them), never skipped silently. On a
  * workspace that reads shared entries, the home's entries that changed since N are listed too, as not
- * restorable here (`sharedEntry`): they are restored in their home (plan shared-content, D3).
+ * restorable here (`sharedEntry`): they are restored in their home.
  */
 type Reason =
   | 'entry_deleted'
@@ -181,7 +181,7 @@ const checkLocale = async (
   }
   const modelThen = kinds.then.get(change.entryId);
   if (modelThen !== undefined && modelThen !== modelNow) {
-    // The revision served then was written under another kind (plan polymorphic-types): its values belong to
+    // The revision served then was written under another kind: its values belong to
     // that kind's fields. Changing the kind back is an explicit editor action, not part of a restore.
     const then = context.snapshot.byId.get(modelThen)?.definition.apiKey;
     return blockedBy(

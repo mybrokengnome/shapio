@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 
 /** What the CLI needs from a bundle's records (the server validates the whole bundle). */
-export type ManifestAsset = {
+type ManifestAsset = {
   type: 'mediaAsset';
   id: string;
   filename: string;
@@ -13,10 +13,10 @@ export type ManifestAsset = {
   storageKey: string;
 };
 
-export type EndRecord = { type: 'end'; counts: Record<string, number> };
+type EndRecord = { type: 'end'; counts: Record<string, number> };
 
 /** Media assets (the manifest) and the end record of a bundle stream. */
-export const scanBundle = async (input: Readable) => {
+const scanBundle = async (input: Readable) => {
   const assets: ManifestAsset[] = [];
   let end: EndRecord | undefined;
   for await (const line of createInterface({ input, crlfDelay: Infinity })) {

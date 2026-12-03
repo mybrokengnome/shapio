@@ -221,7 +221,7 @@ export const titleOf = (
   heads: ReadonlyArray<Pick<EntryHeadRow, 'locale' | 'state' | 'data'>>,
   locale: string,
 ): string | null => {
-  // Effective fields: a kind's title may be inherited (plan polymorphic-types).
+  // Effective fields: a kind's title may be inherited.
   const definition = snapshot.resolve(modelId);
   const field = definition ? effectiveTitleField(definition) : undefined;
   if (!field) {
@@ -245,7 +245,7 @@ export const titleOf = (
 
 /**
  * The entry's title when the reader may read its title field on that entry (`fields`, from
- * `./entryReadAccess.ts`); null otherwise (security review H3, correctness review 9).
+ * `./entryReadAccess.ts`); null otherwise.
  */
 export const readableTitleOf = (
   snapshot: SchemaSnapshot,
@@ -322,7 +322,7 @@ const toSchemaItem = (
 });
 
 /** The site-scoped part of a service context a set is read with. */
-export type ChangeSetReadContext = {
+type ChangeSetReadContext = {
   db: Database;
   snapshot: SchemaSnapshot;
   site: SiteRef;
@@ -331,7 +331,7 @@ export type ChangeSetReadContext = {
   permissions: PermissionEvaluator;
 };
 
-/** One set of the context's site; another site's set is not found (sites plan §H). */
+/** One set of the context's site; another site's set is not found. */
 export const findChangeSet = async (context: ChangeSetReadContext, id: string): Promise<ChangeSetRow> => {
   const row = await changeSetsRepository.findOnSite(context.site.id, id, context.db);
   if (!row) {

@@ -10,7 +10,7 @@ import {
 } from '@shapio/schema';
 
 /**
- * Model inheritance in the builder (plan polymorphic-types D13). The draft holds the model's own fields
+ * Model inheritance in the builder. The draft holds the model's own fields
  * only; display settings, title candidates and the document layout are worked out over the draft resolved
  * against its parent (the parent's effective fields first), so a child can use inherited fields there.
  */

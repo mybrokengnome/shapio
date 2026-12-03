@@ -6,7 +6,7 @@ import { useSaveDraftToChangeSet } from '@/api/changeSets';
 import { settle } from '@/helpers/settle';
 
 /**
- * "Review in a change set" (plan developer-face §5): the reviewed draft goes into the newest open change
+ * "Review in a change set": the reviewed draft goes into the newest open change
  * set (or a new one), then its review opens. The draft is saved there, so leaving the builder skips the
  * unsaved-changes guard.
  */

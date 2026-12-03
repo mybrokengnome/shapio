@@ -30,7 +30,7 @@ type PublishingOptions = {
 };
 
 /**
- * Publishing is per locale (ADR 0004): publishing this locale never changes another locale's live content.
+ * Publishing is per locale: publishing this locale never changes another locale's live content.
  * Unsaved or autosaved changes are saved first (fully validated). When other published locales still serve
  * older shared values the document offers to publish them too; `othersDismissed` hides that notice until
  * the next publish. Every publish carries the draft versions this document saw, so a stale tab gets the

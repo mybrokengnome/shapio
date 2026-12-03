@@ -4,7 +4,7 @@ import { ADMIN_URL } from './support/constants';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * The developer pages of package D3 against the real API: Schema as code (the files `shapio schema pull`
+ * The developer pages against the real API: Schema as code (the files `shapio schema pull`
  * writes, edited with the server's validation, previewed, applied as change-set drafts behind the
  * three-way guard) and the API explorer (delivery endpoints from the live OpenAPI document, a request sent
  * as a site would send it); the GraphQL page and the explorer's GraphQL tab are in graphql.spec.ts. Every

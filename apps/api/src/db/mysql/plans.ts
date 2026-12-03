@@ -3,10 +3,10 @@ import { insertPlan } from './insertPlan.js';
 import { deletePlan, updatePlan } from './keyedWritePlans.js';
 import type { Compile, StatementPlan } from './planTypes.js';
 
-export type { Compile, PlanContext, StatementPlan } from './planTypes.js';
+export type { PlanContext, StatementPlan } from './planTypes.js';
 
 /**
- * Statement plans (ADR 0001, "MySQL"): MySQL has no `RETURNING` and no `ON CONFLICT (target) DO NOTHING`,
+ * Statement plans: MySQL has no `RETURNING` and no `ON CONFLICT (target) DO NOTHING`,
  * so the compiler turns such a statement into a few statements the connection runs atomically (inside the
  * caller's transaction under a savepoint, or in a transaction of its own):
  * - INSERT … RETURNING: the insert, then a SELECT of the returned columns by primary key (keys are known:

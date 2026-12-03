@@ -26,7 +26,7 @@ type Delivered = { data: Record<string, unknown> };
 type DeliveredList = { data: Array<Record<string, unknown>> };
 
 /**
- * Brief §10 (Fields): a `public: false` field added live to a model that is already serving content is hidden
+ * A `public: false` field added live to a model that is already serving content is hidden
  * from delivery at once (reads, filters, sorts, field selection, GraphQL), and granting it to a delivery role
  * by field ID exposes it on the very next request, with no restart. A field added as explicitly public is
  * readable at once.

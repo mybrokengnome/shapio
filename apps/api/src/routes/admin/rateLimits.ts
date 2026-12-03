@@ -36,7 +36,7 @@ type PerEmailRateLimitOptions = {
  * Each request takes a slot before the handler runs (after body validation), so parallel requests can never
  * all pass the check before any is counted. A response that does not count (a successful sign-in) gives its
  * slot back afterwards, so an owner signing in on several devices is never locked out. A request whose
- * response never finishes keeps its slot. In-memory, per process (ADR 0008).
+ * response never finishes keeps its slot. In-memory, per process.
  */
 export const createPerEmailRateLimit = (
   scope: string,
@@ -78,7 +78,7 @@ const actorKeyOf = (request: FastifyRequest): string => {
 
 /**
  * A limit per signed-in actor (admin user or API token) instead of per IP, for expensive endpoints (assist
- * calls a paid model). Runs as a preHandler after authentication. In-memory, per process (ADR 0008).
+ * calls a paid model). Runs as a preHandler after authentication. In-memory, per process.
  */
 export const createPerActorRateLimit = (
   app: FastifyInstance,
@@ -100,7 +100,7 @@ export const createPerActorRateLimit = (
 };
 
 /**
- * Limits per token (or admin) on `/promotion-export` (plan promotion §8), on top of the global per-IP one. A
+ * Limits per token (or admin) on `/promotion-export`, on top of the global per-IP one. A
  * pull reads the capabilities, the bundle (once for its dry run, once for the pull) and each media file the
  * bundle names (at most `PROMOTION_MAX_MEDIA_FILES`); building a bundle hashes every item, so it has the
  * tightest limit.

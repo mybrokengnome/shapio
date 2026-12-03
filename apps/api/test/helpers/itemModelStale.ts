@@ -1,3 +1,4 @@
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { expectStatus } from './content.js';
 import { stripKeys } from './itemModelProbes.js';
 import { idUniqueness, legacyOf, storeHeads, type Problem } from './itemModelRun.js';
@@ -15,9 +16,6 @@ const issuesOf = (response: { body: unknown }): Array<{ code: string; path: stri
     : [];
 };
 
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /**
  * STALERETRY (review 11): a client reads (ids included); another writer changes a list of the same entry so the
  * change reaches every head; the client's write of its old body gets 409, and it retries the same body with the
@@ -27,7 +25,7 @@ const isRecord = (value: unknown): value is Json =>
  * that may read drafts, and on the admin API; it stays `UNKNOWN_ITEM_ID` on a list whose items can hold values
  * hidden from the caller, and `AMBIGUOUS_ITEMS` is allowed when the caller cannot see the draft it writes.
  */
-export type StaleWay = 'adminNoIds' | 'deleteItem' | 'otherClientNoIds' | 'editWithIds';
+type StaleWay = 'adminNoIds' | 'deleteItem' | 'otherClientNoIds' | 'editWithIds';
 export const STALE_WAYS: readonly StaleWay[] = [
   'adminNoIds',
   'deleteItem',
@@ -36,7 +34,7 @@ export const STALE_WAYS: readonly StaleWay[] = [
 ];
 /** Where the other writer changes the list: a list of cards, a localized list, a nested list, a single
  * component's list (doc-like models; each component has a private field), and `links` on `plain` (nothing hidden). */
-export type StaleList = 'cards' | 'lchips' | 'chips' | 'heroItems' | 'links';
+type StaleList = 'cards' | 'lchips' | 'chips' | 'heroItems' | 'links';
 export const STALE_LISTS: readonly StaleList[] = ['cards', 'lchips', 'chips', 'heroItems', 'links'];
 
 const strip = (value: unknown): unknown =>

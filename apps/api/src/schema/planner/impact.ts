@@ -2,14 +2,14 @@ import type { SchemaContentPorts, StepImpact } from './contentPorts.js';
 import type { ChangePlan } from './plan.js';
 import { isIndexStep, stepKey, type ContentStep } from './steps.js';
 
-/** What a plan would touch (brief §5 step 5: "show impact"). */
+/** What a plan would touch (its impact, shown before it is applied). */
 export type PlanImpact = {
   /** Heads (every locale and state) of the affected models. */
   affectedHeads: number;
   steps: Array<{ key: string; kind: string } & StepImpact>;
 };
 
-/** Counts affected heads through the content port (package E; zero until content storage exists). */
+/** Counts affected heads through the content port (zero until content storage exists). */
 export const computeImpact = async (plan: ChangePlan, ports: SchemaContentPorts): Promise<PlanImpact> => {
   const affectedHeads = await ports.impact.countHeads(plan.affectedModelIds);
   const contentSteps = plan.prerequisites.filter((step): step is ContentStep => !isIndexStep(step));

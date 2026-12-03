@@ -1,4 +1,4 @@
-export type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
+type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
 /**
  * Awaits a `mutateAsync` call without leaking an unhandled rejection. The failure is not lost: it comes back

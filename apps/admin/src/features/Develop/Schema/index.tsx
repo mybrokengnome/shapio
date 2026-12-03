@@ -26,7 +26,7 @@ const route = getRouteApi('/app/schema');
 const leavesScreen = ({ currentPath, nextPath }: GuardedNavigation) => currentPath !== nextPath;
 
 /**
- * Schema as code (plan developer-face §2): the files `shapio schema pull` writes, edited in the browser
+ * Schema as code: the files `shapio schema pull` writes, edited in the browser
  * with completion and the server's own validation, previewed (form, REST, GraphQL, types, plan) and
  * applied as schema drafts of the open change set, behind the same three-way guard as the CLI.
  */

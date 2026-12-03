@@ -14,7 +14,7 @@ import { withCsrf } from './csrf';
 import { queryKeys } from './queryKeys';
 
 /**
- * Shared entries (plan shared-content): a shared content type's home workspace, where its entries live and
+ * Shared entries: a shared content type's home workspace, where its entries live and
  * are edited; every other workspace reads the published ones. Types and calls come from `@shapio/client`;
  * this module adds the error readers and the query hooks.
  */
@@ -63,7 +63,7 @@ export const useSetHome = () => {
 };
 
 /** Who links to an entry, for the unpublish and delete confirmations of a shared entry in its home. */
-export const entryReferrersQueryOptions = (modelKey: string, id: string) =>
+const entryReferrersQueryOptions = (modelKey: string, id: string) =>
   queryOptions({
     queryKey: queryKeys.content.referrers(modelKey, id),
     queryFn: () => adminApi.content.referrers(modelKey, id),

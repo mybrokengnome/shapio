@@ -17,7 +17,7 @@ const chunksOf = <T>(items: readonly T[]): T[][] => {
 
 /**
  * Removing a locale's content (the `purgeLocale` follow-up after a locale is deleted). Media references
- * belong to package G's table; they are per head, so a locale's go with its heads.
+ * are per head, so a locale's go with its heads.
  */
 export const removeMediaReferencesForLocale = (locale: string, trx: Transaction<DB>) =>
   trx.deleteFrom('media_references').where('locale', '=', locale).executeTakeFirst();
@@ -297,7 +297,7 @@ const deletedEntryIdsOfModels = (modelIds: readonly string[], trx: Transaction<D
 /**
  * Hard-deletes the soft-deleted entries of some models wherever they are, like `purgeDeletedEntriesOfSite`
  * (same order, same cascades). Used before purging a deleted site's definitions: an entry deleted on
- * another site while the definition was still shared keeps referencing it (plan site-schema).
+ * another site while the definition was still shared keeps referencing it.
  */
 export const purgeDeletedEntriesOfModels = async (modelIds: readonly string[], trx: Transaction<DB>) => {
   if (modelIds.length === 0) {

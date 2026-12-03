@@ -17,7 +17,7 @@ import { APP_ROLE_MATRIX_RULES } from '../../constants';
 
 const detailsSchema = z.object({ name: requiredText(), description: z.string().trim() });
 
-export type AppRoleDetails = z.infer<typeof detailsSchema>;
+type AppRoleDetails = z.infer<typeof detailsSchema>;
 
 /**
  * Editing one app role: its details (custom roles only) in a form, its permission matrix in state. Saving

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export type SelfSignedCertificate = { certFile: string; keyFile: string; cert: string; cleanup: () => void };
+type SelfSignedCertificate = { certFile: string; keyFile: string; cert: string; cleanup: () => void };
 
 /** Generates a throwaway certificate for 127.0.0.1/localhost with the openssl CLI. */
 export const createSelfSignedCertificate = (): SelfSignedCertificate => {

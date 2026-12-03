@@ -28,7 +28,7 @@ const SHARED_SCRIPTS_FROM_SCRIPTS = '../../shared/scripts/';
 
 /**
  * Workspace packages a project must pin to the exact release: `@shapio/local` reads the database in process
- * and refuses a server of another release (plan next-in-process §2), so a caret range would let `npm install`
+ * and refuses a server of another release, so a caret range would let `npm install`
  * pick a release the server does not run.
  */
 const EXACT_RELEASE_PACKAGES: ReadonlySet<string> = new Set(['@shapio/local']);
@@ -108,7 +108,7 @@ export const rewriteTsconfig = (text: string): string => {
  * protocols are matched as JSON string values (`"workspace:*"`), so code such as `createClient({ workspace: key })`
  * is not mistaken for one.
  */
-export const REPOSITORY_ONLY_MARKERS = ['"workspace:', '"catalog:', '@shapio/source', '../shared/'] as const;
+const REPOSITORY_ONLY_MARKERS = ['"workspace:', '"catalog:', '@shapio/source', '../shared/'] as const;
 
 export const findRepositoryMarkers = (text: string): string[] =>
   REPOSITORY_ONLY_MARKERS.filter((marker) => text.includes(marker));

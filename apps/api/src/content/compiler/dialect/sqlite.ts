@@ -1,11 +1,12 @@
 import { sql, type RawBuilder } from 'kysely';
+import { sqliteTextMatches } from '../../../db/sql/text.js';
 import { toStoredTimestamp } from '../../../db/sql/time.js';
 import { CONTENT_HEADS_COLUMNS } from '../heads.js';
-import { modelIdMatches } from './modelMatch.js';
-import type { ContentSqlDialect, ReferenceIds, SnapshotArm, ListElement, ValueCast } from './types.js';
+import { snapshotCteOf, snapshotRows } from './snapshot.js';
+import type { ContentSqlDialect, ReferenceIds, ListElement, ValueCast } from './types.js';
 
 /**
- * SQLite content SQL (ADR 0001, "D2: as built"). `data` is JSON text read with JSON1's `->`/`->>`; there is
+ * SQLite content SQL. `data` is JSON text read with JSON1's `->`/`->>`; there is
  * no GIN index and no containment, so:
  * - one partial expression index per filterable or sortable field serves equality, ranges and sorts, and
  *   scalar equality is emitted on that same expression (`expr is ?`, which the planner treats like `=` and
@@ -20,11 +21,6 @@ import type { ContentSqlDialect, ReferenceIds, SnapshotArm, ListElement, ValueCa
  *   until it finishes) and there is no `CREATE STATISTICS`.
  */
 const DATA = sql.ref(CONTENT_HEADS_COLUMNS.data);
-
-/** The name of the case-folding SQL function the database layer registers on each SQLite connection. */
-export const FOLD_FUNCTION = 'shapio_fold';
-/** What `shapio_fold` computes, for the parameter side (and the function's registration). */
-export const foldText = (text: string): string => text.toLowerCase();
 
 const listParameter = (values: readonly string[], element: ListElement): string =>
   JSON.stringify(element === 'timestamp' ? values.map((value) => toStoredTimestamp(value)) : [...values]);
@@ -46,18 +42,6 @@ const castParameter = (value: unknown, cast: ValueCast): RawBuilder<unknown> => 
       return sql`${value}`;
   }
 };
-
-/** Published revisions of a model (or a family) of one workspace as of its sequence (a `snapshotCte` arm, relation targets). */
-const snapshotRows = ({ siteId, modelIds, seq }: SnapshotArm): RawBuilder<unknown> => sql`
-    select pl.entry_id, pl.site_id, pl.model_id, pl.locale, 'published' as state, r.data, 0 as version,
-      r.id as revision_id, pl.published_at as updated_at, null as autosaved_at,
-      en.created_at as entry_created_at
-    from publication_log pl
-    join content_revisions r on r.id = pl.revision_id
-    join entries en on en.id = pl.entry_id
-    where pl.site_id = ${siteId} and ${modelIdMatches(sql`pl.model_id`, modelIds)}
-      and pl.from_seq <= ${seq}
-      and (pl.to_seq is null or pl.to_seq > ${seq})`;
 
 /** One row per stored ID: `json_each` for a list, a one-row select for a single ID (UUIDs are text). */
 const referenceIds = (fieldId: string, list: boolean): ReferenceIds => {
@@ -116,8 +100,7 @@ export const sqliteContentDialect: ContentSqlDialect = {
         return sql`(instr(${value}, ${text}) > 0)`;
     }
   },
-  containsInsensitive: (fieldId, text) =>
-    sql`(instr(${sql.raw(FOLD_FUNCTION)}(${fieldText(fieldId)}), ${foldText(text)}) > 0)`,
+  containsInsensitive: (fieldId, text) => sqliteTextMatches.containsInsensitive(fieldText(fieldId), text),
 
   localeRank: (chain, column) =>
     sql`(case ${column} ${sql.join(
@@ -131,12 +114,7 @@ export const sqliteContentDialect: ContentSqlDialect = {
     // PostgreSQL's default: nulls sort as the largest value.
     return direction === 'desc' ? sql`desc nulls first` : sql`asc nulls last`;
   },
-  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${sql.join(
-    source.arms.map(snapshotRows),
-    sql`
-    union all`,
-  )}
-  ) `,
+  snapshotCte: snapshotCteOf(snapshotRows),
   snapshotRows,
   referenceIds,
 

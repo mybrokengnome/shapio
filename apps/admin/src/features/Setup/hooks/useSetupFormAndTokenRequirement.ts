@@ -19,7 +19,7 @@ const buildSetupSchema = (requiresToken: boolean) =>
     workspaceName: requiredText().max(200, 'validation.tooLong'),
   });
 
-export type SetupValues = z.infer<ReturnType<typeof buildSetupSchema>>;
+type SetupValues = z.infer<ReturnType<typeof buildSetupSchema>>;
 
 /**
  * First-run owner account, and the name of the built-in workspace (its key stays `default`). By default

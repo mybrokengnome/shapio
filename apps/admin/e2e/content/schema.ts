@@ -1,14 +1,14 @@
 import { id } from './api';
 
 /**
- * The brief's page (§6): a localized Page with a hero (component), a feature grid (repeatable component),
+ * The example page: a localized Page with a hero (component), a feature grid (repeatable component),
  * a gallery (media), rich text, a relation to an Author, sections (dynamic zone), and a rating edited by
  * the project's custom star editor. Title and hero/features/body/sections are per locale; slug, rating,
  * gallery and author are shared by every locale.
  */
-export const HERO_ID = id();
-export const FEATURE_ID = id();
-export const AUTHOR_ID = id();
+const HERO_ID = id();
+const FEATURE_ID = id();
+const AUTHOR_ID = id();
 
 export const hero = {
   id: HERO_ID,

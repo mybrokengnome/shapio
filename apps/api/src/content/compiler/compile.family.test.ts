@@ -17,7 +17,7 @@ import { compileOrderBy } from './sort.js';
 import type { FilterNode } from './types.js';
 
 /**
- * Family reads (plan polymorphic-types, D5): one UNION ALL arm per member, each a derived table that keeps
+ * Family reads: one UNION ALL arm per member, each a derived table that keeps
  * the member's literal model ID (its partial indexes), sorts and stops at `offset + limit`; the union is
  * ordered by the projected sort aliases and paged outside; the total sums the arms' counts.
  */

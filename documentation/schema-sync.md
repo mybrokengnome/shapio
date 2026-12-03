@@ -281,7 +281,7 @@ new definitions shared, as before.
          - uses: actions/checkout@v5
          - uses: actions/setup-node@v5
            with: { node-version: 24 }
-         - run: npx --yes shapio schema apply
+         - run: npx --yes @shapio/cms schema apply
            env:
              SHAPIO_URL: ${{ vars.SHAPIO_URL }}
              SHAPIO_TOKEN: ${{ secrets.SHAPIO_TOKEN }}

@@ -6,7 +6,7 @@ import { entryDocument } from './support/entryDocument';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * SEO fields (plan seo-fields) against the real API, as the owner: per-site defaults in Settings → SEO
+ * SEO fields against the real API, as the owner: per-site defaults in Settings → SEO
  * (template validated inline), "Add field → SEO fields" on a content type (enabling the shared component
  * after an inline confirmation), shipped through the normal review, then the SEO group on an entry with its
  * counter and search-result preview. Every screen is captured in Shapio and Snowed and checked with axe.

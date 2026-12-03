@@ -1,15 +1,16 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
+import { KEY_PATTERN } from '@shapio/schema';
 import { Type } from 'typebox';
 import { PLAYGROUND_QUERY_MAX_LENGTH, PLAYGROUND_THEMES } from '../../constants/graphql.js';
 import { MAX_GRAPHQL_BODY_DEPTH } from '../../constants/requestBody.js';
 import { SCHEMA_VERSION_HEADER, SCHEMA_VERSION_QUERY_PARAMETER } from '../../constants/schemaLens.js';
-import { SITE_KEY_PATTERN, SITE_QUERY_PARAMETER, WORKSPACE_QUERY_PARAMETER } from '../../constants/sites.js';
+import { SITE_QUERY_PARAMETER, WORKSPACE_QUERY_PARAMETER } from '../../constants/sites.js';
 import { getGraphql, graphqlErrorHandler, postGraphql } from '../../controllers/graphql.js';
 import { getPlaygroundAsset, getPlaygroundPage } from '../../controllers/graphqlPlayground.js';
 import { csrfForGet, cacheHeaders } from '../../plugins/graphqlHooks.js';
 import { declareSiteScope } from '../../plugins/siteResolution.js';
 
-const siteKey = Type.Optional(Type.String({ pattern: SITE_KEY_PATTERN }));
+const siteKey = Type.Optional(Type.String({ pattern: KEY_PATTERN.source }));
 
 const operationName = Type.Optional(Type.Union([Type.String(), Type.Null()]));
 
@@ -22,7 +23,7 @@ const postBody = Type.Object({
 });
 
 /**
- * The schema version a request reads in (plan schema-lenses), `<schemaId>:<version>`. Read, checked and
+ * The schema version a request reads in, `<schemaId>:<version>`. Read, checked and
  * removed from the query by plugins/schemaLens.ts before validation; declared here so the contract shows it.
  */
 const schemaVersion = Type.Optional(
@@ -31,7 +32,7 @@ const schemaVersion = Type.Optional(
   Type.String({ description: 'Read in the shape of this schema version (`<schemaId>:<version>`)' }),
 );
 
-/** `Shapio-Schema-Version`: queries and mutations in that version's names (plan schema-lenses). */
+/** `Shapio-Schema-Version`: queries and mutations in that version's names. */
 const headers = Type.Object({ [SCHEMA_VERSION_HEADER]: schemaVersion });
 
 /** GET: queries only; `variables` is a JSON object in the query string. */
@@ -43,7 +44,7 @@ const getQuerystring = Type.Object({
 });
 
 /**
- * /api/graphql (ADR 0006): one schema per workspace view (the request's workspace: its token's, `?workspace=`
+ * /api/graphql: one schema per workspace view (the request's workspace: its token's, `?workspace=`
  * or `Shapio-Workspace` (or their original spellings `?site=` and `Shapio-Site`), else the primary workspace). Registered by plugins/graphql.ts.
  *
  * No response schema: results are arbitrary JSON shaped by the query (error paths mix strings and list

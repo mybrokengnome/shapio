@@ -122,7 +122,7 @@ const actsOnSite = (principal: Principal, siteId: string): boolean => {
 };
 
 /**
- * The one permission evaluator (ADR 0005): principal → roles → grants → Policy, for REST and GraphQL.
+ * The one permission evaluator: principal → roles → grants → Policy, for REST and GraphQL.
  * Deny by default at every step. `atVersions` gives the same evaluator for one request, whose caches are
  * checked against the versions the request read once instead of read again on every call.
  */
@@ -136,8 +136,8 @@ export const createPermissionEvaluator = ({ grants, fields }: EvaluatorDependenc
       if (roles.actions !== 'all' && !roles.actions.has(request.action)) {
         return DENIED_POLICY;
       }
-      // Schema management of a shared definition: network roles only (sites plan §H). Of a site's own
-      // definition: the roles that apply on that site, when the principal acts there (plan site-schema).
+      // Schema management of a shared definition: network roles only. Of a site's own
+      // definition: the roles that apply on that site, when the principal acts there.
       let roleIds = roles.roleIds;
       if (NETWORK_CONTENT_ACTIONS.has(request.action)) {
         const modelSite = await fields.getModelSite(request.modelId, executor, versions);
@@ -152,7 +152,7 @@ export const createPermissionEvaluator = ({ grants, fields }: EvaluatorDependenc
         roles.audience === 'delivery'
           ? await fields.getModelFields(request.modelId, executor, versions)
           : undefined;
-      // Grants on the models this one extends apply to it too (plan polymorphic-types D8).
+      // Grants on the models this one extends apply to it too.
       const ancestors = await fields.getAncestors(request.modelId, executor, versions);
       return buildPolicy(held, request, roles.audience, modelFields, ancestors);
     },

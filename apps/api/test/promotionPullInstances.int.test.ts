@@ -6,7 +6,7 @@ import { createRoleToken } from './helpers/schemaAdmin.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * Pulling change sets between two real instances (plan promotion §10): `dev` ships sets through its own flow
+ * Pulling change sets between two real instances: `dev` ships sets through its own flow
  * and `target` pulls each one from dev's export routes, ships it, and ends up with the same schema, entries
  * and media under the same IDs. One set carries everything at once: a new model, a field added to an existing
  * model together with a conversion of stored values, a new entry, an updated entry, an unpublish and a media

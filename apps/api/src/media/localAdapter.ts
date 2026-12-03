@@ -10,7 +10,7 @@ import { encodeKeyPath, isValidStorageKey } from './keys.js';
 import { signMediaGet } from './signing.js';
 import type { StorageAdapter } from './types.js';
 
-export type LocalAdapterOptions = {
+type LocalAdapterOptions = {
   /** MEDIA_PATH, absolute. */
   root: string;
   urls: UrlBuilder;

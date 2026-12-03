@@ -1,5 +1,5 @@
 /**
- * Admin content API shapes (package E, `apps/api/src/routes/admin/content/**` and
+ * Admin content API shapes (`apps/api/src/routes/admin/content/**` and
  * `routes/schemas/content.ts`). Entry `data` is keyed by API keys; its shape is the model's, known only at
  * runtime. Dates are ISO-8601 strings.
  */
@@ -16,7 +16,7 @@ export type EntryLocaleState = {
   version: number;
   status: EntryStatus;
   publishedAt: string | null;
-  /** The published version's shared (non-localized) fields are older than the draft's (ADR 0004). */
+  /** The published version's shared (non-localized) fields are older than the draft's. */
   sharedOutdated: boolean;
 };
 
@@ -322,8 +322,8 @@ export type ExtensionTheme = {
 export type ExtensionThemeList = { items: ExtensionTheme[] };
 
 /**
- * `GET /api/admin/content-targets`: what a relation field to an interface or to any entry may point at
- * (plan interfaces). Keyed by the relation field (top level or inside a component; field IDs are global): the
+ * `GET /api/admin/content-targets`: what a relation field to an interface or to any entry may point at.
+ * Keyed by the relation field (top level or inside a component; field IDs are global): the
  * server resolves its target and the models the caller may read.
  */
 export type ContentTargetsQuery = {

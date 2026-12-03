@@ -9,7 +9,7 @@ import { ErrorResponseSchema } from '../../schemas/error.js';
 
 const closed = { additionalProperties: false } as const;
 
-export const AdminAppUserSchema = Type.Object({
+const AdminAppUserSchema = Type.Object({
   id: UuidSchema,
   email: Type.String(),
   name: Type.String(),

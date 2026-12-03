@@ -7,7 +7,7 @@ import type { SchemaRegistry } from './registry.js';
 import { validateScoped } from './scopedValidation.js';
 import { buildNetworkSchema, buildSnapshot, type ActiveDefinition } from './snapshot.js';
 
-/** Model inheritance in the API's schema snapshot, content models, permissions and validation (WP1). */
+/** Model inheritance in the API's schema snapshot, content models, permissions and validation. */
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const define = (input: Record<string, unknown>): SchemaDefinition =>

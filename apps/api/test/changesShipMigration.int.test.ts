@@ -8,7 +8,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 
 const sqliteSkip = dialectSkipReason(import.meta.url);
 
-/** The `changes.ship` split keeps every existing role able to do what it could (agentic plan §I). */
+/** The `changes.ship` split keeps every existing role able to do what it could. */
 describe.skipIf(sqliteSkip)(withSkipReason('migration: changes.ship', sqliteSkip), () => {
   const database = useTestDatabase();
 

@@ -9,10 +9,10 @@ import { loadProjectConfig, type LocateOptions } from './loader.js';
 import { themeContrastWarnings } from './themeContrast.js';
 
 /**
- * `shapio extensions check` (ADR 0009): loads and validates the project config without a database and
+ * `shapio extensions check`: loads and validates the project config without a database and
  * reports what it registers. Exit code 1 on any problem, so CI catches a broken config before a deploy.
  */
-export type ExtensionCheckReport = { ok: boolean; text: string };
+type ExtensionCheckReport = { ok: boolean; text: string };
 
 const AFTER: ReadonlySet<string> = new Set(AFTER_EVENTS);
 

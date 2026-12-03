@@ -2,7 +2,7 @@ import type { FieldReadRow, TokenReadRow, UsageSelection } from '../repositories
 import { usageDayOf } from './keys.js';
 
 /**
- * In-memory usage counters (plan developer-face §5). Delivery reads add to a map; nothing touches the
+ * In-memory usage counters. Delivery reads add to a map; nothing touches the
  * database on the request path. Every `flushIntervalMs`, when the map reaches `maxKeys` distinct keys, and
  * on close, the counters are swapped out and written as multi-row upserts (repositories/usage.ts), so
  * instances add up their counts. Counts are best effort: a failed write is logged and its counters are
@@ -20,7 +20,7 @@ export type UsageRecorder = {
   ) => void;
   /**
    * One delivery request on `siteId` by `principalKey`; `snapshot` when it pinned `?snapshot=N`;
-   * `schemaVersion` the schema version it named (plan schema-lenses: the integer of `<schemaId>:<version>`,
+   * `schemaVersion` the schema version it named (the integer of `<schemaId>:<version>`,
    * the current one included), null or omitted when it named none. REST and GraphQL reads both call this.
    */
   recordRequest: (
@@ -39,7 +39,7 @@ export type UsageTracker = UsageRecorder & {
   flush: () => Promise<void>;
 };
 
-export type UsageAggregator = UsageTracker & {
+type UsageAggregator = UsageTracker & {
   /** Stops the timer and writes what is left. */
   close: () => Promise<void>;
   /** Distinct keys held in memory. */
@@ -51,7 +51,7 @@ type UsageLog = {
   warn: (obj: object, msg: string) => void;
 };
 
-export type UsageAggregatorOptions = {
+type UsageAggregatorOptions = {
   write: (batch: UsageBatch) => Promise<void>;
   flushIntervalMs: number;
   maxKeys?: number;
@@ -59,7 +59,7 @@ export type UsageAggregatorOptions = {
   now?: () => Date;
 };
 
-export const USAGE_MAX_KEYS = 50_000;
+const USAGE_MAX_KEYS = 50_000;
 
 const SEPARATOR = '\u0000';
 

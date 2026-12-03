@@ -63,8 +63,8 @@ type EntryDocumentProps = {
 };
 
 /**
- * An entry, opened the way its model says (`display.layout`). A document you write (plan
- * editor-experience §3, `DocumentBody`): the cover, the title typed into the page, a strip of properties and
+ * An entry, opened the way its model says (`display.layout`). A document you write
+ * (`DocumentBody`): the cover, the title typed into the page, a strip of properties and
  * the canvas of blocks, everything else in a settings drawer beside it. A form you fill (`FormBody`): every
  * field on the page at its width, in sections. Around either: a thin top bar, the drawer, publishing through
  * a pre-flight, the preview, history and presence. Autosave keeps drafts safe; ⌘S records a version.

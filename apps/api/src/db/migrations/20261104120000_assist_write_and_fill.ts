@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Assist: write and fill (plan write-and-fill).
+ * Assist: write and fill.
  * - `assist_runs.action` gains `write` and `suggest`.
  * - `assist_runs.change_set_id`: the change set a fill run's accepted values go into, opened by the first
  *   accept (under the run row's lock) and replaced when that set shipped or was discarded meanwhile. Null for

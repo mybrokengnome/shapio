@@ -5,7 +5,7 @@ import { ADMIN_URL } from './support/constants';
 import { ADMIN_API, adminRequest, signInAsOwner } from './support/session';
 
 /**
- * Interfaces on the schema side (plan interfaces D11, part 1 of the interfaces e2e): an interface is created
+ * Interfaces on the schema side (part 1 of the interfaces e2e): an interface is created
  * in Develop → Interfaces with a contract field; a type implements it from its builder and its matching
  * field is badged; renaming that field is refused with the interface named; adding a contract field that
  * the members lack offers to add it to them in one change set, which ships; a relation targets the

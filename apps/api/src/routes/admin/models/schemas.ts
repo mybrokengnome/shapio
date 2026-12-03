@@ -20,7 +20,7 @@ const closed = { additionalProperties: false } as const;
 const ExpectedVersion = Type.Integer({ minimum: 1 });
 
 /**
- * The home workspace of a shared content type's entries (plan shared-content, D1): every workspace reads and
+ * The home workspace of a shared content type's entries: every workspace reads and
  * links to them there. Null: each workspace has its own entries. A kind shows its root's.
  */
 const HomeSchema = Type.Union([
@@ -38,7 +38,7 @@ export const definitionRouteSchemas = (category: DefinitionCategory) => {
       impact: ImpactSchema,
       /** Per change of `plan.changes`, in order: what a client on the version before it sees. */
       olderClientsEffects: Type.Array(LensEffectSchema),
-      /** Readers on older schema versions and what they see once the change is live (plan schema-lenses). */
+      /** Readers on older schema versions and what they see once the change is live. */
       olderClients: OlderClientsSchema,
     }),
   };

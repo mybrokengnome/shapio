@@ -1,11 +1,11 @@
 import { Type, type Static } from 'typebox';
 import { DEFAULT_POOL_ACQUIRE_TIMEOUT_MS } from '../db/poolAcquire.js';
 
-export const NODE_ENVS = ['development', 'production', 'test'] as const;
-export const WORKER_MODES = ['inline', 'dedicated'] as const;
-export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
-export const STORAGE_DRIVERS = ['local', 's3'] as const;
-export const EMAIL_TRANSPORTS = ['console', 'smtp'] as const;
+const NODE_ENVS = ['development', 'production', 'test'] as const;
+const WORKER_MODES = ['inline', 'dedicated'] as const;
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+const STORAGE_DRIVERS = ['local', 's3'] as const;
+const EMAIL_TRANSPORTS = ['console', 'smtp'] as const;
 export const AI_PROVIDERS = ['anthropic', 'openai', 'openai-compatible'] as const;
 
 /**
@@ -92,7 +92,7 @@ export const configSchema = Type.Object({
   INSTANCE_ID: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
 
   /**
-   * Media storage. `local` writes under MEDIA_PATH; `s3` uses an S3-compatible service (package G). The S3
+   * Media storage. `local` writes under MEDIA_PATH; `s3` uses an S3-compatible service. The S3
    * settings may be set with either driver: `shapio media migrate` copies between the two.
    */
   STORAGE_DRIVER: Type.Enum(STORAGE_DRIVERS),
@@ -114,7 +114,7 @@ export const configSchema = Type.Object({
   MEDIA_ALLOWED_TYPES: Type.String({ minLength: 1 }),
 
   /**
-   * The project's shapio.config.{ts,mts,js,mjs} (hooks, custom routes and services, editors, jobs; ADR 0009).
+   * The project's shapio.config.{ts,mts,js,mjs} (hooks, custom routes and services, editors, jobs).
    * Default: looked up in the working directory; none means no extensions.
    */
   SHAPIO_CONFIG_PATH: Type.Optional(Type.String({ minLength: 1 })),
@@ -131,7 +131,7 @@ export const configSchema = Type.Object({
   SMTP_PASSWORD: Type.Optional(Type.String({ minLength: 1 })),
 
   /**
-   * App users (end users of your sites and apps, package I). `true`: an app user must confirm their email
+   * App users (end users of your sites and apps). `true`: an app user must confirm their email
    * before signing in (needs APP_AUTH_CONFIRM_EMAIL_URL).
    */
   APP_AUTH_REQUIRE_EMAIL_CONFIRMATION: Type.Boolean(),
@@ -160,7 +160,7 @@ export const configSchema = Type.Object({
   APP_AUTH_GITHUB_CLIENT_SECRET: Type.Optional(Type.String({ minLength: 1 })),
 
   /**
-   * Publishing (package H). Webhooks and deploy connections never reach private, loopback or link-local
+   * Publishing. Webhooks and deploy connections never reach private, loopback or link-local
    * addresses unless the address is in this comma-separated CIDR list AND the webhook/connection opts in.
    */
   OUTBOUND_PRIVATE_NETWORK_ALLOWLIST: Type.String(),
@@ -202,7 +202,7 @@ export const configSchema = Type.Object({
   /** Netlify API base for the Netlify adapter's builds and deploy status (tests point it at a local fake). */
   NETLIFY_API_URL: Type.String({ pattern: '^https?://' }),
 
-  /** GraphQL at /api/graphql (package J). Shares REST's permissions, filters and page-size limits. */
+  /** GraphQL at /api/graphql. Shares REST's permissions, filters and page-size limits. */
   GRAPHQL_ENABLED: Type.Boolean(),
   GRAPHQL_MAX_DEPTH: Type.Integer({ minimum: 2, maximum: 50 }),
   /**

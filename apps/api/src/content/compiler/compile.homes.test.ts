@@ -22,7 +22,7 @@ import type { ContentSqlDialect } from './dialect/types.js';
 import type { FilterNode, ShownTargets } from './types.js';
 
 /**
- * Shared entries (plan shared-content, D2 and D3): a read mixing a homed member (read from its home) and the
+ * Shared entries: a read mixing a homed member (read from its home) and the
  * reader's own member. Each arm takes its own workspace and source; a pinned read takes one snapshot arm per
  * (workspace, number); `$null` on a relation takes one target query per group. Without homes the statement is
  * exactly the one-workspace statement.

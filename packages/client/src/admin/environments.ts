@@ -15,7 +15,7 @@ import { toQueryString } from './query.js';
 const environmentPath = (id: string) => withId(ADMIN_PATHS.environments, id);
 
 /**
- * Environments (plan promotion §4.2): the upstream instances the request's workspace pulls shipped change sets
+ * Environments: the upstream instances the request's workspace pulls shipped change sets
  * from. Managing them needs `deployments.manage`; reading them, their incoming sets, and a dry run need
  * `changes.manage`. Responses never carry the token.
  */

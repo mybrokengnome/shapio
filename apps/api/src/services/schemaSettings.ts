@@ -13,7 +13,7 @@ export const getSchemaSettings = async (context: SchemaServiceContext) =>
   toSettings(await schemaSettingsRepository.get(context.db));
 
 /**
- * The opt-in read-only lock (ADR 0002): when on, the admin UI and model routes refuse schema changes and
+ * The opt-in read-only lock: when on, the admin UI and model routes refuse schema changes and
  * only `shapio schema apply` changes the schema. Off by default; turning it on or off is audited.
  */
 export const updateSchemaSettings = async (

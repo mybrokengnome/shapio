@@ -17,7 +17,7 @@ import type { ClientInfo } from './actorContext.js';
 import { recordAudit } from './audit.js';
 
 /**
- * App-user sessions (ADR 0005): a short-lived JWT access token plus a rotating refresh token. Every refresh
+ * App-user sessions: a short-lived JWT access token plus a rotating refresh token. Every refresh
  * marks the presented token used and issues the next one in the same family. A token rotated moments ago may
  * be retried once and gets the same replacement (a lost response); any other reuse means it was copied, so
  * the whole family is revoked and the event is audited.
@@ -55,7 +55,7 @@ export const toAppUserView = (user: AppUserSummary): AppUserView => ({
   lastLoginAt: user.last_login_at,
 });
 
-export type SignInStatus = 'ok' | 'blocked' | 'unconfirmed';
+type SignInStatus = 'ok' | 'blocked' | 'unconfirmed';
 
 /** Whether an account may hold tokens right now. Deleted accounts are never loaded at all. */
 export const signInStatus = (runtime: AppAuthRuntime, user: AppUserRow): SignInStatus => {

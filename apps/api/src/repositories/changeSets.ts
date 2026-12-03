@@ -17,7 +17,7 @@ export const findById = (id: string, executor: Executor = db) =>
 export const lockById = (id: string, trx: Transaction<DB>) =>
   trx.selectFrom('change_sets').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
 
-/** By ID on one site (sites plan §H): another site's set reads as not found. For request-driven services. */
+/** By ID on one site: another site's set reads as not found. For request-driven services. */
 export const findOnSite = (siteId: string, id: string, executor: Executor = db) =>
   executor
     .selectFrom('change_sets')
@@ -52,7 +52,7 @@ export const update = (
     .executeTakeFirst();
 
 /**
- * The local set holding an upstream set's promotion key (plan promotion: one local set per upstream set), any
+ * The local set holding an upstream set's promotion key (one local set per upstream set), any
  * status; a discarded set has given its key up (`clearPromotionKey`).
  */
 export const findByPromotionKey = (siteId: string, promotionKey: string, executor: Executor = db) =>
@@ -74,11 +74,11 @@ export const clearPromotionKey = (id: string, trx: Executor = db) =>
 export const setPromotionMedia = (id: string, media: string | null, trx: Executor = db) =>
   trx.updateTable('change_sets').set({ promotion_media: media }).where('id', '=', id).executeTakeFirst();
 
-/** Approval states of a set (plan approval). */
+/** Approval states of a set. */
 export type ApprovalStatus = 'none' | 'requested' | 'approved' | 'changes_requested';
 
 /**
- * Writes approval columns WITHOUT bumping the version (plan approval): approving or asking for approval is
+ * Writes approval columns WITHOUT bumping the version: approving or asking for approval is
  * not an edit of the set, so an editor's open page does not go stale because someone approved it.
  */
 export const updateApproval = (

@@ -17,7 +17,7 @@ export const useEntryPermissions = (model: ModelDefinition) => {
     canDelete: can('delete'),
     canPublish: can('publish'),
     canManageSchema: can('schemaManage'),
-    // Compared as a string: `changes.manage` came with D0 and may be missing from older client types.
+    // Compared as a string: `changes.manage` came with change sets and may be missing from older client types.
     canUseChangeSets:
       (me?.globalPermissions as readonly string[] | undefined)?.includes('changes.manage') ?? false,
     canSchedule: (me?.globalPermissions ?? []).includes('publishing.manage') || can('publish'),

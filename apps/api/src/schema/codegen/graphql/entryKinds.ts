@@ -15,10 +15,10 @@ import { modelTypeName } from './names.js';
 import { modelReadable } from './visibility.js';
 
 /*
- * Model inheritance in GraphQL (plan polymorphic-types D9). A model with children is served as
+ * Model inheritance in GraphQL. A model with children is served as
  * `<Type>Interface`; each row is resolved to its own kind's object type through `__model`, the row's singular
  * API ID that every delivery entry carries (like `__component` on dynamic-zone items). `__model` is never a
- * GraphQL field: clients use `__typename`. Interface definitions and `Entry` (plan interfaces D8) resolve their
+ * GraphQL field: clients use `__typename`. Interface definitions and `Entry` resolve their
  * rows the same way, over their members and over every model.
  */
 /** A collection or singleton by ID with its effective fields (inherited first); undefined for anything else. */
@@ -52,8 +52,8 @@ export const familyTarget = (build: SchemaBuild, modelId: string): RelationTarge
 });
 
 /**
- * The members of an interface definition the caller may read and whose entry type the schema has (plan
- * interfaces D8). The interface is in the caller's schema exactly when this is not empty.
+ * The members of an interface definition the caller may read and whose entry type the schema has. The
+ * interface is in the caller's schema exactly when this is not empty.
  */
 export const readableMemberIds = (build: SchemaBuild, interfaceId: string): string[] =>
   build.snapshot

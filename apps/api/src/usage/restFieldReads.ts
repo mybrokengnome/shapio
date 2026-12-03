@@ -13,7 +13,7 @@ import { relationFieldPath } from './keys.js';
  * when the request named them with `fields`, `implicit` when it took the whole model) and, one level deep,
  * the fields of populated relation targets (always `implicit`: populate expands whole targets).
  */
-export type RestReadShape = {
+type RestReadShape = {
   snapshot: SchemaSnapshot;
   model: ContentModel;
   policy: Policy;
@@ -21,7 +21,7 @@ export type RestReadShape = {
   /** The caller's read policy for a relation's target model. */
   policyFor: (modelId: string) => Promise<Policy>;
   /**
-   * A read through a schema version (plan schema-lenses): only these field IDs count, top level and populated
+   * A read through a schema version: only these field IDs count, top level and populated
    * targets alike (the fields the client's version knows and that do not read null). The selection stays
    * `implicit` for a read without `fields`: the client asked for its whole model.
    */
@@ -78,7 +78,7 @@ export const restFieldReads = async ({
     if (field.type !== 'relation' || !query.populate.has(field.id)) {
       continue;
     }
-    // A relation to an interface or to any entry (plan interfaces) populates targets of several models,
+    // A relation to an interface or to any entry populates targets of several models,
     // whose fields are counted where they are read as their own model's; only a model target counts here.
     const target = resolveModelById(snapshot, field.settings.target);
     if (!target) {

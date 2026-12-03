@@ -25,9 +25,9 @@ const changeSetsApi = adminApi.changeSets;
 const silent = { silent: true } as const;
 
 /** Every set that still matters on the Changes page (shipped and discarded ones live in the ledger). */
-export const ACTIVE_CHANGE_SET_STATUSES = 'open,scheduled,shipping,failed';
+const ACTIVE_CHANGE_SET_STATUSES = 'open,scheduled,shipping,failed';
 
-/** Sets in these statuses, optionally only those in one approval state (plan approval). */
+/** Sets in these statuses, optionally only those in one approval state. */
 export const useChangeSets = (status: string = ACTIVE_CHANGE_SET_STATUSES, approval?: ApprovalStatus) =>
   useQuery({
     queryKey: queryKeys.develop.changeSets.list(status, approval),
@@ -155,7 +155,7 @@ export const useScheduleChangeSet = () =>
 export const useUnscheduleChangeSet = () =>
   useChangeSetWrite('unschedule', (id: string) => changeSetsApi.unschedule(id));
 
-/** Approval (plan approval): none of these change the set's version. */
+/** Approval: none of these change the set's version. */
 export const useRequestApproval = () =>
   useChangeSetWrite('requestApproval', ({ id, input }: { id: string; input: ApprovalNoteInput }) =>
     changeSetsApi.requestApproval(id, input),
@@ -248,10 +248,10 @@ export const useSaveNewDefinitionsToChangeSet = () => {
 };
 
 /** One definition's proposed state in a change set, based on its active version (null: a new one). */
-export type ProposedDefinition = { definition: SchemaDefinition; baseVersion: number | null };
+type ProposedDefinition = { definition: SchemaDefinition; baseVersion: number | null };
 
 /**
- * "Add "image" to these 3 types" (plan interfaces decision 4): a new change set holding the interface's
+ * "Add "image" to these 3 types": a new change set holding the interface's
  * draft and each member's draft with the missing contract field added, so they ship together. The members
  * go in first: the interface's draft is validated against the set's other drafts, and only passes once
  * every member has the field. A refused draft discards the set it just created, so nothing is left
@@ -315,7 +315,7 @@ const failureOf = (set: ChangeSet) =>
   });
 
 /**
- * The builder's "Ship now" (plan developer-face §5): a one-item change set holding the schema draft,
+ * The builder's "Ship now": a one-item change set holding the schema draft,
  * shipped at once. Resolves with the set: `shipped`, or `shipping` while prerequisites run in the
  * background (its schema change shows in the builder as a pending change). A refused ship discards the
  * set it just created, so nothing is left behind; a ship that ran and failed keeps the set as history.

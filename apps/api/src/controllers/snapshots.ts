@@ -7,7 +7,7 @@ import { contextDeferringVersion } from './delivery.js';
 /**
  * The context of a snapshot request: a schema version it names is read only once the caller may read the
  * workspace's snapshots (the check every snapshot route makes, without a version), so a caller that may not gets
- * exactly the answer it gets without one (plan schema-lenses).
+ * exactly the answer it gets without one.
  */
 const snapshotContextOf = async (request: FastifyRequest): Promise<ContentServiceContext> => {
   const { context, versionError } = await contextDeferringVersion(request);

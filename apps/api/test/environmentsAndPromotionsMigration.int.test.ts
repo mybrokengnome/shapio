@@ -24,7 +24,7 @@ const STAGING = { postgres: postgresStaging, mysql: mysqlStaging, sqlite: sqlite
 const HASH = `sha256:${'a'.repeat(64)}`;
 
 /**
- * Environments and pulls (plan promotion), on every dialect: the new tables, columns and keys work, `down`
+ * Environments and pulls, on every dialect: the new tables, columns and keys work, `down`
  * discards arrived sets that have not shipped (and the bare entries they created), keeps shipped ones, removes
  * pull jobs, `changes.export` grants and the `change_set.pulled` event, and `down` then `up` round-trips.
  */

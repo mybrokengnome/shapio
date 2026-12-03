@@ -3,16 +3,10 @@ import type { SchemaById } from '../schema/snapshot.js';
 import { modelRouteOf, resolveModelById, type ContentModel } from './model.js';
 
 /**
- * Families (plan polymorphic-types): a model and every model that extends it, directly or not. Reading a
+ * Families: a model and every model that extends it, directly or not. Reading a
  * route reads its model's family; relations to a model accept any member; an entry may change kind within
  * its family. Members share their inherited fields' IDs, their localization and their publishing flags.
  */
-
-/** The members of a model's family that are in the schema view: the model first, then its descendants. */
-export const familyModels = (snapshot: SchemaById, model: ContentModel): ContentModel[] =>
-  snapshot
-    .family(model.definition.id)
-    .flatMap((id) => (id === model.definition.id ? [model] : (resolveModelById(snapshot, id) ?? [])));
 
 /** The family's model IDs (the model first). */
 export const familyIdsOf = (snapshot: SchemaById, modelId: string): readonly string[] => {
@@ -26,7 +20,7 @@ export type ReadMember = { model: ContentModel; policy: Policy };
 /**
  * The models among `modelIds` the caller may read, each with its own policy, in the given order: a family
  * (`familyIdsOf`, the route's model first), an interface's members, or the models a relation's values belong
- * to (plan interfaces). A model the caller may not read, or that is not a collection or singleton of the view,
+ * to. A model the caller may not read, or that is not a collection or singleton of the view,
  * is left out (never a 403: the caller asked for a set). `known` is reused for its own ID instead of being
  * resolved again (the route's model, already resolved).
  */
@@ -47,7 +41,7 @@ export const readableMembers = async (
 };
 
 /** The member a row belongs to, by its `model_id`. */
-export const memberOf = (members: readonly ReadMember[], modelId: string): ReadMember | undefined =>
+const memberOf = (members: readonly ReadMember[], modelId: string): ReadMember | undefined =>
   members.find((member) => member.model.definition.id === modelId);
 
 /** Rows grouped by their member, in first-seen order; rows of a model not among the members are dropped. */

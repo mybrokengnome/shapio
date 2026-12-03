@@ -19,7 +19,7 @@ import { recordAudit } from './audit.js';
  * about the request's site, and another site's account reads as not found.
  */
 
-export type AdminAppUserView = {
+type AdminAppUserView = {
   id: string;
   email: string;
   name: string;
@@ -49,7 +49,7 @@ const toAdminView = (row: AppUserSummary): AdminAppUserView => ({
 
 const notFound = () => new AppError(404, 'NOT_FOUND', 'App user not found');
 
-export type AppUserPage = { items: AdminAppUserView[]; nextCursor: string | null };
+type AppUserPage = { items: AdminAppUserView[]; nextCursor: string | null };
 
 const encodeCursor = (cursor: AppUserCursor): string =>
   Buffer.from(JSON.stringify([cursor.createdAt, cursor.id]), 'utf8').toString('base64url');
@@ -112,7 +112,7 @@ const assertAssignableAppRoles = async (roleIds: readonly string[], trx: Transac
   return unique;
 };
 
-export type UpdateAppUserInput = { blocked?: boolean; roleIds?: string[] };
+type UpdateAppUserInput = { blocked?: boolean; roleIds?: string[] };
 
 /**
  * Blocks or unblocks an account and replaces its custom roles. Every change bumps the permissions version

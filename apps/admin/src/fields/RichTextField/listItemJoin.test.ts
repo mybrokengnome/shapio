@@ -3,6 +3,7 @@ import { Editor, type JSONContent } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';
 import { richTextExtensions } from './extensions';
+import { withoutEmptyAnchorIds } from './richTextDocument';
 
 let editor: Editor | undefined;
 
@@ -36,7 +37,9 @@ const backspaceIn = (current: Editor, text: string, offset = 0) => {
 
 /** The stored blocks, without the empty paragraph Tiptap keeps at the end of the document. */
 const blocks = (current: Editor) =>
-  (current.getJSON().content ?? []).filter((node) => !(node.type === 'paragraph' && !node.content));
+  (withoutEmptyAnchorIds(current.getJSON()).content ?? []).filter(
+    (node) => !(node.type === 'paragraph' && !node.content),
+  );
 
 describe('Backspace at the start of a list item', () => {
   it('joins the item into the one above as its next paragraph, keeping one list', () => {

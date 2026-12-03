@@ -100,7 +100,7 @@ const recordRequest = async (
 };
 
 /**
- * Starts changes that need prerequisites (brief §5 step 6) and activate together: writes the new revisions
+ * Starts changes that need prerequisites and activate together: writes the new revisions
  * (inactive), the schema change rows and one job in one transaction, after validating the schema they form
  * together. The job runs every change's prerequisites, then activates them all at once, so none goes live
  * before the definitions it references (a parent, an interface, a relation target, a component). Until then

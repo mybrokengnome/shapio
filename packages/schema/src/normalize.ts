@@ -106,7 +106,7 @@ const normalizeInterfaceDisplay = (display: InterfaceDefinitionInput['display'])
   withoutEmpty({ ...display });
 
 /**
- * A contract field (plan interfaces): editor, width, default value and deprecation mean nothing on an
+ * A contract field: editor, width, default value and deprecation mean nothing on an
  * interface, so they have one spelling: the default editor, nothing else. `parseDefinition` refuses input
  * that sets them (`INVALID_INTERFACE_FIELD`); this keeps stored definitions canonical.
  */

@@ -23,17 +23,17 @@ import { modelTypeName } from './names.js';
 import { FULL_VISIBILITY, modelReadable, type SchemaVisibility } from './visibility.js';
 
 /**
- * Field usage for GraphQL (plan developer-face §5): which model fields one operation selects, found by
+ * Field usage for GraphQL: which model fields one operation selects, found by
  * walking its selection set (fragments included) against the schema, once per operation and never in
  * resolvers or batch loaders. A field on an entry type is a read of that field (`explicit`: GraphQL always
  * names its fields); a field selected inside a relation's target counts one level deep as
  * `<relation field ID>.<target field ID>`. `localizations` reads the same model. Root fields read with
  * `publicationState: DRAFT` are previews and are skipped.
  *
- * Model inheritance (plan polymorphic-types D9): `<Type>Interface` maps to the model that declares it, so a
+ * Model inheritance: `<Type>Interface` maps to the model that declares it, so a
  * field read through a parent's list counts against the parent; a fragment whose type condition is an entry
  * type or interface (`... on DigitalProduct`) counts against that type's model. A field read through an
- * interface definition (plan interfaces D8) counts against every member in the caller's schema, each on its
+ * interface definition counts against every member in the caller's schema, each on its
  * own field; `Entry` counts nothing.
  *
  * Like the cost walk in complexity.ts, each fragment is expanded at most once per walk context, so
@@ -49,7 +49,7 @@ type EntryFieldInfo = { reads: readonly FieldTarget[]; targetType?: string };
 type EntryTypeInfo = { fields: ReadonlyMap<string, EntryFieldInfo> };
 
 /** Entry type name → its fields by API key (stored on the schema's `extensions`). */
-export type GraphqlUsageMap = ReadonlyMap<string, EntryTypeInfo>;
+type GraphqlUsageMap = ReadonlyMap<string, EntryTypeInfo>;
 
 export const USAGE_MAP_EXTENSION = 'shapioUsageMap';
 
@@ -79,7 +79,7 @@ const fieldInfo = (
 };
 
 /**
- * Model types map their fields to themselves. An interface definition's type (plan interfaces D8) maps each
+ * Model types map their fields to themselves. An interface definition's type maps each
  * contract field to the matching field of every member in the caller's schema (`memberFieldOf`), so a read
  * through `Featurable` counts against each member's own field. `Entry` has system fields only and counts
  * nothing; it is mapped so fragments inside it are recognized.
@@ -128,7 +128,7 @@ export const buildUsageMap = (
   return map;
 };
 
-export const usageMapOf = (schema: GraphQLSchema): GraphqlUsageMap | undefined =>
+const usageMapOf = (schema: GraphQLSchema): GraphqlUsageMap | undefined =>
   (schema.extensions as Record<string, unknown> | undefined)?.[USAGE_MAP_EXTENSION] as
     GraphqlUsageMap | undefined;
 

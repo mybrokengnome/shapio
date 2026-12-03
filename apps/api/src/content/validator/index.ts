@@ -12,6 +12,7 @@ import {
 } from '@shapio/schema';
 import { ITEM_ID_FIELD, ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { SchemaById } from '../../schema/snapshot.js';
 import { findFieldByApiKey, type ContentModel } from '../model.js';
 import { relationTargetFor, relationTargetKey, type RelationTarget } from '../relationTarget.js';
@@ -19,7 +20,7 @@ import { pointer, type ContentIssue } from './issues.js';
 import { checkLength, checkScalar, isReferenceId } from './scalars.js';
 
 /**
- * The content validator (build plan §4.E2). Built from the active model and the components it embeds,
+ * The content validator. Built from the active model and the components it embeds,
  * compiled once per combination of schema revisions and cached. Values arrive keyed by API keys at the
  * boundary (`fromInput`) and are validated in storage form, keyed by stable field IDs (`validate`).
  *
@@ -30,27 +31,27 @@ import { checkLength, checkScalar, isReferenceId } from './scalars.js';
  * - relation: the target entry ID (`one`) or an ordered array of IDs (`many`);
  * - media: an asset ID, or an array of them when `multiple`.
  * Missing values (absent, null, empty string, empty list, empty rich text) are not stored.
- * Keys that no field defines (values of removed fields) are preserved untouched (brief §5: field removal
- * keeps values until an explicit cleanup); deprecated fields' values are kept but not validated.
+ * Keys that no field defines (values of removed fields) are preserved untouched (a removed field
+ * keeps its values until an explicit cleanup); deprecated fields' values are kept but not validated.
  */
 export const COMPONENT_KEY = '__component';
 
 /** The longest item ID a write may send (they are UUIDs). */
 const MAX_ITEM_ID_LENGTH = 64;
 /**
- * The API ID of an entry's own model on every delivered entry (plan polymorphic-types). A system attribute:
+ * The API ID of an entry's own model on every delivered entry. A system attribute:
  * never a field (API IDs may not start with `__`), so a write naming it fails as an unknown field.
  */
 export const MODEL_KEY = '__model';
 /**
- * The singular API IDs of an entry's kind lineage on every delivered entry, root first and its own kind last
- * (plan polymorphic-types). A system attribute like `MODEL_KEY`: never a field, never written.
+ * The singular API IDs of an entry's kind lineage on every delivered entry, root first and its own kind last.
+ * A system attribute like `MODEL_KEY`: never a field, never written.
  */
 export const KINDS_KEY = '__kinds';
 
 /**
  * A relation value to check: `targetModelIds` are the models an entry may be of at the validator's snapshot:
- * the target's family (plan polymorphic-types) or an interface's members (plan interfaces); null for a
+ * the target's family or an interface's members; null for a
  * relation to any entry (`*`), which accepts a live entry of any model on the site. `targetModelId` is the
  * stored target (a model ID, an interface ID, or `*`).
  */
@@ -86,7 +87,7 @@ export type ValidationOutcome = {
   media: MediaReferenceCheck[];
   /**
    * Where each model's entries live at the validator's snapshot (`SchemaById.homeOf`), when any model has a home
-   * workspace (plan shared-content, D8): the relation target check accepts a shared entry in its home. Absent
+   * workspace: the relation target check accepts a shared entry in its home. Absent
    * when no model has one.
    */
   homeOf?: (modelId: string) => string | null;
@@ -104,9 +105,6 @@ export type ModelValidator = {
 type TargetFamilies = ReadonlyMap<string, { target: RelationTarget; accepts?: string }>;
 
 type Walk = ValidationOutcome & { options: ValidateOptions; families: TargetFamilies };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The models a relation value's entries may be of; null for any entry. */
 const acceptedModelIds = (target: RelationTarget | undefined, stored: string): readonly string[] | null =>
@@ -368,7 +366,7 @@ const mapInput = (
       continue;
     }
     if (key === ITEM_ID_FIELD && isComponentDefinition(definition)) {
-      // The item's ID (plan item-ids): which stored item it continues. Null: a new item, named as one (the
+      // The item's ID: which stored item it continues. Null: a new item, named as one (the
       // client sends IDs); left out: no ID at all.
       if (
         value === null ||

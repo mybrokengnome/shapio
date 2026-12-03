@@ -33,7 +33,7 @@ export type PublishingRuntime = {
   promotionPinKey: Buffer;
 };
 
-export type PublishingRuntimeOptions = {
+type PublishingRuntimeOptions = {
   db: Database;
   signingSecret: string;
   urls: UrlBuilder;

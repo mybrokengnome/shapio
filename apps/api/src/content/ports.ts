@@ -11,7 +11,7 @@ import { dryRun } from './migration/dryRun.js';
 import { assessStep } from './migration/impact.js';
 
 /**
- * Content storage as the schema planner sees it (ADR 0002 "Contracts for later packages"): impact counts,
+ * Content storage as the schema planner sees it: impact counts,
  * the resumable dry run of a change's content steps, the delta re-check and rewrite inside the activation
  * transaction, the release of staged work after a failure, and post-activation follow-ups. Replaces
  * NO_CONTENT_PORTS.

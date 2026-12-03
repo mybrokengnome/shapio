@@ -12,11 +12,11 @@ import { recordAudit } from './audit.js';
 import { modelWithPolicy, type ContentServiceContext } from './contentAccess.js';
 
 /**
- * Publish-at / unpublish-at per entry and locale (package H). A schedule is a row plus a delayed job; the job
+ * Publish-at / unpublish-at per entry and locale. A schedule is a row plus a delayed job; the job
  * re-checks permissions and validity when it runs and flips the row in the publishing transaction, so it
  * publishes exactly once however often the job is retried (publishing/scheduling.ts).
  */
-export type ScheduleView = {
+type ScheduleView = {
   id: string;
   entryId: string;
   modelId: string;
@@ -32,7 +32,7 @@ export type ScheduleView = {
   executedAt: Date | null;
 };
 
-export const toScheduleView = (snapshot: SchemaSnapshot, row: ScheduledPublicationRow): ScheduleView => ({
+const toScheduleView = (snapshot: SchemaSnapshot, row: ScheduledPublicationRow): ScheduleView => ({
   id: row.id,
   entryId: row.entry_id,
   modelId: row.model_id,

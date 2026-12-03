@@ -14,7 +14,7 @@ import { startFakeJsonServer, type FakeResponse } from './fakeJsonServer.js';
  * - Project: `GET /v9/projects/{idOrName}?teamId=` → `{ id, name, accountId, framework, ... }`.
  * - Errors: `{ error: { code: "forbidden", message: "Not authorized" } }` with 403, `not_found` with 404.
  */
-export type VercelState = 'QUEUED' | 'INITIALIZING' | 'BUILDING' | 'READY' | 'ERROR' | 'CANCELED';
+type VercelState = 'QUEUED' | 'INITIALIZING' | 'BUILDING' | 'READY' | 'ERROR' | 'CANCELED';
 
 type Deployment = {
   uid: string;

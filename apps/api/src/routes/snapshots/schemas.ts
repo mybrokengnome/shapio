@@ -22,7 +22,7 @@ export const SnapshotChangesQuerySchema = Type.Object(
 );
 export type SnapshotChangesQuery = Static<typeof SnapshotChangesQuerySchema>;
 
-export const SnapshotChangeSchema = Type.Object({
+const SnapshotChangeSchema = Type.Object({
   id: UuidSchema,
   modelId: UuidSchema,
   modelKey: Type.String(),
@@ -63,7 +63,7 @@ export const currentSnapshotSchema = {
       snapshot: Type.Integer(),
       schemaVersion: Type.Integer(),
       publishedAt: NullableDateTimeSchema,
-      /** `<schemaId>:<version>`: what a client names to read in this shape (plan schema-lenses). */
+      /** `<schemaId>:<version>`: what a client names to read in this shape. */
       schemaVersionToken: Type.Optional(Type.String()),
     }),
     ...ERRORS,

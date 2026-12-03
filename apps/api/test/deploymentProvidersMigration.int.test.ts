@@ -6,7 +6,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 
 const sqliteSkip = dialectSkipReason(import.meta.url);
 
-/** Vercel and Netlify connections (plan agentic-ecosystem §B2); rolling back never deletes them. */
+/** Vercel and Netlify connections; rolling back never deletes them. */
 describe.skipIf(sqliteSkip)(withSkipReason('migration: widen deployment providers', sqliteSkip), () => {
   const database = useTestDatabase();
 

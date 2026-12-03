@@ -10,7 +10,7 @@ import { settle } from '@/helpers/settle';
 
 const appUserRolesSchema = z.object({ roleIds: z.array(z.string()) });
 
-export type AppUserRolesValues = z.infer<typeof appUserRolesSchema>;
+type AppUserRolesValues = z.infer<typeof appUserRolesSchema>;
 
 /** Replaces an app user's custom roles (none is fine: `authenticated` always applies). */
 export const useAppUserRolesForm = (open: boolean, user: AdminAppUser | undefined, onDone: () => void) => {

@@ -12,13 +12,13 @@ import type { GraphqlContext } from './context.js';
 import type { FixedTypes } from './fixedTypes.js';
 
 /**
- * `_site` (plan seo-fields): the request's workspace and its SEO defaults, through the same service as REST
- * `GET /api/workspace` (`GET /api/site`). The GraphQL names keep `site` (plan workspace-rename: renaming or
+ * `_site`: the request's workspace and its SEO defaults, through the same service as REST
+ * `GET /api/workspace` (`GET /api/site`). The GraphQL names keep `site` (renaming or
  * aliasing them would reserve new names against user models); the descriptions say workspace. Underscored like `_snapshot`, so a model called `site` keeps its own root fields; the name
  * and the `SiteInfo`/`SiteSeo*` types are reserved in `@shapio/schema` naming.ts. SEO fields on entries stay
  * raw in GraphQL: merge them with `resolveSeo()` from `@shapio/client`.
  */
-export const SITE_QUERY = '_site';
+const SITE_QUERY = '_site';
 
 const nonNull = <T extends GraphQLNullableType>(type: T) => new GraphQLNonNull(type);
 

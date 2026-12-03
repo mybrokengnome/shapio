@@ -2,7 +2,7 @@ import type { RoleAssignment } from '@shapio/client';
 import { z } from 'zod';
 
 /**
- * Role assignments as the admin edits them (sites plan §H): one row per site, each a role on that site or on
+ * Role assignments as the admin edits them: one row per site, each a role on that site or on
  * every site. The server allows several roles per site; the admin keeps one, like the one-role rule.
  */
 

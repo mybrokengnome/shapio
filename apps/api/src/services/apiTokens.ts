@@ -16,7 +16,7 @@ import type { SiteActorContext } from './actorContext.js';
 import { parsePinnedSchemaVersion, pinnedVersionsAvailable } from './apiTokenPins.js';
 import { recordAudit } from './audit.js';
 
-export type ApiTokenView = {
+type ApiTokenView = {
   id: string;
   name: string;
   /** The first characters of the token, for telling tokens apart. */
@@ -33,7 +33,7 @@ export type ApiTokenView = {
   revokedAt: Date | null;
   createdAt: Date;
   /**
-   * The schema version the token is pinned to (plan schema-lenses): a request that names none is served as if
+   * The schema version the token is pinned to: a request that names none is served as if
    * it had named this one. Null: today's shape.
    */
   pinnedSchemaVersion: number | null;
@@ -120,7 +120,7 @@ type CreateApiTokenInput = {
 };
 
 /**
- * Whether the new token is a network token (sites plan §H). Tokens belong to the request's site unless the
+ * Whether the new token is a network token. Tokens belong to the request's site unless the
  * creator asks for a network token explicitly. A network admin token carries its role on every site and
  * into network actions, so only someone who may assign roles on every site (`users.manage`, a network
  * action) may mint one. Delivery tokens always belong to a site.
@@ -277,7 +277,7 @@ export const revokeApiToken = async (
 };
 
 type ResolveTokenOptions = {
-  /** Records the token's last use (default). In-process delivery reads never write (plan next-in-process). */
+  /** Records the token's last use (default). In-process delivery reads never write. */
   recordUse?: boolean;
   executor?: Database;
 };

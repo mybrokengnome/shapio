@@ -22,7 +22,7 @@ import type { ContentServiceContext } from './contentAccess.js';
 import { queryDefinitionOf } from './contentReads.js';
 
 /**
- * Reads through an interface (plan interfaces, D6 and decision 2). The query is parsed against the
+ * Reads through an interface. The query is parsed against the
  * contract, then rewritten onto each member's own fields (`memberQuery`): every member is one arm of the head
  * query with its own conditions, sort expressions and locale scope. A contract field may be filtered, sorted,
  * searched, selected or populated only when every readable member's field for it is readable on every row,
@@ -49,7 +49,7 @@ const readableOnEveryMember =
       return field !== undefined && maskAllows(everyRowReadMask(member.policy), field);
     });
 
-/** Whether any readable member has an SEO field the caller may read (`?seo=resolved`, plan interfaces Q-d). */
+/** Whether any readable member has an SEO field the caller may read (`?seo=resolved`). */
 const anyMemberHasSeo = (route: InterfaceRoute): boolean =>
   route.members.some(({ model, policy }) =>
     model.definition.fields.some(

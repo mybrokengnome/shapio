@@ -19,7 +19,7 @@ import {
 } from 'kysely';
 
 /**
- * Subquery shapes MySQL rejects, rewritten (ADR 0001, "MySQL"): `IN (… LIMIT n)` (error 1235) and a subquery
+ * Subquery shapes MySQL rejects, rewritten: `IN (… LIMIT n)` (error 1235) and a subquery
  * reading the table an UPDATE, DELETE or INSERT writes (error 1093) read a derived table instead, which MySQL
  * materializes first; PostgreSQL's `UPDATE … FROM` becomes a multi-table UPDATE.
  */

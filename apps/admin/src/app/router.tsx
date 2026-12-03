@@ -49,7 +49,7 @@ import {
 } from './searchSchemas';
 import { createSiteRewrite } from './siteRewrite';
 
-export type RouterContext = { queryClient: QueryClient };
+type RouterContext = { queryClient: QueryClient };
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
@@ -101,12 +101,12 @@ const appRoute = createRoute({
   component: Shell,
 });
 
-/** The Inbox is home for everyone (plan editor-experience §9). */
+/** The Inbox is home for everyone. */
 const homeRoute = createRoute({ getParentRoute: () => appRoute, path: '/' }).lazy(() =>
   import('./lazyRoutes/inbox').then((module) => module.inboxLazyRoute),
 );
 
-/** Admin users moved to the network view (sites plan §H); old links keep working. */
+/** Admin users moved to the network view; old links keep working. */
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'users',
@@ -197,7 +197,7 @@ const mediaRoute = createRoute({
   validateSearch: mediaSearchSchema,
 }).lazy(() => import('./lazyRoutes/media').then((module) => module.mediaLazyRoute));
 
-// Content (package F): entry lists and forms. Models are data, so routes carry the model's API key.
+// Content: entry lists and forms. Models are data, so routes carry the model's API key.
 const contentLazy = () => import('./lazyRoutes/content').then((module) => module.contentLazyRoutes);
 
 const contentRoute = createRoute({ getParentRoute: () => appRoute, path: 'content' }).lazy(() =>
@@ -253,7 +253,7 @@ const changeSetsSettingsRoute = settingsChild('change-sets', 'changeSets');
 const assistRoute = settingsChild('assist', 'assist');
 const apiTokensRoute = settingsChild('api-tokens', 'apiTokens');
 
-// Roles and the audit log moved to the network view (sites plan §H); old links keep working.
+// Roles and the audit log moved to the network view; old links keep working.
 const rolesRedirectRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: 'roles',
@@ -287,7 +287,7 @@ const auditLogRedirectRoute = createRoute({
   },
 });
 
-// The network view (sites plan §H): workspaces, admin users, roles and the audit log, about the whole instance.
+// The network view: workspaces, admin users, roles and the audit log, about the whole instance.
 const networkLazy = () => import('./lazyRoutes/network').then((module) => module.networkLazyRoutes);
 
 type NetworkLazyKey = keyof Awaited<ReturnType<typeof networkLazy>>;
@@ -314,7 +314,7 @@ const networkChild = <TPath extends string>(path: TPath, key: NetworkLazyKey) =>
 const sitesRoute = networkChild('workspaces', 'sites');
 const siteRoute = networkChild('workspaces/$siteId', 'site');
 
-// Sites became workspaces (0.8.2, plan workspace-rename); old links keep working.
+// Sites became workspaces (0.8.2); old links keep working.
 const sitesRedirectRoute = createRoute({
   getParentRoute: () => networkRoute,
   path: 'sites',
@@ -351,7 +351,7 @@ const networkNewContentTypeRoute = createRoute({
   path: 'new',
 }).lazy(() => networkLazy().then((routes) => routes.newContentType));
 
-// The default approval workflow is managed by whoever manages sites (plan approval-workflows).
+// The default approval workflow is managed by whoever manages sites.
 const networkApprovalRoute = createRoute({
   getParentRoute: () => networkRoute,
   path: 'approval',
@@ -364,7 +364,7 @@ const networkAuditLogRoute = createRoute({
   validateSearch: auditSearchSchema,
 }).lazy(() => networkLazy().then((routes) => routes.auditLog));
 
-// Publishing (package H): scheduled publications, deployments and webhooks.
+// Publishing: scheduled publications, deployments and webhooks.
 const publishingLazy = () => import('./lazyRoutes/publishing').then((module) => module.publishingLazyRoutes);
 
 type PublishingLazyKey = keyof Awaited<ReturnType<typeof publishingLazy>>;
@@ -416,7 +416,7 @@ const webhookRoute = createRoute({
   validateSearch: cursorSearchSchema,
 }).lazy(() => publishingLazy().then((routes) => routes.webhook));
 
-// Develop (plan developer-face): change sets, snapshots, live usage, schema as code, API explorer, GraphQL.
+// Develop: change sets, snapshots, live usage, schema as code, API explorer, GraphQL.
 const developLazy = () => import('./lazyRoutes/develop').then((module) => module.developLazyRoutes);
 
 type DevelopLazyKey = keyof Awaited<ReturnType<typeof developLazy>>;
@@ -434,7 +434,7 @@ const changeSetRoute = createRoute({
   validateSearch: changeSetSearchSchema,
 }).lazy(() => developLazy().then((routes) => routes.changeSet));
 
-/** Incoming from one environment (plan promotion §9): its shipped sets, a dry run, and the pull. */
+/** Incoming from one environment: its shipped sets, a dry run, and the pull. */
 const incomingRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'changes/incoming/$environmentId',

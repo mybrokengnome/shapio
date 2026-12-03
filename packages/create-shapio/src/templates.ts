@@ -1,4 +1,4 @@
-export type TemplateInput = {
+type TemplateInput = {
   projectName: string;
   shapioSpec: string;
   databaseUrl: string;

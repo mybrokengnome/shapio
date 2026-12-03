@@ -1,6 +1,6 @@
 import type { RawConfig } from './schema.js';
 
-/** The GraphQL endpoint (package J, ADR 0006). */
+/** The GraphQL endpoint. */
 export type GraphqlConfig = {
   /** Serve `/api/graphql`. */
   enabled: boolean;

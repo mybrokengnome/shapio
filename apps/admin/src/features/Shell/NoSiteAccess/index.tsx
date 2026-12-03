@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 
 /**
- * The page for a site the admin holds no role on (sites plan §H): nothing of the site can be read, so it says
+ * The page for a site the admin holds no role on: nothing of the site can be read, so it says
  * so instead of failing request by request, and offers the admin's own sites (also in the switcher).
  */
 export const NoSiteAccess = () => {

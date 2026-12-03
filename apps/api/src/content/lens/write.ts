@@ -9,6 +9,7 @@ import {
 } from '@shapio/schema';
 import { ITEM_ID_FIELD, ITEM_ID_KEY } from '../../constants/itemIds.js';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { matchesFieldType } from '../compiler/select.js';
 import { COMPONENT_KEY, isMissingValue } from '../validator/index.js';
 import { pointer, type ContentIssue } from '../validator/issues.js';
@@ -35,8 +36,7 @@ import {
 import { readThroughLens } from './read.js';
 
 /**
- * A write body in the client's schema version (its API IDs) for today's write path (plan schema-lenses,
- * limited writes). Fields that read exactly as stored (`same`, renames allowed) and kept their localization
+ * A write body in the client's schema version (its API IDs) for today's write path (limited writes). Fields that read exactly as stored (`same`, renames allowed) and kept their localization
  * are translated, into components and dynamic-zone items. Any other field is an issue, unless its value equals
  * what the lens reads for the entry today: the client sent back what it read, and the stored value is kept
  * untouched (never the converted value written back). A component instance is written whole, so inside one
@@ -45,7 +45,7 @@ import { readThroughLens } from './read.js';
  * what it sent back inside an item is compared with that same stored item. Values are never converted: today's
  * validator checks what is forwarded.
  */
-export type LensWriteResult = {
+type LensWriteResult = {
   /** The body in today's API IDs, for the unchanged write path (`fromInput`, validation, storage). */
   input: Record<string, unknown>;
   /** Fields that cannot be written through the lens, by JSON pointer in the client's API IDs. */
@@ -157,9 +157,6 @@ export const componentFieldShownThroughLens = (
 const shownToWriter = (base: LensWriteBase, field: FieldLens): boolean =>
   base.mayRead !== false &&
   componentFieldShownThroughLens(field.client, readsToday(base, field, true), base.readsEverything ?? true);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const fieldByApiKey = (lens: DefinitionLens, apiKey: string): FieldLens | undefined => {
   const fieldId = lens.apiKeyToFieldId.get(apiKey);
@@ -524,7 +521,7 @@ const translateObject = (
       continue;
     }
     if (whole && key === ITEM_ID_FIELD) {
-      // The instance's ID (plan item-ids): which stored instance it continues, passed on as sent.
+      // The instance's ID: which stored instance it continues, passed on as sent.
       output[ITEM_ID_FIELD] = item;
       continue;
     }

@@ -55,7 +55,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 import { waitFor } from './helpers/waitFor.js';
 
 /**
- * `entry_heads.filter_data` (ADR 0001, "Filter data"): `shapio_scalar_fields(data)` contains what `data`
+ * `entry_heads.filter_data`: `shapio_scalar_fields(data)` contains what `data`
  * contains for every document the compiler emits; the trigger keeps the column for every writer; a new install
  * has the column, check and index; an upgraded one fills, proves and indexes the column while writes continue,
  * and no query in the filter form ever misses a row the document form returns.

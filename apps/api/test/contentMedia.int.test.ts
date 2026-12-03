@@ -12,7 +12,7 @@ import { createPng, uploadAsset, type MediaAssetBody } from './helpers/media.js'
 import { createRoleToken, schemaClient, type SchemaClient } from './helpers/schemaAdmin.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
-/** Media fields and rich-text images against the media library (package G). */
+/** Media fields and rich-text images against the media library. */
 describe('content with media', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

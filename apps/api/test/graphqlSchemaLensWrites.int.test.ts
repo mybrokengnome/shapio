@@ -24,7 +24,7 @@ const UPDATE_NOTE = `mutation ($id: ID!, $v: Int, $data: NoteInput) {
 const MUTATION_TYPE = `{ __schema { mutationType { fields { name args { name type { kind name ofType { kind name } } } } } } }`;
 
 /**
- * GraphQL mutations through a schema lens (plan schema-lenses, limited writes): a client on an older schema
+ * GraphQL mutations through a schema lens (limited writes): a client on an older schema
  * version runs its own mutations, in its own names and input types; the delivery write service writes the
  * fields stored as it reads them, refuses the rest (`LENS_WRITE_UNSUPPORTED`, with every issue) unless sent
  * back as read, keeps values it does not know, and names its fields in validation errors.

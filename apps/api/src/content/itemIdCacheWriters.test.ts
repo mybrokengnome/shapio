@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The writers of `entry_heads.data`, audited for the item ID cache (content/itemIdCache.ts, plan item-ids-perf).
+ * The writers of `entry_heads.data`, audited for the item ID cache (content/itemIdCache.ts).
  * The cache is keyed by the stored value itself (a digest of its JSON text), the schema the derivation reads, the
  * entry, the scope's locale and the instance key, never by which writer wrote the value or by a version column, so
  * no writer can leave an entry stale: a value whose bytes differ is another key. This list records that each

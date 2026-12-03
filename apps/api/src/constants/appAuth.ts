@@ -1,4 +1,4 @@
-/** App-user authentication settings (package I, ADR 0005) that are not configurable by env on purpose. */
+/** App-user authentication settings that are not configurable by env on purpose. */
 
 /** `aud` of every app-user access token; tokens for anything else are rejected. */
 export const APP_TOKEN_AUDIENCE = 'shapio-app';

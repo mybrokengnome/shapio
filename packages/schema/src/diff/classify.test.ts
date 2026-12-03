@@ -62,7 +62,7 @@ const expectClass = (
     ...expected,
   });
 
-describe('classifyChange: brief §5 rows', () => {
+describe('classifyChange: breaking and destructive rows', () => {
   it('label, help text and editor layout are metadata', () => {
     const before = base();
     expectClass(

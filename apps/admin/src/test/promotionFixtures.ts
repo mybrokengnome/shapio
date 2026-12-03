@@ -9,7 +9,7 @@ import type {
 } from '@shapio/client';
 
 /**
- * Typed responses of the environment and promotion routes (plan promotion §4.2, §4.3, §7) for component
+ * Typed responses of the environment and promotion routes for component
  * tests, shaped as their TypeBox schemas (`routes/admin/{environments,promotions}/schemas.ts`).
  */
 
@@ -238,7 +238,40 @@ export const SPRING_PLAN: PromotionDryRun = {
       overwrite: false,
       draftKept: false,
       fields: [
-        { fieldId: TITLE_FIELD_ID, apiKey: 'title', label: 'Title', before: null, after: 'We are launching' },
+        {
+          fieldId: TITLE_FIELD_ID,
+          apiKey: 'title',
+          label: 'Title',
+          type: 'string',
+          before: null,
+          after: 'We are launching',
+          summary: { before: null, after: 'We are launching' },
+        },
+        {
+          fieldId: 'f-body',
+          apiKey: 'body',
+          label: 'Body',
+          type: 'richtext',
+          before: null,
+          after: {
+            format: 'shapio-richtext',
+            version: 1,
+            doc: {
+              type: 'doc',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Two seasons.' }] }],
+            },
+          },
+          summary: { before: null, after: 'Two seasons.' },
+        },
+        {
+          fieldId: 'f-cover',
+          apiKey: 'cover',
+          label: 'Cover',
+          type: 'media',
+          before: null,
+          after: '6a07b8c9-d0e1-4f5c-a3b4-c5d6e7f8091b',
+          summary: { before: null, after: 'hero.jpg' },
+        },
       ],
     },
     {
@@ -261,8 +294,10 @@ export const SPRING_PLAN: PromotionDryRun = {
           fieldId: 'f-headline',
           apiKey: 'headline',
           label: 'Headline',
+          type: 'string',
           before: 'Welcome, winter visitors',
           after: 'Spring is here',
+          summary: { before: 'Welcome, winter visitors', after: 'Spring is here' },
         },
       ],
     },

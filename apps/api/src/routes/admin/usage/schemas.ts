@@ -25,7 +25,7 @@ const FieldPrincipalUsageSchema = Type.Object({
   selection: Type.Enum(['explicit', 'implicit']),
 });
 
-export const FieldUsageResponseSchema = Type.Object({
+const FieldUsageResponseSchema = Type.Object({
   /** USAGE_TRACKING: false means nothing new is being counted. */
   tracking: Type.Boolean(),
   modelId: UuidSchema,
@@ -62,10 +62,10 @@ export const fieldUsageSchema = {
 
 const PrincipalKeyField = Type.String({ description: '`token:<id>`, `app_users` or `anonymous`' });
 
-export const SchemaVersionsResponseSchema = Type.Object({
+const SchemaVersionsResponseSchema = Type.Object({
   /** USAGE_TRACKING: false means nothing new is being counted. */
   tracking: Type.Boolean(),
-  /** Readers on the request's workspace whose latest request named a schema version (plan schema-lenses). */
+  /** Readers on the request's workspace whose latest request named a schema version. */
   principals: Type.Array(
     Type.Object({
       principalKey: PrincipalKeyField,
@@ -83,7 +83,7 @@ export const schemaVersionsSchema = {
   response: { 200: SchemaVersionsResponseSchema, 400: ErrorResponseSchema },
 };
 
-/** What a client naming an older schema version sees (plan schema-lenses; `LensEffect` in @shapio/schema). */
+/** What a client naming an older schema version sees (`LensEffect` in @shapio/schema). */
 export const LensEffectSchema = Type.Enum([...LENS_EFFECTS]);
 
 const OlderClientDefinitionSchema = Type.Object({
@@ -117,7 +117,7 @@ const OlderClientDefinitionSchema = Type.Object({
 });
 
 /**
- * Readers on older schema versions and what they see once a proposed change is live (plan schema-lenses): per
+ * Readers on older schema versions and what they see once a proposed change is live: per
  * version readers are on now, the composite effect from that version to the proposal.
  */
 export const OlderClientsSchema = Type.Object({

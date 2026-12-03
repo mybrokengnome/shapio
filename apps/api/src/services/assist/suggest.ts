@@ -15,7 +15,7 @@ import { runAssist } from './runs.js';
 import { fieldLabelOf, resolveSuggestTarget, type SuggestTarget } from './suggestTarget.js';
 import { askWithinLength, cleanModelText } from './text.js';
 
-export type SuggestInput = {
+type SuggestInput = {
   modelKey: string;
   entryId: string;
   locale?: string | undefined;
@@ -23,10 +23,10 @@ export type SuggestInput = {
 };
 /** A string, or for an enum what the field stores: one value, or a list when it allows several. */
 export type SuggestedValue = string | string[];
-export type SuggestResult = { value: SuggestedValue; truncated: boolean; model: string };
+type SuggestResult = { value: SuggestedValue; truncated: boolean; model: string };
 
 /** One draft and the field a value is suggested for, as resolved by the endpoint or a fill run. */
-export type SuggestSubject = {
+type SuggestSubject = {
   model: ContentModel;
   target: SuggestTarget;
   data: Readonly<ContentData>;
@@ -35,7 +35,7 @@ export type SuggestSubject = {
   readMask: FieldMask;
 };
 
-export const nothingToWorkFrom = () =>
+const nothingToWorkFrom = () =>
   new AppError(422, 'ASSIST_NOTHING_TO_WORK_FROM', 'The entry has no text to make a suggestion from yet');
 
 const deduplicated = (values: readonly string[]) => [...new Set(values)];
@@ -53,8 +53,8 @@ export const subjectSource = (subject: SuggestSubject): string => {
 };
 
 /**
- * A value for the subject's field, made from `source` (`subjectSource`, computed once by the caller) (plan
- * write-and-fill §2): text with one shorter retry and a cut at the field's maximum, or an enum answer checked
+ * A value for the subject's field, made from `source` (`subjectSource`, computed once by the caller):
+ * text with one shorter retry and a cut at the field's maximum, or an enum answer checked
  * against the allowed values. The model calls count on `meter`.
  */
 export const suggestFieldValue = async (

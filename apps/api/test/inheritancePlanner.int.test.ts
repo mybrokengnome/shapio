@@ -24,7 +24,7 @@ type PreviewBody = {
 };
 
 /**
- * Schema changes to a family of types (plan polymorphic-types D10, decisions 5 and 6): a parent change is
+ * Schema changes to a family of types (decisions 5 and 6): a parent change is
  * planned and applied for every member, a re-parent is a breaking contract change that strips the values
  * of lost fields, a parent with children cannot be deleted, and a scope change moves a family from its root.
  */
@@ -174,7 +174,7 @@ describe('model inheritance: planner', () => {
       label: 'Post',
       fields: [{ apiKey: 'title', label: 'Title', type: 'string', required: true }],
     });
-    // It goes live (ADR 0002 amendment 2026-10-29); the entry is counted for the field it now lacks.
+    // It goes live; the entry is counted for the field it now lacks.
     const outcome = await applyAndRun(child, { ...child.definition, extends: post.definition.id });
     expect(outcome).toMatchObject({
       status: 'activated',

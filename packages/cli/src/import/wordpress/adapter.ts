@@ -27,7 +27,7 @@ import type { WxrDocument, WxrItem, WxrTerm } from './wxr.js';
  * media library. Published items become publish items of the change set; drafts, pending, private and
  * scheduled items stay drafts. Trash, revisions, menus and custom post types are skipped (and listed).
  */
-export type WordPressOptions = { mediaDir?: string };
+type WordPressOptions = { mediaDir?: string };
 
 const PUBLISHED = new Set(['publish']);
 const KEPT_AS_DRAFT = new Set(['draft', 'pending', 'private', 'future']);

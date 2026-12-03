@@ -11,7 +11,7 @@ import { useTestDatabase } from './helpers/testDatabase.js';
 const MIGRATIONS = { postgres: postgresMigration, mysql: mysqlMigration, sqlite: sqliteMigration } as const;
 
 /**
- * `shared_fanout_state.homed_version` (plan shared-content, D3), on every dialect: `up` (in the template) adds
+ * `shared_fanout_state.homed_version`, on every dialect: `up` (in the template) adds
  * it and `ensureFanOutState` records the current schema version in it; `down` drops it, keeping the state;
  * `up` again adds it empty (null: no link is judged stale).
  */

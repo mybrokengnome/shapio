@@ -4,6 +4,7 @@ import {
   DATE_PATTERN,
   DATETIME_PATTERN,
   DECIMAL_PATTERN,
+  EMAIL_PATTERN,
   SLUG_PATTERN,
   TIME_PATTERN,
   UID_PATTERN,
@@ -20,7 +21,6 @@ import { isEmptyValue, toList } from './values';
  */
 type ClientIssue = Pick<ContentIssue, 'code' | 'message'>;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_PATTERN = /^(https?:\/\/[^\s]+|mailto:[^\s]+|tel:[^\s]+)$/i;
 
 const PATTERNS: Partial<Record<FieldDefinition['type'], RegExp>> = {

@@ -1,7 +1,7 @@
 import { currentSnapshotSchema, snapshotChangesSchema } from '../../routes/snapshots/schemas.js';
 
 /**
- * `/api/snapshots/*` in the OpenAPI document (plan developer-face §5). These routes do not depend on the
+ * `/api/snapshots/*` in the OpenAPI document. These routes do not depend on the
  * models, so their schemas are the routes' own TypeBox schemas (plain JSON Schema), never a second copy.
  */
 export const SNAPSHOTS_TAG = {

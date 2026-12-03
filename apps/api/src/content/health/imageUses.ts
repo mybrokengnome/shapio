@@ -1,5 +1,6 @@
 import type { FieldDefinition, RichTextNode } from '@shapio/schema';
 import type { ContentData } from '../../db/contentData.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import type { ContentModel } from '../model.js';
 import { COMPONENT_KEY } from '../validator/index.js';
 import { pointer } from '../validator/issues.js';
@@ -9,10 +10,7 @@ import { pointer } from '../validator/issues.js';
  * rich-text image (its own `alt` overrides the library's). `occurrence` counts repeats of the same asset at
  * the same path, so two copies of one image in a body are two findings.
  */
-export type ImageUse = { path: string; assetId: string; alt: string | null; occurrence: number };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type ImageUse = { path: string; assetId: string; alt: string | null; occurrence: number };
 
 const richTextImages = (node: RichTextNode, found: { assetId: string; alt: string | null }[]) => {
   if (node.type === 'image' && typeof node.attrs?.mediaId === 'string') {

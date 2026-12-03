@@ -3,14 +3,14 @@ import { routerBasePath } from './basePath';
 import { splitSitePath, withSitePrefix } from './sitePaths';
 
 /**
- * The site this page load works on (sites plan §H). It is fixed for the life of the document: switching
+ * The site this page load works on. It is fixed for the life of the document: switching
  * sites is a full navigation, so no query cache, store or in-flight request ever crosses sites.
  *
  * - `explicit`: the URL named the site (`/admin/s/blog/...`).
  * - Otherwise the last site this browser worked on; or none yet, in which case the API answers for the
  *   primary site and the site is taken from `me` (the primary site's key is never hardcoded).
  */
-export type CurrentSite = { key: string | undefined; explicit: boolean };
+type CurrentSite = { key: string | undefined; explicit: boolean };
 
 const LAST_SITE_KEY = 'shapio.site';
 
@@ -54,10 +54,10 @@ const forgetSite = () => {
 };
 
 /** The public URL of a site's home (its Inbox). */
-export const siteHomeUrl = (key: string) => `${routerBasePath().replace(/\/$/, '')}/s/${key}/`;
+const siteHomeUrl = (key: string) => `${routerBasePath().replace(/\/$/, '')}/s/${key}/`;
 
 /** The public URL of a network page (`/network/workspaces`). */
-export const networkUrl = (path = '/network') => `${routerBasePath().replace(/\/$/, '')}${path}`;
+const networkUrl = (path = '/network') => `${routerBasePath().replace(/\/$/, '')}${path}`;
 
 /**
  * Opens another site: a full navigation, so the new document starts with an empty query cache and sends

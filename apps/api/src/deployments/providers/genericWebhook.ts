@@ -4,7 +4,7 @@ import { runCheck, toTestResult } from '../testResult.js';
 import type { DeploymentProviderAdapter, ProviderContext, RunContext } from '../types.js';
 
 /**
- * Generic signed build webhook (brief §7 baseline): a signed POST to the site's build endpoint carrying the
+ * Generic signed build webhook (the baseline every site can use): a signed POST to the site's build endpoint carrying the
  * run ID and the publication snapshot to build against. Completion is only known from the site's signed
  * callbacks (routes/hooks); without them the run honestly stays "trigger sent / completion unknown".
  * `X-Shapio-Delivery` is the run ID, so a receiver can drop a duplicate trigger after a worker retry.

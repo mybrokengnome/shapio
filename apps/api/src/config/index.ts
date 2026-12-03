@@ -101,7 +101,7 @@ export type AppConfig = {
   /** The daily `system.retention` job prunes finished bookkeeping older than this. */
   retention: { days: number };
   storage: StorageConfig;
-  /** Project extensions (ADR 0009): an explicit config file, else the working directory is searched. */
+  /** Project extensions: an explicit config file, else the working directory is searched. */
   extensions: { configPath: string | undefined };
   email: EmailConfig;
   /** App users (end users of the user's sites and apps): sign-in, tokens, OAuth. */
@@ -143,7 +143,7 @@ const parseList = (value: string): string[] =>
 const parseTrustProxy = (value: string): boolean | number =>
   value === 'true' ? true : value === 'false' ? false : Number(value);
 
-export const normalizeBasePath = (value: string): string => value.replace(/\/+$/, '');
+const normalizeBasePath = (value: string): string => value.replace(/\/+$/, '');
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '0.0.0.0', '::', '::1']);
 

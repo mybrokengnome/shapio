@@ -50,6 +50,7 @@ import {
 } from '../../../test/helpers/lensOracles.js';
 import type { ContentData } from '../../db/contentData.js';
 import { AppError } from '../../helpers/appError.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import { plainNumber } from '../../helpers/plainNumber.js';
 import type { FieldMask, Policy } from '../../permissions/types.js';
 import type { HeadRow } from '../compiler/compile.js';
@@ -71,7 +72,7 @@ import { exactNumberText, MAX_EXACT_NUMBER_LENGTH, MAX_NUMBER_EXPONENT } from '.
 import { readableThroughLens, writeThroughLens } from './write.js';
 
 /**
- * Property-based tests that try to break schema lenses (plan schema-lenses, ADR 0015). Generators and the
+ * Property-based tests that try to break schema lenses. Generators and the
  * migration through the real planner live in `test/helpers/lensArbitraries.ts`; the independent API-shape
  * oracle in `test/helpers/lensOracles.ts`. Every projection here goes through the real `projectRows` of
  * `content/read.ts` (the lensed projection), with the admin audience so no database is needed: relation
@@ -209,9 +210,6 @@ const migratedArb = (changes: fc.Arbitrary<Change> = changeArb) =>
       sequence: fc.array(changes, { minLength: 1, maxLength: 6 }),
     }),
   );
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The text of a string or a rich-text document; undefined for anything else. */
 const plainTextOf = (value: unknown): string | undefined => {
@@ -424,7 +422,7 @@ describe('schema lens properties', { timeout: 300_000 }, () => {
   });
 
   /**
-   * What is tested of ADR 0015's "a replay can only add loss": the direct lens returns a value wherever a
+   * What is tested of the rule "a replay can only add loss": the direct lens returns a value wherever a
    * step-by-step replay does, equal up to the spelling of the same value. Allowed differences, each recorded:
    * a field read untouched (`same`) where the replay canonicalized it; a list read as one value taking another
    * item of the same stored list; a replay that dropped whole items (N); one number spelled two ways, plain or
@@ -496,7 +494,7 @@ describe('schema lens properties', { timeout: 300_000 }, () => {
           ) {
             return [];
           }
-          // ADR 0015: a replay can only add loss. A list the replay cut short (a list → one → list hop), at
+          // A replay can only add loss. A list the replay cut short (a list → one → list hop), at
           // any depth, is the replay's loss, not the direct lens's.
           if (subsumes(a, b, todayData)) {
             return [];
@@ -888,7 +886,7 @@ type DeliveryWriteOutcome = {
 };
 
 /**
- * A delivery update as `contentDeliveryWrites` runs it (plan item-ids): what the write starts from gets an ID on
+ * A delivery update as `contentDeliveryWrites` runs it: what the write starts from gets an ID on
  * every component instance (`withItemIds`); through a version the lens translates the body and pairs its items
  * once (`writeThroughLens`), otherwise the mapped body is paired once (`pairComponentItems`); item refusals are
  * 422s; the carry-over follows that one pairing (`keepUnreadableComponentFields`).
@@ -1104,7 +1102,7 @@ const writeDamage = (
 };
 
 /**
- * Inside component values written whole (property 8, plan item-ids): what the client cannot write or does not
+ * Inside component values written whole (property 8): what the client cannot write or does not
  * know (its "hidden" part) follows the item ID. A single instance continues the stored one: its hidden part is
  * kept. In a list, a written item that keeps a stored item's `__id` holds exactly that item's hidden part; an
  * item under a new ID holds none; no stored ID is continued twice; and a stored item that is the only one with
@@ -1819,7 +1817,7 @@ type SentItem = {
 
 /**
  * The fields a caller of `mode` sees (and so sends, and is matched by) in an item of `kind`. A delivery caller
- * writes only public component fields (a private one is 403, plan item-ids M2), so a caller that may not read
+ * writes only public component fields (a private one is 403), so a caller that may not read
  * sends the same public fields as one that may.
  */
 const seenFields = (mode: ListMode, kind: 'x' | 'y'): Array<'v' | 'h' | 'u'> => {
@@ -2021,7 +2019,7 @@ const provenanceProblems = (
         real.push(`${at}: part of item ${source}'s hidden values ${JSON.stringify(carried)}`);
       } else if (!sameAsSeen(source) && !(item.origin.type === 'edited' && item.origin.from === source)) {
         // An item edited where it was keeps its own values; any other item that is not this one to the caller
-        // may carry them only by the documented substitution (P, as the alignment reads it, plan item-ids): a
+        // may carry them only by the documented substitution (P, as the alignment reads it): a
         // stored item that nothing was sent back as, unchanged and once, read as edited where it stood.
         // The alignment's reading decides which stored items were "deleted or edited where they stood": an
         // item moved across a unique anchor counts as deleted plus new, so a new item in its old place may take
@@ -2149,7 +2147,7 @@ describe('item matching in component lists', { timeout: 300_000 }, () => {
             { items: sent.map((item) => sentBody(mode, item, stored, false)), blocks: [] },
           );
           if (mode === 'noRead' || mode === 'noReadLens') {
-            // A caller that cannot see the items it replaces, without IDs: refused (plan item-ids, decision 1).
+            // A caller that cannot see the items it replaces, without IDs: refused.
             expect(
               outcome.issues.map((issue) => issue.code),
               mode,
@@ -2942,7 +2940,7 @@ describe('round trips through a version with read-only fields', { timeout: 600_0
 
   it('14d. without draft access: a value sent for a read-only field inside a component is refused; without IDs any non-empty list is refused; with IDs and the field left out, kept', async () => {
     // By decision: a caller that may not have read the draft cannot send back a value inside a component (it
-    // must leave the field out), and (plan item-ids, decision 1) cannot replace items it cannot see without IDs.
+    // must leave the field out), and cannot replace items it cannot see without IDs.
     const stored = { [ITEMS]: [pairStored({ kind: 'x', v: 'p', w: true, t: true, h: false }, 0, false)] };
     const { today } = pairSchemas();
     const [id] = ((storedWithIds(today, stored)[ITEMS] ?? []) as Array<Record<string, unknown>>).map(
@@ -3015,7 +3013,7 @@ describe('round trips through a version with read-only fields', { timeout: 600_0
     );
 
   it('V. an update-only caller deletes an item: refused without IDs; with IDs, the other item keeps what its version cannot write', () => {
-    // Was a counterexample (t1 lost). Plan item-ids, decision 1: a caller that cannot see the items it replaces
+    // Was a counterexample (t1 lost). By design, a caller that cannot see the items it replaces
     // is refused without IDs.
     const refused = writePairs('lensUpdateOnly', vStored(), { items: [{ v: 'q' }], blocks: [] });
     expect(refused.issues.map((issue) => issue.code)).toEqual(['AMBIGUOUS_ITEMS']);
@@ -3047,7 +3045,7 @@ describe('round trips through a version with read-only fields', { timeout: 600_0
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// Item IDs and never-guess pairing (plan item-ids)
+// Item IDs and never-guess pairing
 
 const IDF = {
   xv: F(0x70),

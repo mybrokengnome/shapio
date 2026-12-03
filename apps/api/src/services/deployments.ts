@@ -34,10 +34,10 @@ import type { SiteActorContext, SiteRef } from './actorContext.js';
 import { recordAudit } from './audit.js';
 
 /**
- * Deployment connections and runs (package H, brief §7 "first-party website connection"). Secrets are
+ * Deployment connections and runs. Secrets are
  * write-only: stored encrypted, reported only as set/unset, never logged or returned.
  */
-export type RunView = {
+type RunView = {
   id: string;
   connectionId: string;
   connectionName: string;
@@ -59,7 +59,7 @@ export type RunView = {
   updatedAt: Date;
 };
 
-export type ConnectionView = {
+type ConnectionView = {
   id: string;
   name: string;
   provider: DeploymentProviderId;
@@ -88,11 +88,11 @@ export type ConnectionView = {
 };
 
 /** An update's result: `generatedSecrets` holds a secret Shapio minted to replace an unreadable one, shown once. */
-export type UpdatedConnection = ConnectionView & { generatedSecrets?: Record<string, string> };
+type UpdatedConnection = ConnectionView & { generatedSecrets?: Record<string, string> };
 
 type RunRow = NonNullable<Awaited<ReturnType<typeof deploymentRunsRepository.findViewById>>>;
 
-export const toRunView = (row: RunRow): RunView => {
+const toRunView = (row: RunRow): RunView => {
   const timeline = (Array.isArray(row.timeline) ? row.timeline : []) as TimelineEvent[];
   const provider = row.provider as DeploymentProviderId;
   return {
@@ -190,7 +190,7 @@ const viewsOf = async (runtime: PublishingRuntime, rows: readonly DeploymentConn
   );
 };
 
-/** The site's connection (sites plan §H: deployments are per site); another site's is not found. */
+/** The site's connection (deployments are per site); another site's is not found. */
 const findConnection = async (runtime: PublishingRuntime, site: SiteRef, id: string) => {
   const row = await deploymentConnectionsRepository.findOnSite(site.id, id, runtime.db);
   if (!row) {
@@ -219,7 +219,7 @@ export const getConnection = async (
  * A connection as someone who may trigger deployments but not manage them sees it: its state, triggers and
  * runs, so they can deploy. No settings, secrets, URLs (hook, callback, preview) or other configuration.
  */
-export type ConnectionSummary = Pick<
+type ConnectionSummary = Pick<
   ConnectionView,
   'id' | 'name' | 'provider' | 'enabled' | 'triggerPolicy' | 'secretsUnreadable' | 'latestRun' | 'currentRun'
 >;
@@ -366,7 +366,7 @@ const assertDestinations = async (
   }
 };
 
-export type ConnectionInput = {
+type ConnectionInput = {
   name: string;
   provider: DeploymentProviderId;
   settings: Record<string, string>;

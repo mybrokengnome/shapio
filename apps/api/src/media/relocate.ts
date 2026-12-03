@@ -6,7 +6,7 @@ import type { MediaJobDependencies } from './process.js';
 import { enqueuePurge } from './purge.js';
 import type { StorageDriver } from './types.js';
 
-export class AssetBusyError extends Error {
+class AssetBusyError extends Error {
   constructor(assetId: string) {
     super(`Asset ${assetId} is still processing; it will be moved after`);
     this.name = 'AssetBusyError';

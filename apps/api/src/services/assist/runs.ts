@@ -8,7 +8,7 @@ import { recordAudit } from '../audit.js';
 import type { AssistServiceContext } from './context.js';
 
 /** What a run is about, for its audit row. Metadata only: never prompts, content or model output. */
-export type AssistRunSpec = {
+type AssistRunSpec = {
   action: AssistAction;
   target?: { type: string; id: string };
   metadata?: Record<string, unknown>;

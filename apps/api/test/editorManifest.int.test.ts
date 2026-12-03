@@ -6,7 +6,7 @@ import { createTestApp, type TestApp } from './helpers/createTestApp.js';
 import { createRoleToken } from './helpers/schemaAdmin.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
-/** Custom field editors from a project's shapio.config.js and extensions/editors (ADR 0009). */
+/** Custom field editors from a project's shapio.config.js and extensions/editors. */
 describe('custom editor manifest', () => {
   const database = useTestDatabase();
   let testApp: TestApp;

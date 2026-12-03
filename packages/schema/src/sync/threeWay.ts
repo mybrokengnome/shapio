@@ -1,7 +1,7 @@
 import type { SchemaDefinition } from '../types/definitions.js';
 
 /**
- * Per-definition three-way decision for `shapio schema apply` (ADR 0002). The base is what the lock file
+ * Per-definition three-way decision for `shapio schema apply`. The base is what the lock file
  * recorded at pull time; local is the file in the repository; remote is the target instance now.
  *
  * - unchanged locally → skip, even if the target changed it since (no silent revert of production edits);
@@ -11,7 +11,7 @@ import type { SchemaDefinition } from '../types/definitions.js';
  * Deletions need `prune`. Identical content on both sides is never a conflict.
  *
  * The base may carry its hash alone (`version` absent): a change set pulled from another instance knows the
- * definition it was based on by content only, since versions are per instance (plan promotion §7). The
+ * definition it was based on by content only, since versions are per instance. The
  * target then counts as unchanged since the base only when its content equals it.
  */
 export type SyncSide = { version: number; hash: string };

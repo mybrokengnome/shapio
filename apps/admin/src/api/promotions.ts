@@ -23,15 +23,14 @@ const queryString = ({ environmentId, changeSetId }: PromotionQuery) => {
 };
 
 /**
- * `/api/admin/promotions` (plan promotion §4.3) through the admin's transport. Becomes `adminApi.promotions`
- * once `@shapio/client` has it (WP6).
+ * `/api/admin/promotions` through the admin's transport. Becomes `adminApi.promotions`
+ * once `@shapio/client` has it.
  */
-export const promotionsApi = {
+const promotionsApi = {
   pull: (input: PullChangeSetInput) =>
     apiClient.request<Promotion>(PROMOTIONS_PATH, { method: 'POST', body: input }),
   list: (query: PromotionQuery) =>
     apiClient.request<PromotionList>(`${PROMOTIONS_PATH}${queryString(query)}`),
-  get: (id: string) => apiClient.request<Promotion>(withId(id)),
   cancel: (id: string) => apiClient.request<Promotion>(withId(id, '/cancel'), { method: 'POST' }),
 };
 
@@ -76,29 +75,6 @@ export const useArrivedPromotion = (changeSetId: string, enabled: boolean) =>
     staleTime: Infinity,
     meta: silent,
   });
-
-/**
- * One pull, polled until it ends. When it ends the incoming marks and change set lists are refreshed (the
- * arrived set is new).
- */
-export const usePromotion = (id: string | undefined) => {
-  const queryClient = useQueryClient();
-  return useQuery({
-    queryKey: queryKeys.promotions.promotion(id ?? ''),
-    queryFn: async () => {
-      const key = queryKeys.promotions.promotion(id ?? '');
-      const before = queryClient.getQueryData<Promotion>(key);
-      const promotion = await promotionsApi.get(id ?? '');
-      if (before && isActivePromotion(before) && !isActivePromotion(promotion)) {
-        void refreshAfterPull(queryClient);
-      }
-      return promotion;
-    },
-    enabled: id !== undefined,
-    refetchInterval: (state) => pollWhile(state.state.data ? isActivePromotion(state.state.data) : false),
-    meta: silent,
-  });
-};
 
 /**
  * Starts a pull (`202` with the row). 409 `PROMOTION_ALREADY_PULLED` when a local set holds the key. A failure

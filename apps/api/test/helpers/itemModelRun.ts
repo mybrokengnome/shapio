@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { isRecord } from '../../src/helpers/isRecord.js';
 import { expectStatus } from './content.js';
 import {
   eventCount,
@@ -46,8 +47,6 @@ export const prng = (seed: number) => {
 export type Random = ReturnType<typeof prng>;
 
 type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const listOf = (value: unknown): Json[] => (Array.isArray(value) ? value.filter(isRecord) : []);
 
 /** A media value as read (an object with its asset ID) is written back by its ID. */
@@ -62,7 +61,7 @@ let tagCounter = 0;
 export const tag = (kind: string) => `§${kind}${(tagCounter += 1)}`;
 const isTag = (value: unknown): value is string => typeof value === 'string' && value.startsWith('§');
 
-export type EntryPlan = {
+type EntryPlan = {
   /** API-form data for the admin create (today's API IDs, private fields included). */
   data: Json;
   publish: boolean;
@@ -244,7 +243,7 @@ export const storeHeads = async (w: World, entryId: string, change: (head: Head)
   }
 };
 
-export type Entry = { id: string; plan: EntryPlan };
+type Entry = { id: string; plan: EntryPlan };
 
 /** Makes an entry from a plan, through the admin API, then the raw touches on every head. */
 export const createEntry = async (w: World, plan: EntryPlan, seed: number): Promise<Entry> => {
@@ -342,7 +341,7 @@ export const storedView = async (w: World, entryId: string, locale: string) => {
 };
 
 /** Every component instance of a head with its ID (stored, or the admin read's derived one at the same place). */
-export type Instance = {
+type Instance = {
   id: string;
   /** Where: `cards`, `cards/<parentId>/chips`, `hero`, `hero/<id>/items`, `zone`, `lchips`, `secretCard`. */
   list: string;
@@ -433,7 +432,7 @@ const readInstances = (read: Json | null): Map<string, Json> => {
 };
 
 /** A component instance's own values in API form (no ID, no nested lists, no empties): what is compared. */
-export const leafView = (item: Json): string =>
+const leafView = (item: Json): string =>
   JSON.stringify(
     Object.fromEntries(
       Object.entries(item)
@@ -447,7 +446,7 @@ export const leafView = (item: Json): string =>
   );
 
 /** A component instance's whole value as compared by key (nested items included, no IDs, no empties). */
-export const fullView = (item: Json): string => {
+const fullView = (item: Json): string => {
   const normal = (value: unknown): unknown =>
     Array.isArray(value)
       ? value.map(normal)
@@ -473,8 +472,8 @@ export const fullView = (item: Json): string => {
 // ---------------------------------------------------------------------------------------------------------
 // Bodies: edit scripts over what the caller read
 
-export type IdMode = 'echo' | 'none' | 'mixed' | 'nullNew' | 'repeated' | 'foreign';
-export type EditOp =
+type IdMode = 'echo' | 'none' | 'mixed' | 'nullNew' | 'repeated' | 'foreign';
+type EditOp =
   | 'unchanged'
   | 'reorder'
   | 'delete'
@@ -487,7 +486,7 @@ export type EditOp =
   | 'empty'
   | 'omit';
 
-export const EDIT_OPS: readonly EditOp[] = [
+const EDIT_OPS: readonly EditOp[] = [
   'unchanged',
   'reorder',
   'delete',
@@ -500,7 +499,7 @@ export const EDIT_OPS: readonly EditOp[] = [
   'empty',
   'omit',
 ];
-export const ID_MODES: readonly IdMode[] = ['echo', 'none', 'mixed', 'nullNew', 'repeated', 'foreign'];
+const ID_MODES: readonly IdMode[] = ['echo', 'none', 'mixed', 'nullNew', 'repeated', 'foreign'];
 
 /** A read item as sent back: its values without nulls (and without `id` unless kept), nested lists likewise. */
 const asSent = (item: Json, keepId: boolean, keepNulls = false): Json =>
@@ -622,7 +621,7 @@ const CORRUPTIONS: Array<(body: Json) => Json> = [
   (body) => ({ ...body, unknownField: 1 }),
 ];
 
-export type Plan = {
+type Plan = {
   op: EditOp;
   nestedOp: EditOp;
   mode: IdMode;
@@ -731,7 +730,7 @@ export const bodyOf = (
 
 export type Transport = 'rest' | 'graphql' | 'adminApi';
 
-export type WriteRequest = {
+type WriteRequest = {
   caller: Caller;
   transport: Transport;
   entryId: string | null;

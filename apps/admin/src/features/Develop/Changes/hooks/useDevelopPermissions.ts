@@ -8,7 +8,7 @@ import {
 
 /**
  * What the signed-in admin may see on the developer pages. The UI hides what they can't; the server
- * enforces it. Permissions are compared as strings: `changes.manage` arrives with D0's client types.
+ * enforces it. Permissions are compared as strings: `changes.manage` arrives with the change-set client types.
  */
 export const useDevelopPermissions = () => {
   const permissions: readonly string[] = useMe().data?.globalPermissions ?? [];

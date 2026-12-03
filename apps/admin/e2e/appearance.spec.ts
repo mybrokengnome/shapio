@@ -6,7 +6,7 @@ import { ADMIN_URL, SCREENSHOT_DIR } from './support/constants';
 import { ADMIN_API, signInAsOwner } from './support/session';
 
 /**
- * Looks (docs/plans/themes.md): every built-in theme is one look, picked from the account menu or Settings →
+ * Looks: every built-in theme is one look, picked from the account menu or Settings →
  * Appearance and kept across a reload; nothing follows the OS; and the sign-in screen, the Inbox, an entry
  * document and a place's Structure tab pass axe in every look.
  */

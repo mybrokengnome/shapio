@@ -2,6 +2,7 @@ import { mediaKindOf, type FieldDefinition } from '@shapio/schema';
 import type { Kysely, Transaction } from 'kysely';
 import type { ContentData } from '../../db/contentData.js';
 import type { DB } from '../../db/types.js';
+import { isRecord } from '../../helpers/isRecord.js';
 import * as contentGuardsRepository from '../../repositories/contentGuards.js';
 import * as entriesRepository from '../../repositories/entries.js';
 import type { EntryRow } from '../../repositories/entries.js';
@@ -18,12 +19,12 @@ import { contentInvalid, pointer, type ContentIssue } from '../validator/issues.
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-/** Where a model's entries live (`SchemaById.homeOf`, plan shared-content D1): its home workspace, or null. */
+/** Where a model's entries live (`SchemaById.homeOf`): its home workspace, or null. */
 export type HomeOf = (modelId: string) => string | null;
 
 /**
  * `homeOf`: where entries of each model live, from the request's schema. Given, a target of a model with a home
- * workspace must be in that home (plan shared-content, D8); without it every target must be on the entry's site.
+ * workspace must be in that home; without it every target must be on the entry's site.
  */
 type TargetOutcome = {
   relations: readonly RelationReference[];
@@ -35,14 +36,14 @@ type EntrySite = { model_id: string; site_id: string };
 
 /**
  * Whether an entry may be a relation target from `siteId`: an entry of the site, or, for a model whose entries
- * live in a home workspace, of that home (plan shared-content, D8). Anything else reads as missing.
+ * live in a home workspace, of that home. Anything else reads as missing.
  */
 const onTargetSite = (entry: EntrySite, siteId: string, homeOf: HomeOf | undefined) =>
   entry.site_id === (homeOf?.(entry.model_id) ?? siteId);
 
 /**
- * `siteId`: the site of the entry being written. Relation targets and media must be on it (sites plan §H:
- * nothing crosses sites); another site's entry or asset is reported as missing, never as existing elsewhere.
+ * `siteId`: the site of the entry being written. Relation targets and media must be on it (nothing
+ * crosses sites); another site's entry or asset is reported as missing, never as existing elsewhere.
  * `lock`: in a write transaction, media rows are held FOR SHARE until commit so an asset cannot be deleted
  * between the check and the reference rows the write adds. Read-only checks (the publish pre-flight) pass
  * `false` and take no locks.
@@ -50,20 +51,20 @@ const onTargetSite = (entry: EntrySite, siteId: string, homeOf: HomeOf | undefin
  * force-deleted it) is not reported as missing, so the entry stays editable and publishable; only media the
  * write adds must exist (documentation/media.md).
  */
-export type TargetCheckOptions = {
+type TargetCheckOptions = {
   siteId: string;
   lock: boolean;
   /**
    * Whether the write publishes the links it is checked for (default: `lock`). Only published links count
-   * across workspaces (D6), so only then are another workspace's shared entries held against the home's delete
+   * across workspaces, so only then are another workspace's shared entries held against the home's delete
    * (`lockSharedEntryLinks`); a draft save takes no lock on another workspace.
    */
   linkLock?: boolean;
   /**
    * The relation targets the stored document the write is based on already holds. Given, a link to another
    * workspace's shared entry that is not among them is new, and a new link needs the entry to have a published
-   * version (a reader workspace only sees published entries); otherwise it reads as missing, like any unknown ID
-   * (plan shared-content, D8). A link already stored stays valid when the home unpublishes its target.
+   * version (a reader workspace only sees published entries); otherwise it reads as missing, like any unknown ID.
+   * A link already stored stays valid when the home unpublishes its target.
    */
   existingTargets?: ReadonlySet<string>;
   storedMediaIds?: ReadonlySet<string>;
@@ -79,9 +80,6 @@ export type TargetCheckOptions = {
 
 /** The kind of target a field points at: an entry (relation) or an asset (media field). */
 type TargetKind = 'relation' | 'media';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** What `visit` returns to remove a value's key (`walkTargets`). */
 const REMOVE = Symbol('remove');
@@ -190,7 +188,7 @@ const keptTargets = (
 };
 
 /** Target IDs by the position (`walkTargets` path) they sit at. */
-export type TargetPositions = ReadonlyMap<string, ReadonlySet<string>>;
+type TargetPositions = ReadonlyMap<string, ReadonlySet<string>>;
 
 /**
  * Stored data (storage form) without the given IDs at the given positions only (`withoutDeadPutBackTargets`'s
@@ -273,7 +271,7 @@ export const mediaIdsOf = (model: ContentModel, documents: readonly Readonly<Con
 
 /**
  * Live entries among `ids` that may be targets from the site (`onTargetSite`), whatever their model: a relation
- * to any entry (plan interfaces, decision 8). Entries belong to collections and singletons only, so no model
+ * to any entry. Entries belong to collections and singletons only, so no model
  * predicate is needed.
  */
 const liveIdsOfAnyModel = async (
@@ -287,7 +285,7 @@ const liveIdsOfAnyModel = async (
     .map((entry) => entry.id);
 
 /**
- * The shared entries of other workspaces among `entries` as the write may use them (plan shared-content, D8):
+ * The shared entries of other workspaces among `entries` as the write may use them:
  * held against the home's delete and re-read when the write publishes links (`linkLock`), and, for links the
  * stored document does not hold yet (`existingTargets`), only when they have a published version. One that
  * fails is dropped from `entries`, so it reads as missing.
@@ -328,10 +326,10 @@ const checkSharedTargets = async (
 };
 
 /**
- * Relation values must point at live entries of the field's target model on the same site (brief §4:
- * invalid relation targets are rejected), or of any kind of it (plan polymorphic-types), of a member of an
- * interface or of any model (plan interfaces). The target may be a draft. A target of a model whose entries
- * live in a home workspace must be in that home instead (plan shared-content, D8). One read for every ID.
+ * Relation values must point at live entries of the field's target model on the same site (invalid
+ * relation targets are rejected), or of any kind of it, of a member of an
+ * interface or of any model. The target may be a draft. A target of a model whose entries
+ * live in a home workspace must be in that home instead. One read for every ID.
  */
 const findRelationIssues = async (
   executor: Executor,
@@ -372,7 +370,7 @@ const findRelationIssues = async (
         path: reference.path,
         code: 'RELATION_TARGET_MISSING' as const,
         // One wording for an unknown ID, a deleted entry, an entry of a type the field does not take, and a
-        // shared entry this workspace may not link (plan shared-content, D8): none tells them apart.
+        // shared entry this workspace may not link: none tells them apart.
         message: reference.accepts
           ? `entry ${id} does not exist or cannot be linked from this workspace; this field takes ${reference.accepts}`
           : `entry ${id} does not exist or cannot be linked from this workspace`,

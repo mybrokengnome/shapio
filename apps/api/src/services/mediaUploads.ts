@@ -33,7 +33,7 @@ import { recordAudit } from './audit.js';
 import type { MediaServiceContext } from './mediaContext.js';
 import { toAssetViewOne, type MediaAssetView } from './mediaViews.js';
 
-export type UploadGrantInput = {
+type UploadGrantInput = {
   filename: string;
   mimeType: string;
   sizeBytes: number;
@@ -42,14 +42,14 @@ export type UploadGrantInput = {
 };
 
 /** How the client sends the bytes; the same for every driver: a multipart POST of `fields`, then `file`. */
-export type UploadInstructions = {
+type UploadInstructions = {
   method: 'POST';
   url: string;
   fields: Record<string, string>;
   fileField: 'file';
 };
 
-export type UploadGrantView = {
+type UploadGrantView = {
   grantId: string;
   assetId: string;
   expiresAt: Date;
@@ -220,7 +220,7 @@ export const createReplaceGrant = async (
 };
 
 /** The multipart body of a local upload: form fields sent before the file, and the file itself. */
-export type ReceivedUpload = {
+type ReceivedUpload = {
   fields: Readonly<Record<string, string | undefined>>;
   file: Readable;
   /** True once the file stream was cut at the size limit. */
@@ -452,7 +452,7 @@ export const confirmUpload = async (
   grantId: string,
 ): Promise<{ created: boolean; asset: MediaAssetView }> => {
   const grant = await mediaUploadGrantsRepository.findById(grantId);
-  // A grant is completed by whoever asked for it, on the site it was granted on (sites plan §H).
+  // A grant is completed by whoever asked for it, on the site it was granted on.
   if (
     !grant ||
     grant.site_id !== context.site.id ||

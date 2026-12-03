@@ -5,7 +5,7 @@ import { previewTemplateOrigin } from '../publishing/previewUrl.js';
 import * as deploymentConnectionsRepository from '../repositories/deploymentConnections.js';
 
 /** How long the admin's frame sources are reused before connections are read again. */
-export const PREVIEW_FRAME_SOURCES_TTL_MS = 10_000;
+const PREVIEW_FRAME_SOURCES_TTL_MS = 10_000;
 
 type FrameSourcesOptions = {
   db: Kysely<DB>;

@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 /**
- * Extension points (package K, ADR 0009): the ledger of post-commit lifecycle hooks (`afterCreate`,
+ * Extension points: the ledger of post-commit lifecycle hooks (`afterCreate`,
  * `afterPublish`, ...) that have run. One row per (outbox event, hook name), written in the same transaction
  * as the hook's own database work, so a hook re-run after a worker crash finds its row and is skipped:
  * exactly once for everything the hook does through its transaction.

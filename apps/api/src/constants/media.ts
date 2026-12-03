@@ -1,4 +1,4 @@
-/** Media library limits and timings (package G). Upload size and allowed types are configuration. */
+/** Media library limits and timings. Upload size and allowed types are configuration. */
 
 /** Shapio's route for stored objects: public ones at a stable URL, private ones with a signature. */
 export const MEDIA_FILE_ROUTE_PREFIX = '/api/media/f/';
@@ -20,7 +20,7 @@ export const MEDIA_RELOCATE_JOB = 'media.relocate';
 export const MEDIA_GRANT_EXPIRE_JOB = 'media.grant.expire';
 export const MEDIA_JOB_MAX_ATTEMPTS = 5;
 
-/** Outbox event types (webhook catalog `media.*`, package H). */
+/** Outbox event types (webhook catalog `media.*`). */
 export const MEDIA_EVENTS = {
   created: 'media.created',
   updated: 'media.updated',

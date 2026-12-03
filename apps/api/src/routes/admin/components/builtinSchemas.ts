@@ -1,7 +1,7 @@
 import { Type } from 'typebox';
 import { ErrorResponseSchema } from '../../schemas/error.js';
 
-export const EnsureOutcomeSchema = Type.Object({
+const EnsureOutcomeSchema = Type.Object({
   /** `created` when this call created it (a new schema version), `existing` when it was already there. */
   status: Type.Enum(['existing', 'created']),
   definitionId: Type.String(),

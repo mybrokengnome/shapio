@@ -2,6 +2,7 @@ import type { Kysely, Transaction } from 'kysely';
 import { JOB_PRIORITY } from '../constants/jobPriorities.js';
 import { MEDIA_EVENTS } from '../constants/media.js';
 import type { DB } from '../db/types.js';
+import { isRecord } from '../helpers/isRecord.js';
 import * as mediaReferencesRepository from '../repositories/mediaReferences.js';
 import { createSchemaRegistry } from '../schema/registry.js';
 import { evaluateEntry, sweepPage, type HealthEnvironment } from '../services/contentHealth.js';
@@ -9,7 +10,7 @@ import { enqueueJob } from './queue.js';
 import type { JobHandler, JobLogger, OutboxSubscriber } from './types.js';
 
 /**
- * Content health jobs (plan editor-experience §9):
+ * Content health jobs:
  * - `content.health.entry`: re-evaluates one entry. Enqueued for every entry event (saves, publishes,
  *   deletes) and for the entries using an asset whose library metadata changed. Autosaves emit no event;
  *   the publish pre-flight and the daily sweep cover them.
@@ -17,7 +18,7 @@ import type { JobHandler, JobLogger, OutboxSubscriber } from './types.js';
  *   checkpoint. Runs daily (time-based rules such as stale drafts), after a schema activation (required
  *   flags, new fields) and after locales change (the locale-missing rule).
  *
- * Sites (plan §H): one sweep covers every site. Findings belong to their entry's site (a copy of it, tied by
+ * Sites: one sweep covers every site. Findings belong to their entry's site (a copy of it, tied by
  * a composite key), and the schema, locales and the daily clock are shared, so one pass over all live
  * entries does the same work as one sweep per site without multiplying jobs.
  */
@@ -46,7 +47,7 @@ export const ensureHealthSweepScheduled = (db: Kysely<DB>, now = new Date()) =>
 
 type SweepPayload = { daily?: boolean; modelIds?: string[] };
 
-/** The models an activation reshaped (`affectedModelIds`, plan polymorphic-types), or the model alone. */
+/** The models an activation reshaped (`affectedModelIds`), or the model alone. */
 const familyOf = (event: { aggregate_id: string; payload: unknown }): string[] => {
   const affected = (event.payload as { affectedModelIds?: unknown } | null)?.affectedModelIds;
   return Array.isArray(affected) && affected.every((id) => typeof id === 'string') && affected.length > 0
@@ -55,10 +56,7 @@ const familyOf = (event: { aggregate_id: string; payload: unknown }): string[] =
 };
 type SweepCheckpoint = { after: string | null };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export type ContentHealthJobOptions = { db: Kysely<DB>; staleDays: number; log: JobLogger };
+type ContentHealthJobOptions = { db: Kysely<DB>; staleDays: number; log: JobLogger };
 
 export const createContentHealthJobHandlers = ({
   db,
@@ -140,7 +138,7 @@ export const enqueueEntryHealth = async (
   }
 };
 
-/** Turns domain events into health re-evaluations, in the relay's transaction (ADR 0007). */
+/** Turns domain events into health re-evaluations, in the relay's transaction. */
 export const contentHealthOutboxSubscriber: OutboxSubscriber = async (event, trx) => {
   if (event.aggregate_type === 'entry') {
     await enqueueJob(

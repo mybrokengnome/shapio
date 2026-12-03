@@ -18,7 +18,7 @@ export const runCountQuery = async (
 ): Promise<number> => Number((await query.execute(executor)).rows[0]?.total ?? 0);
 
 /** A page's total (null when not asked for) and the publication sequence its statement saw (null: no site row). */
-export type PageMeta = { total: number | null; seq: number | null };
+type PageMeta = { total: number | null; seq: number | null };
 
 const toPageMeta = (row: HeadPageMeta): PageMeta => ({
   total: row.page_total === null ? null : Number(row.page_total),

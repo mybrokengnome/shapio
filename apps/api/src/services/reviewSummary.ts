@@ -10,6 +10,7 @@ import { everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
 import { relationTargetOf } from '../content/relationTarget.js';
 import { COMPONENT_KEY } from '../content/validator/index.js';
 import { valueWithoutItemIds } from '../content/withoutItemIds.js';
+import { isRecord } from '../helpers/isRecord.js';
 import * as entriesRepository from '../repositories/entries.js';
 import * as entryHeadsRepository from '../repositories/entryHeads.js';
 import * as mediaAssetsRepository from '../repositories/mediaAssets.js';
@@ -51,9 +52,6 @@ const TEXTUAL_TYPES: ReadonlySet<string> = new Set(['string', 'text', 'slug', 'e
 
 const truncate = (text: string) => (text.length > MAX_SUMMARY ? `${text.slice(0, MAX_SUMMARY - 1)}…` : text);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const isEmpty = (value: unknown) =>
   value === null ||
   value === undefined ||
@@ -68,11 +66,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const rawText = (value: unknown) => truncate(typeof value === 'string' ? value : JSON.stringify(value));
 
 /** A component item's label: its title field's value, else the first non-empty text field (as the admin). */
-export const summarizeItem = (
-  component: ComponentDefinition,
-  item: unknown,
-  lookups: SummaryLookups,
-): string => {
+const summarizeItem = (component: ComponentDefinition, item: unknown, lookups: SummaryLookups): string => {
   if (!isRecord(item)) {
     return '';
   }
@@ -167,7 +161,7 @@ export const summarizeValue = (
   value: unknown,
   lookups: SummaryLookups,
 ): string | null => {
-  // Item IDs (plan item-ids) are not content: an instance holding nothing else is empty.
+  // Item IDs are not content: an instance holding nothing else is empty.
   const content = valueWithoutItemIds(field, value, lookups.component);
   if (isEmpty(content)) {
     return null;
@@ -182,7 +176,7 @@ const referencesOf = (field: FieldDefinition, value: unknown): string[] =>
     ? listOf(value).filter((id): id is string => isStableId(id))
     : [];
 
-export type SummarizedValues = { field: FieldDefinition; values: unknown[] };
+type SummarizedValues = { field: FieldDefinition; values: unknown[] };
 
 const componentLookup = (snapshots: readonly SchemaSnapshot[]) => (id: string) => {
   for (const snapshot of snapshots) {
@@ -211,7 +205,7 @@ const readableTargets = async (
 ) => {
   const readable: string[] = [];
   for (const modelId of modelIds) {
-    // Effective fields: a kind's title may be inherited (plan polymorphic-types).
+    // Effective fields: a kind's title may be inherited.
     const definition = snapshot.resolve(modelId);
     const titleField = definition ? effectiveTitleField(definition) : undefined;
     if (!titleField) {
@@ -239,7 +233,7 @@ export const loadSummaryLookups = async (
   const mediaIds = new Set<string>();
   const entryIds = new Set<string>();
   const targetModels = new Set<string>();
-  // Values of "any entry" relations: their models are looked up by ID (plan interfaces, decision 8).
+  // Values of "any entry" relations: their models are looked up by ID.
   const anyEntryIds = new Set<string>();
   for (const { field, values } of fields) {
     const ids = values.flatMap((value) => referencesOf(field, value));

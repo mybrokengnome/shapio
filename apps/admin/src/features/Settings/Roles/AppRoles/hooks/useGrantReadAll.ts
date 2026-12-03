@@ -13,7 +13,7 @@ export const readsAllModels = (role: AppRole) =>
 
 /**
  * The one-click preset for the built-in roles: add "read on all models" (published content, public fields)
- * to the role's grants, keeping the others. Built-in roles start with nothing (brief §8: deliberate enable).
+ * to the role's grants, keeping the others. Built-in roles start with nothing (access is enabled deliberately).
  */
 export const useGrantReadAll = () => {
   const updateAppRole = useUpdateAppRole();

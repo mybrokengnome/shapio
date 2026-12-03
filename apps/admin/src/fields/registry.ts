@@ -38,7 +38,7 @@ const RichTextField = lazy(() =>
 const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default: module.CodeEditor })));
 
 /** Built-in editors by catalog ID (`EDITOR_CATALOG` in @shapio/schema). */
-export const BUILT_IN_EDITORS: Readonly<Record<string, BuiltInEditor>> = {
+const BUILT_IN_EDITORS: Readonly<Record<string, BuiltInEditor>> = {
   textInput: { component: TextInput, labeling: 'input' },
   textarea: { component: Textarea, labeling: 'input' },
   color: { component: ColorInput, labeling: 'input' },
@@ -64,7 +64,7 @@ export const BUILT_IN_EDITORS: Readonly<Record<string, BuiltInEditor>> = {
 };
 
 /** The built-in editor for a field: its chosen one when compatible, otherwise its data type's default. */
-export const builtInEditorFor = (field: FieldDefinition): BuiltInEditor => {
+const builtInEditorFor = (field: FieldDefinition): BuiltInEditor => {
   const chosen = BUILT_IN_EDITORS[field.editor.id];
   const compatible = EDITOR_CATALOG.get(field.editor.id)?.dataTypes.includes(field.type) ?? false;
   const fallback = BUILT_IN_EDITORS[DEFAULT_EDITORS[field.type]];
@@ -74,7 +74,7 @@ export const builtInEditorFor = (field: FieldDefinition): BuiltInEditor => {
   return chosen && compatible ? chosen : fallback;
 };
 
-export type ResolvedEditor =
+type ResolvedEditor =
   | { kind: 'builtIn'; editor: BuiltInEditor; missingCustomId: string | undefined }
   | { kind: 'runtime'; definition: EditorDefinition; fallback: BuiltInEditor };
 

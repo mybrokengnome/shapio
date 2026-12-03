@@ -26,7 +26,7 @@ import type { FilterOperator } from '../../../content/compiler/types.js';
  */
 const nonNull = <T extends GraphQLInputType>(type: T) => new GraphQLNonNull(type);
 
-export const createJsonScalar = () =>
+const createJsonScalar = () =>
   new GraphQLScalarType({
     name: 'JSON',
     description: 'Any JSON value (JSON fields and rich-text documents).',
@@ -161,7 +161,7 @@ const createRichText = (json: GraphQLScalarType) =>
         description: '`{ format, version, doc }` (ProseMirror JSON)',
         resolve: ({ html: _html, [RICH_TEXT_HTML]: _render, ...document }) => document,
       },
-      // Rendered only when selected: the projection carries the renderer, not the HTML (ADR 0003).
+      // Rendered only when selected: the projection carries the renderer, not the HTML.
       html: {
         type: nonNull(GraphQLString),
         resolve: (value) => value[RICH_TEXT_HTML]?.() ?? (typeof value.html === 'string' ? value.html : ''),

@@ -76,7 +76,8 @@ In the workspace that will pull, open **Deployments → Environments → New env
   instance).
 - **Read token**: the export-only token from the upstream, typed in, or **From environment**: the name of a
   server variable that holds it.
-- **Allow private network**: only for an upstream on a private address (see [Limits](#limits-and-settings)).
+- **Allow private network** (`--allow-private-network` on `shapio environments add`): only for an upstream on a
+  private address (see [Limits](#limits-and-settings)).
 
 A token typed in is stored encrypted with a key derived from `SESSION_SECRET`. A token from a variable stays in
 the receiving server's environment, and only the variable's name is stored. The server operator sets three
@@ -205,7 +206,11 @@ The dry run downloads the set and compares it with this workspace as it is now. 
 - **Content types and components**: each one the set creates, changes, or deletes, as a diff, with whether the
   change is breaking or destructive here and what [older clients](schema-lenses.md) will see.
 - **Entries**: each entry and locale the set publishes or unpublishes, as _added_, _updated_, _unchanged_, or
-  a conflict, with a field-by-field diff of this workspace's live content against the upstream's.
+  a conflict, with a field-by-field diff of this workspace's live content against the upstream's. Each field
+  carries its `type` and a readable `summary` of both sides, as the change set review does: rich text as its
+  text, media as file names, relations as titles. A related entry's title shows only when your role may read
+  that content type's title field (else its ID shows), and an asset's name only when you may read media here or
+  the set brings the file.
 - **Media**: the files the set's entries use that this instance does not have yet.
 - **Rights**: anything your role would need to pull it and does not hold.
 - **What shipping will ask for**: the breaking and destructive acknowledgements.
@@ -251,7 +256,7 @@ This is what a conflict looks like, and how the command line says to resolve it:
 npx @shapio/cms pull staging "Team copy" --dry-run
 # Pull "Team copy" (11861789-…, upstream snapshot 11) from staging
 # Entries:
-#   conflict  publish article "Our team" 73347dd3-…/en: the published content here changed since the upstream's (--overwrite replaces it)
+#   conflict  publish article "Our team" 73347dd3-…/en: the published content here is not what the upstream had before this set (it changed here, or an earlier change set did not arrive); --overwrite replaces it with the upstream's
 #       title: "Team" -> "Our team"
 #       body: "Edited in production" -> "The people"
 # 1 conflict: nothing is pulled until they are resolved.
@@ -370,8 +375,27 @@ until the set is approved.
 
 The ship checks every pulled entry again. If one was published here after the pull (and was not one you chose
 to overwrite), the ship is refused with `409 PROMOTION_TARGET_MOVED`: "Entry … (en) changed on this workspace
-since the change set was pulled". Its `details` are `{ items, hidden }`: `items` lists the entries you may read
-in full (`entryId`, `locale`), and `hidden` counts the others. Nothing goes live, and the set stays open. Run the dry run again to see what
+since the change set was pulled". Like every refused ship, its `details` name the item that stopped it in `ref`
+and carry the reason in `cause`:
+
+```json
+{
+  "error": {
+    "code": "PROMOTION_TARGET_MOVED",
+    "message": "Entry e9fc3046-… (en) changed on this workspace since the change set was pulled",
+    "details": {
+      "ref": "32123dc7-…",
+      "cause": {
+        "items": [{ "itemId": "32123dc7-…", "entryId": "e9fc3046-…", "locale": "en" }],
+        "hidden": 0
+      }
+    }
+  }
+}
+```
+
+`cause.items` lists the entries you may read in full (`itemId`, `entryId`, `locale`), and `cause.hidden` counts
+the others. Nothing goes live, and the set stays open. Run the dry run again to see what
 changed, then discard the set and pull again (choosing overwrite where you want it), or make those entries
 match and ship.
 
@@ -564,7 +588,13 @@ for up to two hours after it started; past that it fails with `PROMOTION_TIMED_O
 **https.** The upstream URL must be `https`. Plain `http` is allowed only to a private address, when the
 address is in `OUTBOUND_PRIVATE_NETWORK_ALLOWLIST` and the environment has **Allow private network** on (as
 for [webhooks](publishing.md#outbound-requests-and-private-networks)). Redirects are never followed, and
-every request goes to the address checked when it started.
+every request goes to the address checked when it started. From the command line, turn it on when you add the
+environment:
+
+```sh
+npx @shapio/cms environments add --name staging \
+  --upstream-url http://10.0.0.12:4300 --upstream-workspace default --allow-private-network
+```
 
 ## Security
 

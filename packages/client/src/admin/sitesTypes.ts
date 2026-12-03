@@ -1,4 +1,4 @@
-/** A workspace: the tenant of content, media, tokens, change sets and snapshots (sites plan §H). */
+/** A workspace: the tenant of content, media, tokens, change sets and snapshots. */
 export type Site = {
   id: string;
   /** Lower case, starts with a letter; fixed once created. Sent as `Shapio-Site` or `?site=`. */
@@ -8,7 +8,7 @@ export type Site = {
   isPrimary: boolean;
   /**
    * Ships and schedules approved change sets only: the workspace has an effective approval workflow (its own or
-   * the inherited default; plan approval-workflows). Read-only; see `admin.workspace.changeSets`.
+   * the inherited default). Read-only; see `admin.workspace.changeSets`.
    */
   requireApproval: boolean;
   version: number;

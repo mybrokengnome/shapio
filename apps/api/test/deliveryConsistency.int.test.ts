@@ -11,7 +11,7 @@ type DeliveryList = {
 
 /**
  * A delivery response names the moment it read (`meta.snapshot`), whether it ran as one statement (no
- * relation, populate or asset follow-up) or in a transaction (plan delivery-perf). Publishes running while it
+ * relation, populate or asset follow-up) or in a transaction. Publishes running while it
  * reads must never make the rows, the total and the snapshot disagree.
  */
 describe('delivery reads one consistent moment', () => {

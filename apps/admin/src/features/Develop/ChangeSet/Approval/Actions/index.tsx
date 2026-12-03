@@ -11,7 +11,7 @@ import { NotePopover, type NoteAction } from '../NotePopover';
 type ActionsProps = { set: ChangeSet; state: ApprovalState };
 
 /**
- * The approval steps this admin may take on the set (plan approval-workflows): ask for approval; review
+ * The approval steps this admin may take on the set: ask for approval; review
  * (approve, or request changes with a note); send back only, when they may no longer approve at this stage;
  * a disabled Approve with the reason when they can't sign; and Clear.
  */

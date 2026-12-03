@@ -14,7 +14,7 @@ import { ChangeSetSchema } from '../changeSets/schemas.js';
  * /api/admin/snapshots: the publication snapshot ledger (`publication_snapshots`), one row per snapshot
  * number, and restore (a new change set that brings live content back to snapshot N).
  */
-export const SNAPSHOT_SOURCES = [
+const SNAPSHOT_SOURCES = [
   'publish',
   'unpublish',
   'delete',
@@ -24,12 +24,12 @@ export const SNAPSHOT_SOURCES = [
   'conversion',
   'import',
   'kind_change',
-  // Taken by the shared-entries fan-out: a home workspace's shared entries changed (plan shared-content, D3).
+  // Taken by the shared-entries fan-out: a home workspace's shared entries changed.
   'shared',
   'legacy',
 ] as const;
 
-export const SnapshotSchema = Type.Object({
+const SnapshotSchema = Type.Object({
   seq: Type.Integer(),
   /** The global schema version live right after this snapshot; null for snapshots older than the ledger. */
   schemaVersion: NullableInteger,

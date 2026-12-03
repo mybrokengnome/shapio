@@ -8,7 +8,7 @@ type Executor = Kysely<DB> | Transaction<DB>;
 type SnapshotDeploymentRun = { id: string; connectionId: string; status: string };
 
 /** A home the number links (`shared_content_links`); `key` and `name` are null once the home was deleted. */
-export type SnapshotHomeLink = {
+type SnapshotHomeLink = {
   id: string;
   key: string | null;
   name: string | null;
@@ -16,8 +16,8 @@ export type SnapshotHomeLink = {
 };
 
 /**
- * The publication snapshot ledger of one site (written by `publications.nextSeq`; numbers are per site,
- * sites plan §H): one row per sequence number, with the number of the site's (entry, locale) publications
+ * The publication snapshot ledger of one site (written by `publications.nextSeq`; numbers are per site):
+ * one row per sequence number, with the number of the site's (entry, locale) publications
  * that started or ended at it and the site's deployment runs pinned to it. The admin or token that took it
  * is named as the audit log names it (`auditLog.listEvents`); a deleted one has no name. A number that
  * links home workspaces of shared entries (`shared_content_links`: the fan-out's `shared` numbers, and a

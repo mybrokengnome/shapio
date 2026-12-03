@@ -7,7 +7,7 @@ import type { SiteRef } from '../services/actorContext.js';
 import type { ContentModel } from './model.js';
 
 /**
- * Lifecycle hook points (ADR 0009). The content services call every hook point inside the owning
+ * Lifecycle hook points. The content services call every hook point inside the owning
  * transaction; a hook that throws aborts the write. This registry is the engine only: the extension
  * runtime (extensions/hooks.ts) registers project hooks on it, running `before*` hooks right here in the
  * transaction and turning `after*` hook points into an outbox event, so project `after*` hooks run after
@@ -15,18 +15,17 @@ import type { ContentModel } from './model.js';
  */
 export const BEFORE_EVENTS = ['beforeCreate', 'beforeUpdate', 'beforePublish', 'beforeDelete'] as const;
 export const AFTER_EVENTS = ['afterCreate', 'afterUpdate', 'afterPublish', 'afterDelete'] as const;
-export const LIFECYCLE_EVENTS = [...BEFORE_EVENTS, ...AFTER_EVENTS] as const;
 
 export type BeforeEvent = (typeof BEFORE_EVENTS)[number];
 export type AfterEvent = (typeof AFTER_EVENTS)[number];
 export type LifecycleEvent = BeforeEvent | AfterEvent;
 
 /** The state of the entry the hook is about: its draft, its published head, or a deleted entry. */
-export type LifecycleEntryState = 'draft' | 'published' | 'deleted';
+type LifecycleEntryState = 'draft' | 'published' | 'deleted';
 
 export type LifecycleContext = {
   trx: Transaction<DB>;
-  /** The site the entry belongs to (sites plan §H; ADR 0009 note). */
+  /** The site the entry belongs to. */
   site: SiteRef;
   model: ContentModel;
   entryId: string;
@@ -44,7 +43,7 @@ export type LifecycleHook = (context: LifecycleContext) => Promise<void> | void;
  * `dispatcher`: the hook only hands the event to other hooks (the extension runtime's project hooks) and calls
  * `markBeforeHookRan` itself when one of those runs; any other `before*` hook counts as run whenever it is called.
  */
-export type HookOptions = { dispatcher?: boolean };
+type HookOptions = { dispatcher?: boolean };
 
 export type ContentHooks = {
   on: (event: LifecycleEvent, hook: LifecycleHook, options?: HookOptions) => () => void;

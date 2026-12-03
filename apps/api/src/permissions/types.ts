@@ -1,9 +1,8 @@
 import type { Database } from '../db/index.js';
 
 /**
- * Principals and policies (ADR 0005). One evaluator serves admin users, app users, tokens and anonymous
- * callers, for REST and GraphQL alike. Package A ships the types and a deny-all evaluator; package B
- * implements roles and the real evaluator against this interface.
+ * Principals and policies. One evaluator (`evaluator.ts`, from roles) serves admin users, app users, tokens and
+ * anonymous callers, for REST and GraphQL alike, against this interface.
  */
 
 /** One role held by an admin user: on one site, or on every site (`siteId` null). */
@@ -20,7 +19,7 @@ export type AdminIdentity = {
 };
 
 /**
- * An admin user narrowed to one site (sites plan §H). `roleIds`: roles assigned on this site or on every
+ * An admin user narrowed to one site. `roleIds`: roles assigned on this site or on every
  * site; site actions and content actions are evaluated against them. `networkRoleIds`: roles assigned on
  * every site only; network actions (users, roles, schema, audit, sites) are evaluated against them, so a
  * site-only role can never reach the network. `siteId` null: a network route, where `roleIds` equals
@@ -38,7 +37,7 @@ export type AdminPrincipal = {
 };
 
 /**
- * An app user: an end user of one site (sites plan §H). `roleIds`: the custom app roles assigned to the
+ * An app user: an end user of one site. `roleIds`: the custom app roles assigned to the
  * account; the roles bound to the site's `authenticated` audience (`site_app_roles`) apply on top.
  * `siteId`: the account's site, from the access token's `site` claim; the account acts on no other site.
  */
@@ -61,7 +60,7 @@ export type TokenPrincipal = {
    */
   siteId: string | null;
   /**
-   * The schema version the token is pinned to (plan schema-lenses): a request that names no schema version is
+   * The schema version the token is pinned to: a request that names no schema version is
    * served as if it had named this one. Absent or null: no pin.
    */
   pinnedSchemaVersion?: number | null;
@@ -84,7 +83,7 @@ export const CONTENT_ACTIONS = ['read', 'create', 'update', 'delete', 'publish',
 export type ContentAction = (typeof CONTENT_ACTIONS)[number];
 
 /**
- * What a delivery role may grant (plan drafts-mode §1): `read`, and `readDrafts`, which lets a delivery token
+ * What a delivery role may grant: `read`, and `readDrafts`, which lets a delivery token
  * read draft heads (`?publicationState=draft`, GraphQL `publicationState: DRAFT`) on top of `read`. A
  * `readDrafts` grant always covers every model (no model, condition or field list), so one check per request
  * covers relation targets too. Admin and app roles never hold it; admin principals read drafts without it.
@@ -103,7 +102,7 @@ export type ModelAction = ContentAction | DeliveryAction;
 export const NETWORK_CONTENT_ACTIONS: ReadonlySet<ModelAction> = new Set<ModelAction>(['schemaManage']);
 
 /**
- * Actions that are not scoped to one model, in two kinds (sites plan §H):
+ * Actions that are not scoped to one model, in two kinds:
  * - Network actions are about the whole instance (creating models, managing admin users, roles and sites,
  *   reading the audit log). Only roles assigned on every site grant them: a role held on one site never does,
  *   so a site admin cannot grant themselves other sites.
@@ -119,7 +118,7 @@ export const NETWORK_ACTIONS = [
 export type NetworkAction = (typeof NETWORK_ACTIONS)[number];
 
 /**
- * Network actions a role held on one site also grants for that site alone (plan site-schema, rule 4):
+ * Network actions a role held on one site also grants for that site alone:
  * `schema.create` creates that site's own definitions. They are checked with `canPerformOnSite` and the
  * request's site; `canPerform` keeps the every-site meaning (shared definitions, locales, the schema lock).
  */
@@ -131,15 +130,15 @@ export const SITE_GRANTABLE_ACTIONS: ReadonlySet<GlobalAction> = new Set<GlobalA
 
 export const SITE_ACTIONS = [
   'tokens.manage',
-  // Media library (package G): browse; upload, edit and organize; delete and change visibility.
+  // Media library: browse; upload, edit and organize; delete and change visibility.
   'media.read',
   'media.write',
   'media.manage',
-  // Publishing (package H): the jobs view and scheduling overview; webhooks; deployment connections;
+  // Publishing: the jobs view and scheduling overview; webhooks; deployment connections;
   // triggering and retrying deployment runs; change sets (schema + content shipped as one snapshot) and
   // shipping them (`changes.ship`, split so an agent's role can prepare change sets but not make them live),
-  // and approving them (`changes.approve`, plan approval: a site may require an approved set to ship);
-  // exporting shipped sets to instances that pull them (`changes.export`, plan promotion: no role gets it by
+  // and approving them (`changes.approve`: a site may require an approved set to ship);
+  // exporting shipped sets to instances that pull them (`changes.export`: no role gets it by
   // default, so a token whose role holds only it reads shipped sets and nothing else).
   'publishing.manage',
   'webhooks.manage',
@@ -149,7 +148,7 @@ export const SITE_ACTIONS = [
   'changes.ship',
   'changes.approve',
   'changes.export',
-  // The site's own settings (plan seo-fields): its SEO defaults.
+  // The site's own settings: its SEO defaults.
   'site.settings',
 ] as const;
 export type SiteAction = (typeof SITE_ACTIONS)[number];

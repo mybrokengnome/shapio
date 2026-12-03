@@ -1,6 +1,6 @@
 import { fileTypeFromBuffer } from 'file-type';
 
-export type SniffResult =
+type SniffResult =
   | { ok: true; mimeType: string }
   | { ok: false; code: 'TYPE_NOT_ALLOWED' | 'TYPE_MISMATCH' | 'TYPE_UNKNOWN'; detected: string | undefined };
 
