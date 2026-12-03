@@ -2,7 +2,7 @@ import type { FieldDefinition } from '@shapio/schema';
 import type { RawBuilder } from 'kysely';
 import { AppError } from '../../helpers/appError.js';
 import type { Principal, RowFilter } from '../../permissions/types.js';
-import type { HeadSource, LocaleScope } from './compile.js';
+import type { HeadSource, LocaleScope, MemberReads } from './compile.js';
 
 /** The parsed, allowlisted form of a content query. Nothing in it is raw request text used as SQL. */
 
@@ -64,9 +64,15 @@ export type ShownTargets =
        */
       members: ReadonlyArray<{ modelId: string; rowFilter: RowFilter | null; locales?: LocaleScope }>;
       source: HeadSource;
+      /**
+       * Members read from another workspace or source (homed types read from another workspace, plan
+       * shared-content D2), as `HeadQueryPlan.homes`. Absent: every member from `siteId` and `source`.
+       */
+      homes?: MemberReads;
       locales: LocaleScope;
       actor: Principal;
     }
+  /** Live assets of `siteId`: the workspace of the rows the filter reads (a home's, for shared entries, D7). */
   | { kind: 'media'; siteId: string }
   | { kind: 'none' };
 

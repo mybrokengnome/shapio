@@ -1,4 +1,5 @@
 import { RESTORE_MAX_ITEMS } from '../constants/publishing.js';
+import { compileModelRowFilters } from '../content/compiler/policy.js';
 import { resolveModelById, type ContentModel } from '../content/model.js';
 import { validateRevisionData } from '../content/revisionData.js';
 import { findPublishedUniqueConflicts } from '../content/unique.js';
@@ -9,20 +10,25 @@ import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
 import * as changeSetsRepository from '../repositories/changeSets.js';
 import * as contentRevisionsRepository from '../repositories/contentRevisions.js';
 import * as publicationsRepository from '../repositories/publications.js';
+import * as sitesRepository from '../repositories/sites.js';
 import {
   listChanges,
+  type SnapshotDiffQuery,
   type SnapshotEntryChange,
   type SnapshotLocaleChange,
 } from '../repositories/snapshotDiff.js';
 import { auditChangeSet, getChangeSet, type ChangeSetServiceContext } from './changeSets.js';
 import type { ChangeSetView } from './changeSetViews.js';
+import { readableModels, sharedEntryDiffArms } from './snapshotChanges.js';
 
 /**
  * Restore to snapshot N (developer-face plan §5, feature 6): a new, reviewable change set that brings live
  * content back to what N served. Nothing is deleted and nothing goes live until the set ships, as a new
  * snapshot. Entries live now but not at N are unpublished; entries changed or unpublished since N publish
  * the revision N served (`publishRevision`, the draft is left alone). Schema is not rolled back. Entries
- * that cannot be restored are listed on the set (the review shows them), never skipped silently.
+ * that cannot be restored are listed on the set (the review shows them), never skipped silently. On a
+ * workspace that reads shared entries, the home's entries that changed since N are listed too, as not
+ * restorable here (`sharedEntry`): they are restored in their home (plan shared-content, D3).
  */
 type Reason =
   | 'entry_deleted'
@@ -32,7 +38,8 @@ type Reason =
   | 'locale_missing'
   | 'invalid'
   | 'unique_conflict'
-  | 'kind_changed';
+  | 'kind_changed'
+  | 'sharedEntry';
 
 export type NotRestorable = {
   entryId: string;
@@ -56,29 +63,66 @@ const DIFF_PAGE = 500;
 const snapshotNotFound = (seq: number) =>
   new AppError(404, 'SNAPSHOT_NOT_FOUND', `There is no snapshot ${seq}`, { seq });
 
-/** Every (entry, locale) whose live content differs between `from` and `to`. */
-const collectChanges = async (context: ChangeSetServiceContext, from: number, to: number) => {
+const tooLarge = (from: number) =>
+  new AppError(
+    422,
+    'CHANGE_SET_TOO_LARGE',
+    `Restoring snapshot ${from} would change more than ${RESTORE_MAX_ITEMS} entries; restore a newer snapshot`,
+    { limit: RESTORE_MAX_ITEMS },
+  );
+
+/** Every page of one diff query, counting (entry, locale) pairs against the restore limit. */
+const collectPages = async (
+  context: ChangeSetServiceContext,
+  query: Omit<SnapshotDiffQuery, 'after' | 'limit'>,
+  counted: { total: number },
+) => {
   const changes: SnapshotEntryChange[] = [];
   let after: string | undefined;
-  let total = 0;
   do {
-    const page = await listChanges(
-      { siteId: context.site.id, from, to, after, limit: DIFF_PAGE, modelIds: null },
-      context.db,
-    );
+    const page = await listChanges({ ...query, after, limit: DIFF_PAGE }, context.db);
     changes.push(...page.items);
-    total += page.items.reduce((sum, item) => sum + item.locales.length, 0);
-    if (total > RESTORE_MAX_ITEMS) {
-      throw new AppError(
-        422,
-        'CHANGE_SET_TOO_LARGE',
-        `Restoring snapshot ${from} would change more than ${RESTORE_MAX_ITEMS} entries; restore a newer snapshot`,
-        { limit: RESTORE_MAX_ITEMS },
-      );
+    counted.total += page.items.reduce((sum, item) => sum + item.locales.length, 0);
+    if (counted.total > RESTORE_MAX_ITEMS) {
+      throw tooLarge(query.from);
     }
     after = page.nextAfter ?? undefined;
   } while (after !== undefined);
   return changes;
+};
+
+/**
+ * Every (entry, locale) whose live content differs between `from` and `to`: the workspace's own, and the
+ * shared entries of its homes the caller may read (the changes API's rule: read policy and row filters), so a
+ * restore never names a home entry its caller could not see.
+ */
+const collectChanges = async (context: ChangeSetServiceContext, from: number, to: number) => {
+  const counted = { total: 0 };
+  const own = await collectPages(context, { siteId: context.site.id, from, to, modelIds: null }, counted);
+  const readable = await readableModels(context);
+  const homeArms = await sharedEntryDiffArms(
+    {
+      siteId: context.site.id,
+      from,
+      to,
+      modelIds: readable.map((model) => model.definition.id),
+      schema: context.snapshot,
+    },
+    context.db,
+  );
+  if (homeArms.length === 0) {
+    return own;
+  }
+  const rowFilter = compileModelRowFilters(
+    readable.map((model) => ({ modelId: model.definition.id, rowFilter: model.rowFilter })),
+    context.actor,
+  );
+  const shared = await collectPages(
+    context,
+    { siteId: context.site.id, from, to, modelIds: [], homeArms, rowFilter },
+    counted,
+  );
+  return [...own, ...shared];
 };
 
 type Check = { item?: RestoreItem; blocked?: NotRestorable };
@@ -208,6 +252,33 @@ const checkLocale = async (
   };
 };
 
+/** A home's entry: restored in its home, never from a workspace that reads it. */
+const sharedEntryBlocked = (
+  context: ChangeSetServiceContext,
+  change: SnapshotEntryChange,
+  homeNames: ReadonlyMap<string, string>,
+): NotRestorable[] => {
+  const model = resolveModelById(context.snapshot, change.modelId);
+  const home = homeNames.get(change.siteId);
+  return change.locales.map(({ locale }) => ({
+    entryId: change.entryId,
+    modelId: change.modelId,
+    modelKey: model?.definition.apiKey ?? null,
+    locale,
+    reason: 'sharedEntry' as const,
+    detail: home
+      ? `A shared entry of the home workspace ${home}; restore it there`
+      : 'A shared entry of its home workspace; restore it there',
+  }));
+};
+
+/** The names of the home workspaces the changes come from (one query). */
+const homeNamesOf = async (context: ChangeSetServiceContext, changes: readonly SnapshotEntryChange[]) => {
+  const ids = [...new Set(changes.map((change) => change.siteId))].filter((id) => id !== context.site.id);
+  const sites = await sitesRepository.findByIds(ids, context.db);
+  return new Map(sites.map((site) => [site.id, site.name]));
+};
+
 export const restoreSnapshot = async (
   context: ChangeSetServiceContext,
   seq: number,
@@ -223,7 +294,10 @@ export const restoreSnapshot = async (
       `Snapshot ${seq} is the live snapshot; there is nothing to restore`,
     );
   }
-  const changes = await collectChanges(context, seq, current);
+  const all = await collectChanges(context, seq, current);
+  const changes = all.filter((change) => change.siteId === context.site.id);
+  const shared = all.filter((change) => change.siteId !== context.site.id);
+  const homeNames = await homeNamesOf(context, shared);
   const entryIds = changes.map((change) => change.entryId);
   const kinds: EntryKinds = {
     now: new Map(
@@ -239,7 +313,7 @@ export const restoreSnapshot = async (
     ),
   };
   const items: RestoreItem[] = [];
-  const blocked: NotRestorable[] = [];
+  const blocked: NotRestorable[] = shared.flatMap((change) => sharedEntryBlocked(context, change, homeNames));
   for (const change of changes) {
     for (const localeChange of change.locales) {
       const check = await checkLocale(context, change, localeChange, kinds);

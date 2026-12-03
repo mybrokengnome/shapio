@@ -1,0 +1,176 @@
+import { selectOverwrites, type OverwritePick, type ShapioClient } from '@shapio/client';
+import { z } from 'zod';
+import type { ToolContext } from '../context.js';
+import { runTool } from './results.js';
+
+const READ_ONLY = { readOnlyHint: true, openWorldHint: true } as const;
+
+const ENVIRONMENT = z
+  .string()
+  .min(1)
+  .describe("The environment's name (as environments_list shows it) or ID");
+
+/** An environment of the workspace by ID or name (case ignored); throws a message the agent can act on. */
+const findEnvironment = async (client: ShapioClient, ref: string) => {
+  const environments = await client.admin.environments.list();
+  const wanted = ref.trim().toLowerCase();
+  const found =
+    environments.find((environment) => environment.id === ref) ??
+    environments.find((environment) => environment.name.toLowerCase() === wanted);
+  if (!found) {
+    const known = environments.map((environment) => environment.name).join(', ') || '(none)';
+    throw new Error(`No environment named "${ref}" in this workspace. Known: ${known}`);
+  }
+  return found;
+};
+
+type PickedEntry = { entryId: string; locale?: string | undefined };
+
+const nameOf = (pick: OverwritePick) => {
+  if ('definition' in pick) {
+    return `content type ${pick.definition}`;
+  }
+  return `entry ${pick.locale === undefined ? pick.entryId : `${pick.entryId}/${pick.locale}`}`;
+};
+
+/**
+ * The dry run, again with the hashes of the picked overwrites (entries and content types) when there are any;
+ * picks the plan does not hold, or that do not differ here, are refused.
+ */
+const planPull = async (
+  client: ShapioClient,
+  environmentId: string,
+  changeSetId: string,
+  entries: readonly PickedEntry[],
+  definitions: readonly string[],
+) => {
+  const first = await client.admin.environments.dryRun(environmentId, { changeSetId });
+  const picks: OverwritePick[] = [
+    ...entries.map((pick): OverwritePick =>
+      pick.locale === undefined ? { entryId: pick.entryId } : { entryId: pick.entryId, locale: pick.locale },
+    ),
+    ...definitions.map((definition): OverwritePick => ({ definition })),
+  ];
+  if (picks.length === 0) {
+    return { plan: first, overwrite: [] };
+  }
+  const selection = selectOverwrites(first, picks);
+  const refused = [...selection.missing, ...selection.unchanged];
+  if (refused.length > 0) {
+    throw new Error(
+      `Nothing to take from the upstream for: ${refused.map(nameOf).join(', ')}. Only entries in conflict ` +
+        "with reason changedOnTarget (overwrite) and content types the set's entries need with reason " +
+        'definitionDiffers (useUpstream) can be chosen.',
+    );
+  }
+  const plan = await client.admin.environments.dryRun(environmentId, {
+    changeSetId,
+    overwrite: selection.overwrite,
+  });
+  return { plan, overwrite: selection.overwrite };
+};
+
+/**
+ * Pulling change sets from another instance (environments): an environment is an upstream instance and workspace
+ * this workspace pulls shipped change sets from. A pull brings a set here as an open change set, which ships
+ * through this workspace's own review and approval, so agents may pull (with `confirm`) but never ship.
+ */
+export const registerPromotionTools = ({ server, client }: ToolContext) => {
+  server.registerTool(
+    'environments_list',
+    {
+      title: 'List environments',
+      description:
+        'The environments this workspace pulls change sets from: name, upstream URL, upstream workspace key, ' +
+        'and whether a read token is set (the token itself is never shown).',
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    () => runTool(() => client.admin.environments.list()),
+  );
+
+  server.registerTool(
+    'environments_incoming',
+    {
+      title: 'List incoming change sets',
+      description:
+        'The shipped change sets an environment offers to pull, newest first, each marked pulled (with the ' +
+        'change set it arrived as here) or not. Pass nextCursor back as cursor for older sets.',
+      inputSchema: z.object({ environment: ENVIRONMENT, cursor: z.string().optional() }),
+      annotations: READ_ONLY,
+    },
+    ({ environment, cursor }) =>
+      runTool(async () => {
+        const found = await findEnvironment(client, environment);
+        return client.admin.environments.incoming(found.id, cursor ? { cursor } : {});
+      }),
+  );
+
+  server.registerTool(
+    'change_sets_pull',
+    {
+      title: 'Pull a change set from an environment',
+      description:
+        "Without confirm: a dry run of pulling one of the environment's shipped change sets (schema and entry " +
+        'changes, conflicts with field diffs, missing rights, what shipping it here will ask for). Writes ' +
+        'nothing. With confirm: true, and only when the person you work for asked for it, pulls it: it arrives ' +
+        'as an open change set to review and ship here. A pull with conflicts is refused unless each conflicting ' +
+        "entry (reason changedOnTarget) is listed in overwrite, which replaces this workspace's content with the " +
+        "upstream's, and each content type the set's entries need that differs here (reason definitionDiffers, " +
+        "listed with dependency: true) is listed in useUpstream, which updates it to the upstream's version. " +
+        'Returns the pull; follow it with change_sets_pull_status.',
+      inputSchema: z.object({
+        environment: ENVIRONMENT,
+        changeSetId: z
+          .string()
+          .min(1)
+          .describe("The change set's ID on the environment (environments_incoming)"),
+        overwrite: z
+          .array(
+            z.object({
+              entryId: z.string().min(1),
+              locale: z.string().optional().describe('Omit to overwrite each of its locales in the plan'),
+            }),
+          )
+          .optional()
+          .describe("Entries whose content here should be replaced by the upstream's"),
+        useUpstream: z
+          .array(z.string().min(1))
+          .optional()
+          .describe(
+            "API IDs (or IDs) of content types the set's entries need whose upstream version should replace this " +
+              "workspace's",
+          ),
+        confirm: z.boolean().optional().describe('true pulls; anything else only runs the dry run'),
+      }),
+      annotations: { destructiveHint: false, openWorldHint: true },
+    },
+    ({ environment, changeSetId, overwrite, useUpstream, confirm }) =>
+      runTool(async () => {
+        const found = await findEnvironment(client, environment);
+        const planned = await planPull(client, found.id, changeSetId, overwrite ?? [], useUpstream ?? []);
+        if (confirm !== true || !planned.plan.ok) {
+          return { pulled: false, plan: planned.plan };
+        }
+        const promotion = await client.admin.promotions.pull({
+          environmentId: found.id,
+          changeSetId,
+          ...(planned.overwrite.length > 0 ? { overwrite: planned.overwrite } : {}),
+        });
+        return { pulled: true, promotion };
+      }),
+  );
+
+  server.registerTool(
+    'change_sets_pull_status',
+    {
+      title: 'Follow a pull',
+      description:
+        'One pull by its ID: its status (queued, fetching, planning, transferring, creating, then done, refused, ' +
+        'failed, or canceled), the change set it arrived as (changeSetId, when done), its plan, and its error.',
+      inputSchema: z.object({ promotionId: z.string().min(1) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ promotionId }) => runTool(() => client.admin.promotions.get(promotionId)),
+  );
+};

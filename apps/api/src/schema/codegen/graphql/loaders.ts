@@ -1,11 +1,14 @@
 import DataLoader from 'dataloader';
+import type { MemberReads } from '../../../content/compiler/compile.js';
 import { relationTargetKey, type RelationTarget } from '../../../content/relationTarget.js';
 import type { ContentServiceContext } from '../../../services/contentAccess.js';
 import {
   loadDeliveryEntries,
   loadDeliveryLocalizations,
+  sourceOf,
   type DeliveryEntry,
 } from '../../../services/contentBatchReads.js';
+import { homesFor } from '../../../services/sharedEntryHomes.js';
 import type { SchemaSnapshot } from '../../snapshot.js';
 import type { ReadScope } from './context.js';
 
@@ -13,7 +16,8 @@ import type { ReadScope } from './context.js';
  * Per-request DataLoaders (ADR 0006): relation targets (per relation target: a model's family, an interface's
  * members, any entry) and `localizations` (per model) are batched per target and
  * read scope (site, locale, fallback, draft/published, snapshot), so a list of N entries costs one query per
- * relation field and level, never N. Media views are resolved inside each batch's projection.
+ * relation field and level, never N. Media views are resolved inside each batch's projection. Where homed
+ * types are read from (plan shared-content, D2) is resolved once per request and source, not per batch.
  */
 export type GraphqlLoaders = {
   entries: (
@@ -59,6 +63,17 @@ export const createLoaders = (
   lens: number | null = null,
 ): GraphqlLoaders => {
   const loaders = new Map<string, DataLoader<string, unknown>>();
+  const homes = new Map<string, Promise<MemberReads>>();
+  const homesOf = (context: ContentServiceContext, scope: ReadScope): Promise<MemberReads> => {
+    const source = sourceOf(scope);
+    const key = JSON.stringify([context.site.id, context.snapshot.version, source]);
+    let found = homes.get(key);
+    if (!found) {
+      found = homesFor({ db: context.db, snapshot: context.snapshot, siteId: context.site.id }, source);
+      homes.set(key, found);
+    }
+    return found;
+  };
   const memo = <V>(key: string, create: () => DataLoader<string, V>): DataLoader<string, V> => {
     let loader = loaders.get(key) as DataLoader<string, V> | undefined;
     if (!loader) {
@@ -73,7 +88,11 @@ export const createLoaders = (
         keyOf('entries', siteId(), lens, snapshot, relationTargetKey(target), scope),
         () =>
           new DataLoader<string, DeliveryEntry | null>(async (ids) => {
-            const found = await loadDeliveryEntries(await content(snapshot), target, ids, scope);
+            const context = await content(snapshot);
+            const found = await loadDeliveryEntries(context, target, ids, {
+              ...scope,
+              homes: homesOf(context, scope),
+            });
             return ids.map((id) => found.get(id) ?? null);
           }),
       ),
@@ -82,7 +101,11 @@ export const createLoaders = (
         keyOf('localizations', siteId(), lens, snapshot, modelId, scope),
         () =>
           new DataLoader<string, DeliveryEntry[]>(async (ids) => {
-            const found = await loadDeliveryLocalizations(await content(snapshot), modelId, ids, scope);
+            const context = await content(snapshot);
+            const found = await loadDeliveryLocalizations(context, modelId, ids, {
+              ...scope,
+              homes: homesOf(context, scope),
+            });
             return ids.map((id) => found.get(id) ?? []);
           }),
       ),

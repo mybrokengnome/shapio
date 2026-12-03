@@ -1,4 +1,4 @@
-import type { EntryReferrer } from '@shapio/client';
+import type { EntryReferrer, OtherWorkspaceReferrers } from '@shapio/client';
 import type { ModelDefinition } from '@shapio/schema';
 import { Link } from '@tanstack/react-router';
 import { Link2 } from 'lucide-react';
@@ -7,18 +7,27 @@ import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { shortId } from '@/fields/helpers/titles';
+import { OtherWorkspaces } from './OtherWorkspaces';
 
 type ReferencedAlertProps = {
   referrers: readonly EntryReferrer[];
+  /** Entries of other workspaces linking to this shared entry: a count, per workspace for every-workspace admins. */
+  otherWorkspaceLinks?: OtherWorkspaceReferrers;
   models: ReadonlyMap<string, ModelDefinition>;
   onDismiss: () => void;
 };
 
 /**
- * Why an entry can't be deleted (409 ENTRY_REFERENCED): the entries that still link to it, as links. It
+ * Why an entry can't be deleted (409 ENTRY_REFERENCED): the entries that still link to it, as links, and for a
+ * shared entry how many entries of other workspaces link to it (never which: plan shared-content, D6). It
  * scrolls into view when it appears, since the side panel sits below the fields on narrow screens.
  */
-export const ReferencedAlert = ({ referrers, models, onDismiss }: ReferencedAlertProps) => {
+export const ReferencedAlert = ({
+  referrers,
+  otherWorkspaceLinks,
+  models,
+  onDismiss,
+}: ReferencedAlertProps) => {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -32,28 +41,37 @@ export const ReferencedAlert = ({ referrers, models, onDismiss }: ReferencedAler
       <Link2 aria-hidden="true" />
       <AlertTitle>{t('content.referenced.title')}</AlertTitle>
       <AlertDescription className="space-y-2">
-        <p>{t('content.referenced.description')}</p>
-        <ul className="space-y-1">
-          {unique.map((referrer) => {
-            const model = models.get(referrer.modelId);
-            return (
-              <li key={referrer.entryId}>
-                {model ? (
-                  <Link
-                    to="/content/$modelKey/$entryId"
-                    params={{ modelKey: model.apiKey, entryId: referrer.entryId }}
-                    search={model.localized ? { locale: referrer.locale } : {}}
-                    className="font-semibold underline underline-offset-4"
-                  >
-                    {t('content.referenced.entry', { model: model.label, id: shortId(referrer.entryId) })}
-                  </Link>
-                ) : (
-                  t('content.referenced.unknown', { id: shortId(referrer.entryId) })
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <p>
+          {unique.length > 0 || !otherWorkspaceLinks
+            ? t('content.referenced.description')
+            : t('sharedEntries.referenced.onlyElsewhere', { count: otherWorkspaceLinks.entries })}
+        </p>
+        {unique.length > 0 ? (
+          <ul className="space-y-1">
+            {unique.map((referrer) => {
+              const model = models.get(referrer.modelId);
+              return (
+                <li key={referrer.entryId}>
+                  {model ? (
+                    <Link
+                      to="/content/$modelKey/$entryId"
+                      params={{ modelKey: model.apiKey, entryId: referrer.entryId }}
+                      search={model.localized ? { locale: referrer.locale } : {}}
+                      className="font-semibold underline underline-offset-4"
+                    >
+                      {t('content.referenced.entry', { model: model.label, id: shortId(referrer.entryId) })}
+                    </Link>
+                  ) : (
+                    t('content.referenced.unknown', { id: shortId(referrer.entryId) })
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {otherWorkspaceLinks ? (
+          <OtherWorkspaces links={otherWorkspaceLinks} also={unique.length > 0} />
+        ) : null}
         <Button type="button" size="sm" variant="outline" onClick={onDismiss}>
           {t('common.close')}
         </Button>

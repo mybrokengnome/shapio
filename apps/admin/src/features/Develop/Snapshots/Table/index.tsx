@@ -19,6 +19,7 @@ import { useActorLabel } from '../../Changes/hooks/useActorLabel';
 import { SNAPSHOT_RUN_DISPLAY, SNAPSHOT_SOURCE_KEYS } from '../helpers/display';
 import { PinPopover } from '../PinPopover';
 import { RestoreButton } from '../RestoreButton';
+import { SharedSource } from '../SharedSource';
 
 type TableProps = {
   snapshots: Snapshot[];
@@ -73,6 +74,7 @@ export const Table = ({ snapshots, current, pinnedBy, showPins }: TableProps) =>
               </TableCell>
               <TableCell className="max-w-64">
                 <Badge variant="secondary">{t(SNAPSHOT_SOURCE_KEYS[snapshot.source])}</Badge>
+                <SharedSource snapshot={snapshot} className="block whitespace-normal" />
                 {snapshot.changeSetId && snapshot.changeSetTitle ? (
                   <Link
                     to="/changes/$changeSetId"

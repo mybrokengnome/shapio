@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { formatRelativeTime } from '@/helpers/formatDate';
 import { useActorLabel } from '../../Changes/hooks/useActorLabel';
 import type { ShipFlow } from '../hooks/useShipFlow';
+import { Pulled } from './Pulled';
+import { TargetMoved } from './TargetMoved';
 
 const NOTICE_KEYS = {
   NEW_FIELDS_AFTER_SHIP: 'changes.review.notices.newFieldsAfterShip',
@@ -24,12 +26,16 @@ type BannersProps = {
   showAcknowledgementHint: boolean;
 };
 
-/** In-place notices above the tabs: shipped (→ snapshot), failed, changed since you looked, and the rest. */
+/**
+ * In-place notices above the tabs: pulled from another instance, shipped (→ snapshot), failed, changed since
+ * you looked, a pull's entries changed here since, and the rest.
+ */
 export const Banners = ({ set, flow, notices, showAcknowledgementHint }: BannersProps) => {
   const { t } = useTranslation();
   const actorLabel = useActorLabel();
   return (
     <>
+      <Pulled set={set} />
       {set.status === 'shipped' && set.shippedSnapshot !== null ? (
         <Alert variant="success" role="status">
           <CheckCircle2 aria-hidden="true" />
@@ -72,6 +78,7 @@ export const Banners = ({ set, flow, notices, showAcknowledgementHint }: Banners
           </Button>
         </Alert>
       ) : null}
+      {flow.targetMoved ? <TargetMoved changeSetId={set.id} message={flow.targetMoved.message} /> : null}
       {showAcknowledgementHint && (flow.needsBreaking || flow.needsDestructive) && !flow.acknowledged ? (
         <Alert variant="warning" role="status">
           <AlertTriangle aria-hidden="true" />

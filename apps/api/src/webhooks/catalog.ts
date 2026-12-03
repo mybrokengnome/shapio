@@ -1,5 +1,6 @@
 import { MEDIA_EVENTS } from '../constants/media.js';
 import { CHANGE_SET_EVENTS, DEPLOYMENT_EVENTS } from '../constants/publishing.js';
+import { SHARED_ENTRIES_CHANGED_EVENT } from '../constants/sharedEntries.js';
 
 /**
  * Every event a webhook can subscribe to, as written to the outbox by the services that cause them. A
@@ -28,6 +29,9 @@ export const WEBHOOK_EVENT_CATALOG: readonly WebhookEventType[] = [
   ...group('deployment', Object.values(DEPLOYMENT_EVENTS)),
   // A workspace's own settings changed (its SEO defaults): websites that render them rebuild or revalidate.
   ...group('site', ['site.updated']),
+  // A home workspace's shared entries changed: this workspace took a snapshot number that reads them (plan
+  // shared-content, D4). Payload `{ home: { id, key }, homeSnapshot, snapshot, models: [{ modelKey, routeKey }] }`.
+  ...group('shared_entries', [SHARED_ENTRIES_CHANGED_EVENT]),
 ];
 
 /** Sent by "Send test"; never produced by the outbox. */

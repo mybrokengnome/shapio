@@ -126,14 +126,31 @@ export const describeDefinition = (schema: Exported, found: ExportedDefinition) 
   };
 };
 
+/** The home workspace (key and name) of each model that has one, by definition ID. */
+export type HomesById = ReadonlyMap<string, { key: string; name: string }>;
+
+/**
+ * The home workspaces of the workspace's models (`admin.models.list` carries them; the pull format does not).
+ * A kind shows its root's.
+ */
+export const readHomes = async (client: ShapioClient): Promise<HomesById> => {
+  const models = await client.admin.models.list();
+  return new Map(
+    models.flatMap((item) =>
+      item.home ? [[item.definition.id, { key: item.home.key, name: item.home.name }] as const] : [],
+    ),
+  );
+};
+
 /**
  * A one-line summary per definition, for listings that should not carry every field's settings. Fields are
  * the effective ones: a type that extends another lists its parent's first, each with `inheritedFrom`. An
  * interface's fields are its contract; it lists its members, and a type the interfaces it implements.
  */
-export const summarizer = (schema: Exported) => {
+export const summarizer = (schema: Exported, homes: HomesById = new Map()) => {
   const index = indexSchema(schema);
   return ({ definition, version, site }: ExportedDefinition) => {
+    const home = homes.get(definition.id);
     const parent = isModelDefinition(definition) ? definition.extends : undefined;
     const implemented = implementedApiKeys(index, definition);
     return {
@@ -148,6 +165,8 @@ export const summarizer = (schema: Exported) => {
       ...(parent === undefined ? {} : { extends: apiKeyIn(index, parent) }),
       ...(implemented.length === 0 ? {} : { implements: implemented }),
       ...(isInterfaceDefinition(definition) ? { members: memberApiKeys(index, definition) } : {}),
+      /** The home workspace of a shared type's entries (shared entries), when it has one. */
+      ...(home ? { home } : {}),
       label: definition.label,
       version,
       fields: [

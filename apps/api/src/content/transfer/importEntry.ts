@@ -18,7 +18,7 @@ import { syncEntryUniqueValues, syncHeadDerivations, type WriteContext } from '.
 import { assertTargets } from '../write/references.js';
 import { runEntryWrite } from '../write/transaction.js';
 import { assertBundleItemIds } from './bundleItemIds.js';
-import { classifyEntry, revisionIdsOf } from './classify.js';
+import { classifyEntry, homedElsewhere, revisionIdsOf, SHARED_ENTRY_HOME_DETAIL } from './classify.js';
 import type { EntryRecord, HeadRecordInBundle } from './format.js';
 
 /**
@@ -177,6 +177,11 @@ export const importEntry = async (
   if (!model) {
     throw unknownModel(entry);
   }
+  // Shared entries are imported into their home only (plan shared-content D9): refused before any row is
+  // written, so no entry row of a homed type ever lands in another workspace.
+  if (homedElsewhere(snapshot.homeOf, entry.modelId, context.siteId)) {
+    throw entryConflict(entry.id, 'sharedEntryHome', SHARED_ENTRY_HOME_DETAIL);
+  }
   // Item IDs are taken as the bundle states them, or the entry is refused (never renewed by position).
   assertBundleItemIds(model, entry, componentLookupOf(model.components));
   const validated = validateHeads(snapshot, model, entry);
@@ -191,7 +196,11 @@ export const importEntry = async (
     }
     const heads = await transferImportRepository.lockHeads(entry.id, trx);
     const revisionEntries = await transferImportRepository.findRevisionEntries(revisionIdsOf(entry), trx);
-    const classification = classifyEntry(entry, target, heads, { siteId: context.siteId, revisionEntries });
+    const classification = classifyEntry(entry, target, heads, {
+      siteId: context.siteId,
+      revisionEntries,
+      homeOf: snapshot.homeOf,
+    });
     if (classification.kind === 'conflict') {
       throw entryConflict(entry.id, classification.reason, classification.detail);
     }
@@ -203,6 +212,8 @@ export const importEntry = async (
       {
         relations: validated.flatMap(({ outcome }) => outcome.relations),
         media: validated.flatMap(({ outcome }) => outcome.media),
+        // A link to a shared entry is valid when the entry is in its home here (plan shared-content D8, D9).
+        homeOf: snapshot.homeOf,
       },
       context.siteId,
     );

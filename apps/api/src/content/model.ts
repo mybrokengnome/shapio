@@ -1,4 +1,5 @@
 import {
+  ANY_TARGET,
   embeddedComponentIds,
   isComponentDefinition,
   isInterfaceDefinition,
@@ -40,6 +41,13 @@ export type ContentModel = {
    * API IDs, root first. Set by the resolvers here; absent on models built by hand.
    */
   route?: ModelRoute;
+  /**
+   * The family roots with a home workspace that the model's relation fields (its own and its components') may
+   * point at, with that home (plan shared-content, D8). A write from another workspace holds their shared
+   * locks and re-checks their homes, so a home cannot be cleared while a link to it is being written. Absent
+   * when there are none.
+   */
+  homedTargets?: ReadonlyMap<string, string>;
 };
 
 /**
@@ -91,18 +99,57 @@ const ancestorsOf = (snapshot: SchemaById, definition: ResolvedModelDefinition):
     }),
   );
 
+/** `ContentModel.homedTargets`: the homed roots a relation of these fields may target (any kind of them). */
+const homedTargetsOf = (
+  snapshot: SchemaById,
+  definition: ResolvedModelDefinition,
+  components: ContentModel['components'],
+): ReadonlyMap<string, string> | undefined => {
+  if (snapshot.homedModelIds.size === 0) {
+    return undefined;
+  }
+  const fields = [
+    ...definition.fields,
+    ...[...components.values()].flatMap((component) => component.definition.fields),
+  ];
+  const homed = new Map<string, string>();
+  for (const field of fields) {
+    if (field.type !== 'relation') {
+      continue;
+    }
+    const target = field.settings.target;
+    const contract = snapshot.byId.get(target)?.definition;
+    const candidates =
+      target === ANY_TARGET
+        ? [...snapshot.homedModelIds]
+        : contract && isInterfaceDefinition(contract)
+          ? snapshot.implementedBy(target)
+          : [target];
+    for (const id of candidates) {
+      const home = snapshot.homeOf(id);
+      if (home !== null) {
+        homed.set(snapshot.rootOf(id), home);
+      }
+    }
+  }
+  return homed.size > 0 ? homed : undefined;
+};
+
 const toContentModel = (
   snapshot: SchemaById,
   active: ActiveDefinition & { definition: ModelDefinition },
 ): ContentModel => {
   const definition = snapshot.resolve(active.definition.id) as ResolvedModelDefinition;
+  const components = collectComponents(snapshot, definition);
+  const homedTargets = homedTargetsOf(snapshot, definition, components);
   return {
     definition,
     version: active.version,
     revisionId: active.revisionId,
     ancestors: ancestorsOf(snapshot, definition),
-    components: collectComponents(snapshot, definition),
+    components,
     route: modelRouteOf(snapshot, definition),
+    ...(homedTargets ? { homedTargets } : {}),
   };
 };
 

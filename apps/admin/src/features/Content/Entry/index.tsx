@@ -29,6 +29,7 @@ import { useDocumentShortcuts } from './hooks/useDocumentShortcuts';
 import { useEntryDocument } from './hooks/useEntryDocument';
 import { useEntryHeartbeat } from './hooks/useEntryHeartbeat';
 import { useLinkedValue } from './hooks/useLinkedValue';
+import { useOtherWorkspaceLinkNote } from './hooks/useOtherWorkspaceLinkNote';
 import { usePreflightFlow } from './hooks/usePreflightFlow';
 import { useRevealField } from './hooks/useRevealField';
 import { useRevealLinkedValue } from './hooks/useRevealLinkedValue';
@@ -113,6 +114,11 @@ export const EntryDocument = ({
     dirty,
     canUpdate: permissions.canUpdate,
   });
+  const { linkNote } = useOtherWorkspaceLinkNote(
+    model.apiKey,
+    model.id,
+    mode.kind === 'edit' ? (entryId ?? undefined) : undefined,
+  );
   // `?revision=` (Snapshots → Timeline, "Open this version") opens the history at that revision.
   const { revision: linkedRevision } = useSearch({ strict: false });
   const [historyOpen, setHistoryOpen] = useState(linkedRevision !== undefined);
@@ -314,6 +320,7 @@ export const EntryDocument = ({
                     ) : null
                   }
                   referrers={lifecycle.referrers}
+                  otherWorkspaceLinks={lifecycle.otherWorkspaceLinks}
                   models={schema.models}
                   onDismissReferrers={lifecycle.clearReferrers}
                   outdated={
@@ -371,6 +378,7 @@ export const EntryDocument = ({
               mode.kind === 'edit' ? (
                 <DangerZone
                   title={heading}
+                  linkNote={linkNote}
                   onUnpublish={canPublish && live ? publishing.unpublish : undefined}
                   onDuplicate={
                     model.kind === 'collection' && permissions.canCreate

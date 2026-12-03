@@ -174,6 +174,10 @@ export const GROUPS: ReadonlyArray<{ title: string; keys: readonly string[] }> =
     ],
   },
   {
+    title: 'Pulling change sets from an environment',
+    keys: ['PROMOTION_MAX_BUNDLE_BYTES', 'PROMOTION_RATE_LIMIT_MAX'],
+  },
+  {
     title: 'GraphQL',
     keys: [
       'GRAPHQL_ENABLED',

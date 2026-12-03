@@ -1,5 +1,6 @@
 import type { Transaction } from 'kysely';
 import { JOB_PRIORITY } from '../constants/jobPriorities.js';
+import { PROMOTION_ERRORS } from '../constants/promotion.js';
 import { CHANGE_SET_EVENTS, PUBLICATION_JOB_MAX_ATTEMPTS, PUBLISHING_JOBS } from '../constants/publishing.js';
 import type { DB } from '../db/types.js';
 import { ensureQueuedRun } from '../deployments/runs.js';
@@ -30,6 +31,8 @@ import { changeSetNotFound } from '../services/changeSetViews.js';
 import { publicationItemsOf, type ShipPlan } from './changeSetPrepare.js';
 import { describePublicationError } from './failures.js';
 import { adminIdOf, tokenIdOf } from './principals.js';
+import { createPulledEntries } from './promotionEntries.js';
+import { createPulledMedia } from './promotionMedia.js';
 import {
   PublicationItemError,
   runPublicationBatchInTransaction,
@@ -215,6 +218,10 @@ const markShipped = async (
       schemaVersion: outcome.schemaVersion,
       schemaItems: outcome.schemaItems,
       items: outcome.results.map(({ entryId, locale, action }) => ({ entryId, locale, action })),
+      // Pulled items that published while the entry's draft stayed as it was (plan promotion §5.3).
+      draftKept: outcome.results
+        .filter((result) => result.draftKept)
+        .map(({ entryId, locale }) => ({ entryId, locale })),
     },
   });
   await auditChangeSet(trx, context, row.id, 'change_set.ship', {
@@ -242,15 +249,21 @@ const shipContent = async (
   // After a schema flip, the set's site's view of the schema that just became active.
   const snapshot =
     half.schemaVersion === null ? context.snapshot : (await readSnapshot(trx)).forSite(context.site.id);
+  // What a pulled set creates gets its rows now: after the schema step, before the items publish (media first,
+  // so the entries' media fields find their assets).
+  await createPulledMedia(context, trx, row);
+  const entryItems = await createPulledEntries({ ...context, snapshot }, trx, input.entryItems);
   const results =
-    input.entryItems.length === 0
+    entryItems.length === 0
       ? []
       : await runPublicationBatchInTransaction(
           { ...context, snapshot },
           trx,
-          publicationItemsOf(input.entryItems, input.expectedDraftVersions),
+          publicationItemsOf(entryItems, input.expectedDraftVersions),
           'change_set',
           half.seq,
+          // Pulled items check the state before this transaction, under the schema active then.
+          { preShipSnapshot: context.snapshot },
         );
   const seq = await half.seq.next();
   await markShipped(context, trx, row, {
@@ -407,6 +420,8 @@ export const recordShipFailure = async (
 /** Errors an interactive ship reports as a refusal (409) instead of failing the set: nothing went wrong yet. */
 const REFUSALS: ReadonlySet<string> = new Set([
   'CHANGE_SET_STALE',
+  // A pulled item's target moved since the pull (plan promotion §5.1): the set stays open to be re-pulled.
+  PROMOTION_ERRORS.targetMoved,
   'CHANGE_SET_NOT_APPROVED',
   'CHANGE_SET_APPROVAL_STALE',
   'SCHEMA_VERSION_CONFLICT',

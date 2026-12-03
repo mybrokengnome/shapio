@@ -10,9 +10,16 @@ import type { ContentServiceContext } from './contentAccess.js';
  * The publication snapshot ledger of the request's site for the Snapshots page (numbers are per site, sites
  * plan §H): every snapshot number with why it was taken, who took it, the schema version live with it, how
  * many (entry, locale) publications changed and the deployment runs pinned to it. A snapshot taken because a
- * change set on another site converted this site's content names that set and its site.
+ * change set on another site converted this site's content names that set and its site. A number that
+ * links home workspaces of shared entries names each and the home number it reads at.
  */
 export type SnapshotChangeSetView = { id: string; title: string; site: { id: string; key: string } };
+
+/**
+ * The home workspace a `shared` number links to (plan shared-content, D3): the home's number it reads shared
+ * entries at. `key` and `name` are null once the home was deleted.
+ */
+export type SnapshotHomeView = { id: string; key: string | null; name: string | null; snapshot: number };
 
 export type SnapshotView = {
   seq: number;
@@ -22,6 +29,12 @@ export type SnapshotView = {
   changeSetId: string | null;
   changeSetTitle: string | null;
   changeSet: SnapshotChangeSetView | null;
+  /**
+   * The home workspaces this number reads shared entries from, with the home number of each: the home whose
+   * shared entries changed on a `shared` number, or every home a workspace's first number after it appeared
+   * links. Empty for most numbers.
+   */
+  homes: SnapshotHomeView[];
   actor: { type: string; id: string | null; name: string | null };
   changedEntries: number;
   deploymentRuns: Array<{ id: string; connectionId: string; status: string }>;
@@ -39,6 +52,12 @@ const toView = (row: SnapshotRow, changeSets: ChangeSetsById): SnapshotView => {
     changeSetId: row.change_set_id,
     changeSetTitle: changeSet?.title ?? null,
     changeSet,
+    homes: row.homes.map((home) => ({
+      id: home.id,
+      key: home.key,
+      name: home.name,
+      snapshot: Number(home.seq),
+    })),
     actor: { type: row.actor_type ?? 'system', id: row.actor_id, name: row.actor_name },
     changedEntries: Number(row.changed_entries),
     deploymentRuns: row.deployment_runs,

@@ -1,4 +1,4 @@
-import type { ChangeSetReview } from '@shapio/client';
+import type { ChangeSetReview, NotRestorableReason } from '@shapio/client';
 import { Link } from '@tanstack/react-router';
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +24,8 @@ const NOT_RESTORABLE_KEYS = {
   invalid: 'changes.review.notRestorable.invalid',
   unique_conflict: 'changes.review.notRestorable.unique_conflict',
   kind_changed: 'changes.review.notRestorable.kind_changed',
-} as const;
+  sharedEntry: 'changes.review.notRestorable.sharedEntry',
+} as const satisfies Record<NotRestorableReason, string>;
 
 type ChecksTabProps = { review: ChangeSetReview; flow: ShipFlow };
 
@@ -78,7 +79,8 @@ export const ChecksTab = ({ review, flow }: ChecksTabProps) => {
           <ul className="space-y-3">
             {invalidEntries.map((entry) => (
               <li key={entry.itemId} className="space-y-1 text-sm">
-                {entry.modelKey ? (
+                {/* A pulled entry the ship creates has no editor page yet. */}
+                {entry.modelKey && !entry.newEntry ? (
                   <Link
                     to="/content/$modelKey/$entryId"
                     params={{ modelKey: entry.modelKey, entryId: entry.entryId }}

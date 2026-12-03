@@ -54,12 +54,24 @@ export type FieldIndexDefinition = {
   numericString: boolean;
 };
 
-/** The snapshot CTE's inputs (`compile.ts`): one model, or every member of a family read (as literals). */
-export type SnapshotSource = {
-  name: string;
+/**
+ * One workspace's published revisions as of one of its numbers: one model, or every member of a family read
+ * (as literals) that is read from there.
+ */
+export type SnapshotArm = {
   siteId: string;
   modelIds: readonly RawBuilder<unknown>[];
   seq: number;
+};
+
+/**
+ * The snapshot CTE's inputs (`compile.ts`): one arm per (workspace, number) the read's members come from. A
+ * read of one workspace has one; a read that includes shared entries (plan shared-content, D3) adds one per
+ * home, at the home's number the reader's number links to. Never empty.
+ */
+export type SnapshotSource = {
+  name: string;
+  arms: readonly SnapshotArm[];
 };
 
 /**
@@ -122,10 +134,13 @@ export type ContentSqlDialect = {
     direction: 'asc' | 'desc',
     nullable: boolean,
   ) => RawBuilder<unknown>;
-  /** `with <name> as (published revisions of the models as of the sequence) ` (note the trailing space). */
+  /**
+   * `with <name> as (published revisions of each arm's models as of its sequence, unioned) ` (note the
+   * trailing space).
+   */
   snapshotCte: (source: SnapshotSource) => RawBuilder<unknown>;
-  /** The SELECT of `snapshotCte`, for a FROM item (a relation's target model, read as of the same sequence). */
-  snapshotRows: (source: Omit<SnapshotSource, 'name'>) => RawBuilder<unknown>;
+  /** The SELECT of one arm, for a FROM item (a relation's target model, read as of the same sequence). */
+  snapshotRows: (arm: SnapshotArm) => RawBuilder<unknown>;
   /** The IDs a top-level relation or media field stores (`list`: an array of IDs; else one ID). */
   referenceIds: (fieldId: string, list: boolean) => ReferenceIds;
 

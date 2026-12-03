@@ -253,10 +253,14 @@ const planAssets = async (acc: Accumulator, siteId: string, assets: readonly Med
 
 type PlannedEntry = { entry: EntryRecord; classification: EntryClassification };
 
-/** Classifies entries against the target site in a few queries per batch (`importEntry` re-checks each one). */
+/**
+ * Classifies entries against the target site in a few queries per batch (`importEntry` re-checks each one).
+ * `homeOf`: the target's home workspace of each model; an entry of a type homed elsewhere is `sharedEntryHome`.
+ */
 export const classifyEntries = async (
   siteId: string,
   entries: readonly EntryRecord[],
+  homeOf?: (modelId: string) => string | null,
 ): Promise<PlannedEntry[]> => {
   const ids = entries.map((entry) => entry.id);
   const targets = new Map((await transferImportRepository.findEntries(ids)).map((row) => [row.id, row]));
@@ -267,6 +271,7 @@ export const classifyEntries = async (
     classification: classifyEntry(entry, targets.get(entry.id), heads.get(entry.id) ?? [], {
       siteId,
       revisionEntries,
+      ...(homeOf ? { homeOf } : {}),
     }),
   }));
 };
@@ -277,9 +282,10 @@ const planEntries = async (
   entries: readonly EntryRecord[],
   modelKey: (modelId: string) => string | undefined,
   knownLocale: (code: string) => boolean,
+  homeOf: (modelId: string) => string | null,
 ) => {
   const totals = acc.diff.entries;
-  for (const { entry, classification } of await classifyEntries(siteId, entries)) {
+  for (const { entry, classification } of await classifyEntries(siteId, entries, homeOf)) {
     acc.entryIds.add(entry.id);
     acc.config.entryModelIds.add(entry.modelId);
     const model = modelKey(entry.modelId);
@@ -346,7 +352,15 @@ const scanBundle = async (context: SchemaServiceContext, input: Readable, acc: A
       await planAssets(acc, siteOf(context), assets.splice(0));
     }
     if (entries.length >= BATCH / 2 || (force && entries.length > 0)) {
-      await planEntries(acc, siteOf(context), entries.splice(0), modelKey, knownLocale);
+      // Homes are this instance's (an import never sets one), so the target's schema decides them.
+      await planEntries(
+        acc,
+        siteOf(context),
+        entries.splice(0),
+        modelKey,
+        knownLocale,
+        context.snapshot.homeOf,
+      );
     }
   };
   for await (const { record } of readBundle(input)) {

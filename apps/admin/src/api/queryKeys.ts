@@ -7,6 +7,8 @@ import type {
   DeploymentRunQuery,
   JobQuery,
   MediaAssetQuery,
+  PromotionOverwrite,
+  PromotionQuery,
   ScheduleQuery,
 } from '@shapio/client';
 
@@ -87,6 +89,8 @@ export const queryKeys = {
       ['content', modelKey, 'revisions', id, locale ?? null] as const,
     revision: (modelKey: string, id: string, revisionId: string) =>
       ['content', modelKey, 'revision', id, revisionId] as const,
+    /** Who links to an entry (a shared entry's confirmations in its home count other workspaces' links). */
+    referrers: (modelKey: string, id: string) => ['content', modelKey, 'referrers', id] as const,
     /** A kind change's dry run (the fields it would drop) at the draft version the editor saw. */
     kindChange: (
       modelKey: string,
@@ -165,6 +169,22 @@ export const queryKeys = {
   /** Custom field editors installed in the project (read once per session). */
   editorManifest: ['extensions', 'editors'] as const,
   extensionThemes: ['extensions', 'themes'] as const,
+  /** Upstream instances this workspace pulls change sets from (plan promotion), their incoming sets and dry runs. */
+  environments: {
+    all: ['environments'] as const,
+    list: ['environments', 'list'] as const,
+    incoming: (id: string, cursor: string | undefined) =>
+      ['environments', id, 'incoming', cursor ?? null] as const,
+    /** A dry run against the target as it is now, with the overwrite choices made; never kept (`staleTime: 0`). */
+    dryRun: (id: string, changeSetId: string, overwrite: readonly PromotionOverwrite[]) =>
+      ['environments', id, 'dryRun', changeSetId, overwrite] as const,
+  },
+  /** Pulls: listed per environment or per arrived set, and one pull followed while it runs. */
+  promotions: {
+    all: ['promotions'] as const,
+    list: (query: PromotionQuery) => ['promotions', 'list', query] as const,
+    promotion: (id: string) => ['promotions', 'promotion', id] as const,
+  },
   /** Jobs, schedules, webhooks and deployments (package H). */
   publishing: {
     jobs: {

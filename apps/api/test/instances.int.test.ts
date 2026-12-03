@@ -92,6 +92,19 @@ describe('test instances with their own databases', { timeout: 120_000 }, () => 
     const [dev, staging, production] = instances.all as [TestInstance, TestInstance, TestInstance];
     expect(new Set(instances.all.map((instance) => instance.database.name)).size).toBe(3);
     expect(new Set(instances.all.map((instance) => instance.url)).size).toBe(3);
+    // Cloned from one template, yet each has its own item ID key and schema ID, like separate servers.
+    const identities = await Promise.all(
+      instances.all.map((instance) =>
+        instance.database.db
+          .selectFrom('system_versions')
+          .select(['item_id_key', 'schema_id'])
+          .executeTakeFirstOrThrow(),
+      ),
+    );
+    const keys = identities.map((identity) => identity.item_id_key);
+    expect(keys.every((key) => /^[0-9a-f]{64}$/.test(key ?? ''))).toBe(true);
+    expect(new Set(keys).size).toBe(3);
+    expect(new Set(identities.map((identity) => identity.schema_id)).size).toBe(3);
 
     const created = await dev.client.post('/api/admin/models', {
       definition: {

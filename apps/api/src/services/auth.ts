@@ -23,10 +23,12 @@ import * as adminRolesRepository from '../repositories/adminRoles.js';
 import * as adminSessionsRepository from '../repositories/adminSessions.js';
 import * as adminUsersRepository from '../repositories/adminUsers.js';
 import * as passwordResetsRepository from '../repositories/passwordResets.js';
+import type { SchemaById } from '../schema/snapshot.js';
 import type { ActorContext, ClientInfo, SiteRef } from './actorContext.js';
 import { createSession, type IssuedSession } from './adminSessions.js';
 import { normalizeEmail, toAdminUserView, type AdminUserView } from './adminUsers.js';
 import { recordAudit } from './audit.js';
+import { homedElsewhere } from './contentAccess.js';
 import {
   countSites,
   getSiteSummary,
@@ -144,18 +146,31 @@ export type MeView = {
   modelPermissions: Record<string, ContentAction[]>;
 };
 
+/**
+ * Entry actions on a model homed in another workspace (plan shared-content, D5): only `read`, whatever the
+ * roles say, as the content services enforce. Schema actions stay: the definition is shared.
+ */
+const ENTRY_WRITE_ACTIONS: ReadonlySet<ContentAction> = new Set(['create', 'update', 'delete', 'publish']);
+
+/** The models of the request's schema view, with where their entries live (`homeOf`). */
+export type MeModels = { ids: readonly string[]; homeOf: SchemaById['homeOf'] };
+
 /** The content actions this admin may perform on each model (the evaluator caches grants per request). */
 const modelPermissionsOf = async (
   principal: AdminPrincipal,
   permissions: PermissionEvaluator,
-  modelIds: readonly string[],
+  models: MeModels,
+  siteId: string,
 ): Promise<Record<string, ContentAction[]>> => {
   const entries = await Promise.all(
-    modelIds.map(async (modelId) => {
+    models.ids.map(async (modelId) => {
+      const actions = homedElsewhere(models, siteId, modelId)
+        ? CONTENT_ACTIONS.filter((action) => !ENTRY_WRITE_ACTIONS.has(action))
+        : CONTENT_ACTIONS;
       const policies = await Promise.all(
-        CONTENT_ACTIONS.map((action) => permissions.evaluate(principal, { action, modelId })),
+        actions.map((action) => permissions.evaluate(principal, { action, modelId })),
       );
-      return [modelId, CONTENT_ACTIONS.filter((_action, index) => policies[index]?.allowed)] as const;
+      return [modelId, actions.filter((_action, index) => policies[index]?.allowed)] as const;
     }),
   );
   return Object.fromEntries(entries.filter(([, actions]) => actions.length > 0));
@@ -175,7 +190,7 @@ export const getMe = async (
   principal: AdminPrincipal,
   site: SiteRef,
   permissions: PermissionEvaluator,
-  modelIds: readonly string[],
+  models: MeModels,
 ): Promise<MeView> => {
   const user = await adminUsersRepository.findSummaryById(principal.adminUserId);
   if (!user) {
@@ -211,7 +226,7 @@ export const getMe = async (
         (networkPermissions as readonly string[]).includes(action) ||
         (sitePermissions as readonly string[]).includes(action),
     ),
-    modelPermissions: await modelPermissionsOf(principal, permissions, modelIds),
+    modelPermissions: await modelPermissionsOf(principal, permissions, models, site.id),
   };
 };
 

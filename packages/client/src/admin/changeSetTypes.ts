@@ -1,5 +1,6 @@
 import type { DataType, SchemaDefinition } from '@shapio/schema';
 import type { ApprovalStage } from './approvalTypes.js';
+import type { PromotedFrom } from './promotionTypes.js';
 import type { DeploymentRunStatus, Page, PublicationAction } from './publishingTypes.js';
 import type {
   ChangePlan,
@@ -50,6 +51,11 @@ export type ChangeSetEntryItem = {
   sourceRevisionId: string | null;
   status: ChangeSetItemStatus;
   error: string | null;
+  /**
+   * A pulled item whose entry does not exist here yet: the ship creates it with `entryId`. Until then there is
+   * no entry to open.
+   */
+  newEntry: boolean;
 };
 
 export type ChangeSetSchemaItem = {
@@ -159,6 +165,8 @@ export type ChangeSetSummary = {
   updatedAt: string;
   version: number;
   approval: ChangeSetApprovalSummary;
+  /** A set pulled from another instance: its origin and every hop since; null for every other set. */
+  promotedFrom: PromotedFrom | null;
 };
 
 export type ChangeSet = Omit<ChangeSetSummary, 'approval'> & {
@@ -259,6 +267,18 @@ export type ReviewEntryItem = {
   sourceRevisionId: string | null;
   /** Send back in `ship.itemVersions` (strict ship). Null when the item does not publish the draft. */
   draftVersion: number | null;
+  /**
+   * The item came with a set pulled from another instance: it publishes the data it carries, not a draft, and
+   * ships only while this workspace still holds the state it expects.
+   */
+  pulled: boolean;
+  /** A pulled item whose entry the ship creates (see `ChangeSetEntryItem.newEntry`). */
+  newEntry: boolean;
+  /**
+   * A pulled item that overwrites changes made in this workspace: the puller chose the upstream's version in the
+   * dry run, so the ship replaces what this workspace has for the entry's locale.
+   */
+  overwrites: boolean;
   liveState: 'unpublished' | 'published' | 'modified' | 'missing';
   fields: FieldDiff[];
   issues: ReviewIssue[];
@@ -298,6 +318,8 @@ export const NOT_RESTORABLE_REASONS = [
   'invalid',
   'unique_conflict',
   'kind_changed',
+  /** A home workspace's shared entry, listed on a workspace that reads it: restore it in its home. */
+  'sharedEntry',
 ] as const;
 export type NotRestorableReason = (typeof NOT_RESTORABLE_REASONS)[number];
 
@@ -370,8 +392,12 @@ export type ChangeSetTimelineEvent = {
   message: string | null;
   snapshot: number | null;
   deploymentRunId: string | null;
-  /** `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship. */
-  item: { entryId: string; locale: string; fromVersion: number; toVersion: number } | null;
+  /**
+   * `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship (with the
+   * versions). `item.draftKept`: the entry whose draft stayed as it was when a pulled item published (versions
+   * null).
+   */
+  item: { entryId: string; locale: string; fromVersion: number | null; toVersion: number | null } | null;
   /** Approval rows: the round, the stage and, for a sign-off, k of required. */
   approval: {
     round: number | null;
@@ -403,6 +429,8 @@ export const SNAPSHOT_SOURCES = [
   'conversion',
   'import',
   'kind_change',
+  /** Taken because a home workspace's shared entries changed (see `Snapshot.home`). */
+  'shared',
   'legacy',
 ] as const;
 export type SnapshotSource = (typeof SNAPSHOT_SOURCES)[number];
@@ -413,6 +441,11 @@ export type Snapshot = {
   source: SnapshotSource;
   changeSetId: string | null;
   changeSetTitle: string | null;
+  /**
+   * On `shared` numbers: the home workspace whose shared entries changed and the home's snapshot number this
+   * one reads them at (`key` and `name` null once the home was deleted); null otherwise.
+   */
+  home: { id: string; key: string | null; name: string | null; snapshot: number } | null;
   /** `name`: the admin's or token's name; null for the system, or once the admin or token is deleted. */
   actor: { type: string; id: string | null; name: string | null };
   changedEntries: number;

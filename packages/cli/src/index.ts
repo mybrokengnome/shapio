@@ -1,5 +1,8 @@
+import { environmentsCommand } from './commands/environments/index.js';
 import { exportCommand } from './commands/export/index.js';
 import { importCommand } from './commands/import/index.js';
+import { incomingCommand } from './commands/incoming/index.js';
+import { pullCommand } from './commands/pull/index.js';
 import { schemaCommand } from './commands/schema/index.js';
 import { statusCommand } from './commands/status.js';
 import { typesCommand } from './commands/types/index.js';
@@ -16,6 +19,9 @@ export const REMOTE_COMMANDS: Readonly<Record<string, CliCommand>> = {
   types: typesCommand,
   export: exportCommand,
   import: importCommand,
+  environments: environmentsCommand,
+  incoming: incomingCommand,
+  pull: pullCommand,
 };
 
 export { UsageError } from './helpers/usageError.js';

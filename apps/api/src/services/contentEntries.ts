@@ -57,7 +57,6 @@ import * as entriesRepository from '../repositories/entries.js';
 import * as entryHeadsRepository from '../repositories/entryHeads.js';
 import type { HeadRecord } from '../repositories/entryHeads.js';
 import * as publicationsRepository from '../repositories/publications.js';
-import * as relationEdgesRepository from '../repositories/relationEdges.js';
 import * as uniqueValuesRepository from '../repositories/uniqueValues.js';
 import { actorColumns } from '../schema/planner/actor.js';
 import {
@@ -71,6 +70,7 @@ import {
 } from './contentAccess.js';
 import { auditPublished, publishLocalesInTransaction } from './contentPublishing.js';
 import { viewAfterWrite, type AdminEntryView } from './contentReads.js';
+import { referrersOf } from './contentReferrers.js';
 import * as mediaReferencesService from './mediaReferences.js';
 
 /** The publication sequence of an entry write that publishes (models without drafts publish on save). */
@@ -538,7 +538,14 @@ export const writeEntryUpdate = async (
       });
   // Targets and assets the server put back that are deleted are dropped, never kept (`withoutDeadPutBackTargets`).
   // Only the document that will be stored is validated, once: `max`, `min` and required see exactly it.
-  const live = await withoutDeadPutBackTargets(trx, model, patch, sent, context.site.id);
+  const live = await withoutDeadPutBackTargets(
+    trx,
+    model,
+    patch,
+    sent,
+    context.site.id,
+    context.snapshot.homeOf,
+  );
   const toStore = applyPatch(before, live.data);
   // Whether the save changes anything: what will be stored against the stored draft, both with every item's ID
   // (items the body left out, or sent back, of an entry saved before item IDs carry the IDs a read derives for them
@@ -749,6 +756,18 @@ export const restoreRevision = async (
   return viewAfterWrite(context, model, policy, id, targetLocale);
 };
 
+/**
+ * Delete protection: refused (409 `ENTRY_REFERENCED`) while any live entry links here. Referrers in the entry's
+ * own workspace are listed; those in other workspaces (links to a shared entry, plan shared-content D6) are
+ * counted only, per workspace only for a caller who sees every workspace.
+ */
+const assertNotReferenced = async (context: ContentServiceContext, id: string, trx: Transaction<DB>) => {
+  const { referrers, otherWorkspaces } = await referrersOf(context, id, 10, trx);
+  if (referrers.length > 0 || otherWorkspaces.entries > 0) {
+    throw entryReferenced(referrers, otherWorkspaces);
+  }
+};
+
 /** Soft-deletes an entry: heads, edges and registry rows go; revisions stay as history. */
 export const deleteEntry = async (
   context: ContentServiceContext,
@@ -764,17 +783,7 @@ export const deleteEntry = async (
       await entriesRepository.lockLive(id, model.definition.id, context.site.id, trx),
       id,
     );
-    const referrers = await relationEdgesRepository.findReferrers(id, 10, trx);
-    if (referrers.length > 0) {
-      throw entryReferenced(
-        referrers.map((row) => ({
-          entryId: row.source_entry_id,
-          modelId: row.model_id,
-          locale: row.locale,
-          state: row.state,
-        })),
-      );
-    }
+    await assertNotReferenced(context, id, trx);
     const hook = { trx, site: context.site, model, entryId: id, locale: null, actor: context.actor };
     await context.hooks.run('beforeDelete', hook);
     const wasPublished = await publicationsRepository.hasOpen(id, trx);

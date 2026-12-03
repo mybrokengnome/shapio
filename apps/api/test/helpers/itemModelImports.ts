@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createContentPorts } from '../../src/content/ports.js';
 import { createTransferJobHandlers } from '../../src/content/transfer/job.js';
-import { createJobHandlers } from '../../src/jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from '../../src/jobs/handlers/index.js';
 import { createWorker } from '../../src/jobs/worker.js';
 import { createMediaJobHandlers } from '../../src/media/jobs.js';
 import { createSchemaJobHandlers } from '../../src/schema/planner/changeJob.js';
@@ -23,6 +23,7 @@ export const importBundle = async (w: World, bundle: string): Promise<string> =>
       ...createTransferJobHandlers({ db: w.db, storage: w.testApp.app.mediaStorage }),
       ...createMediaJobHandlers({ db: w.db, storage: w.testApp.app.mediaStorage }),
       ...createSchemaJobHandlers({ db: w.db, ports: createContentPorts(w.db) }),
+      ...createSharedEntriesJobHandlers({ db: w.db }),
     ]),
     workerId: `item-model-${randomUUID()}`,
     concurrency: 1,

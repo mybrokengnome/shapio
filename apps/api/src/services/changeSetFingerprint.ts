@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Kysely, Transaction } from 'kysely';
+import { canonicalJson } from '../content/itemIds.js';
 import type { DB } from '../db/types.js';
 import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
 import type { ChangeSetRow } from '../repositories/changeSets.js';
@@ -11,7 +12,8 @@ import * as schemaDraftsRepository from '../repositories/schemaDrafts.js';
  * scheduling, the approval itself), while an entry's draft can change without touching the set at all.
  *
  * - Open form (every status but `shipped`): each item's ID, action and source revision, the current draft
- *   version of each item that publishes the entry's draft, and each schema draft's ID and row version.
+ *   version of each item that publishes the entry's draft, and each schema draft's ID and row version. A
+ *   pulled set's item (plan promotion §5) publishes no draft: it counts by the hash of what it carries.
  * - Shipped form: each item's ID, action and source revision, and the snapshot the set went live in. It reads
  *   nothing that can change after the ship, so a shipped set's approval never goes stale.
  */
@@ -22,6 +24,8 @@ export type FingerprintItem = {
   source_revision_id: string | null;
   entry_id: string | null;
   locale: string | null;
+  /** A pulled item's data and expected state (`change_set_items.promotion`); null on every other item. */
+  promotion?: unknown;
 };
 
 export type DraftVersion = { entry_id: string; locale: string; version: number };
@@ -33,9 +37,22 @@ const hash = (value: unknown) => `sha256:${createHash('sha256').update(JSON.stri
 const byId = <T extends { id: string }>(rows: readonly T[]) =>
   [...rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-/** An item publishes the entry's current draft (not a fixed revision, not an unpublish). */
+const isPromotion = (item: FingerprintItem) => item.promotion !== undefined && item.promotion !== null;
+
+/** An item publishes the entry's current draft (not a fixed revision, a pulled item or an unpublish). */
 const publishesDraft = (item: FingerprintItem) =>
-  item.kind === 'entry' && item.action === 'publish' && item.source_revision_id === null;
+  item.kind === 'entry' &&
+  item.action === 'publish' &&
+  item.source_revision_id === null &&
+  !isPromotion(item);
+
+/** What an item's open form pins besides its ID, action and source: the draft version, or a pulled item's data. */
+const pinnedOf = (item: FingerprintItem, versionOf: (item: FingerprintItem) => number | null) => {
+  if (isPromotion(item)) {
+    return `sha256:${createHash('sha256').update(canonicalJson(item.promotion)).digest('hex')}`;
+  }
+  return publishesDraft(item) ? versionOf(item) : null;
+};
 
 export const openFingerprint = (input: {
   items: readonly FingerprintItem[];
@@ -51,7 +68,7 @@ export const openFingerprint = (input: {
       item.id,
       item.action,
       item.source_revision_id,
-      publishesDraft(item) ? versionOf(item) : null,
+      pinnedOf(item, versionOf),
     ]),
     drafts: byId(input.drafts).map((draft) => [draft.id, draft.version]),
   });

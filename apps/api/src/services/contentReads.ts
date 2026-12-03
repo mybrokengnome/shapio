@@ -8,6 +8,7 @@ import {
   compileStatusCondition,
   type HeadQueryPlan,
   type HeadRow,
+  type MemberReads,
 } from '../content/compiler/compile.js';
 import { matchesNothing } from '../content/compiler/conditions.js';
 import { paginationMeta, toLimitOffset, type Pagination } from '../content/compiler/paginate.js';
@@ -15,8 +16,8 @@ import { parseContentQuery, type QueryDefinition } from '../content/compiler/par
 import { compileRowFilter, everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
 import { parseQueryTree } from '../content/compiler/querystring.js';
 import { compileOrderBy, defaultSortTerms } from '../content/compiler/sort.js';
-import type { ContentQuery } from '../content/compiler/types.js';
-import { entryLocaleNotFound, revisionNotFound } from '../content/errors.js';
+import { queryInvalid, type ContentQuery } from '../content/compiler/types.js';
+import { entryLocaleNotFound, entryNotFound, revisionNotFound } from '../content/errors.js';
 import {
   familyIdsOf,
   kindsMetaOf,
@@ -24,10 +25,18 @@ import {
   type KindMeta,
   type ReadMember,
 } from '../content/family.js';
+import { homeElsewhere, liveHomes } from '../content/homes.js';
 import { componentLookupOf } from '../content/itemIds.js';
 import { outdatedSharedLocales, readScopeFor } from '../content/locales.js';
 import { resolveModelById, type ContentModel } from '../content/model.js';
-import { planMembers, projectMemberRows, projectRows, type ReadEnvironment } from '../content/read.js';
+import {
+  fetchFamilyHeadsByIds,
+  homesOf,
+  planMembers,
+  projectMemberRows,
+  projectRows,
+  type ReadEnvironment,
+} from '../content/read.js';
 import { visibleReferenceFilter } from '../content/visibleReferences.js';
 import type { Policy } from '../permissions/types.js';
 import * as changeSetsRepository from '../repositories/changeSets.js';
@@ -48,6 +57,7 @@ import {
 } from './contentAccess.js';
 import { knownToLens } from './contentDeliveryLens.js';
 import { listDetailsFor, type ListAuthor, type ListLocaleStatus } from './contentListDetails.js';
+import { sharedHomeRef, type SharedHomeRef } from './sharedEntryHomes.js';
 
 /** Admin reads of content: drafts, per-locale status, revisions. */
 
@@ -63,12 +73,17 @@ export const statusOf = (
   return published.revision_id === draft.revision_id && !draft.autosaved_at ? 'published' : 'modified';
 };
 
+/**
+ * Admin reads see drafts of the workspace's own entries; homed types of another workspace are read from the
+ * home's published heads (plan shared-content, D2), with delivery visibility of their relation IDs.
+ */
 const adminEnvironment = (context: ContentServiceContext, locale: string | undefined): ReadEnvironment => ({
   executor: context.db,
   snapshot: context.snapshot,
   permissions: context.permissions,
   actor: context.actor,
   siteId: context.site.id,
+  ...homesOf({ homes: liveHomes(context.snapshot, context.site.id) }),
   audience: 'admin',
   source: { kind: 'heads', state: 'draft' },
   locale,
@@ -148,6 +163,78 @@ export type AdminEntryView = {
   locales: LocaleState[];
   /** Other published locales whose live shared values are older than their drafts. */
   sharedOutdatedLocales: string[];
+  /** Set on an entry of a homed type read from another workspace: it is edited in its home only. */
+  readOnly?: ReadOnlyView;
+};
+
+/** Why an admin read is read-only: a shared entry, read from another workspace (plan shared-content, §4). */
+export type ReadOnlyView = { reason: 'sharedEntry'; home: SharedHomeRef };
+
+/** The home a route's entries are read from when it is not this workspace (null: they are its own). */
+const homeOfRoute = (context: ContentServiceContext, modelKey: string): string | null => {
+  const modelId = context.snapshot.modelsByApiKey.get(modelKey)?.definition.id;
+  return modelId === undefined ? null : homeElsewhere(context.snapshot, context.site.id, modelId);
+};
+
+/**
+ * One shared entry read from another workspace (plan shared-content, D2): its published version in the
+ * requested locale, from the home, under this workspace's read policy of its kind, with delivery visibility of
+ * its relation IDs. Every locale it lists is published; the home's drafts and history never show here. An
+ * entry not published (or not readable) reads as missing, as delivery does.
+ */
+const getSharedAdminEntry = async (
+  context: ContentServiceContext,
+  modelKey: string,
+  id: string,
+  requestedLocale: string | undefined,
+  homeSiteId: string,
+): Promise<AdminEntryView> => {
+  const { model: route } = await modelWithPolicy(context, modelKey, 'read');
+  const env = adminEnvironment(context, requestedLocale);
+  const { members, rows } = await fetchFamilyHeadsByIds(env, route, [id], { kind: 'any' });
+  const locale = route.definition.localized
+    ? (requestedLocale ?? context.snapshot.defaultLocale)
+    : rows[0]?.locale;
+  const row = rows.find((candidate) => candidate.locale === locale);
+  const member = row && members.find((candidate) => candidate.model.definition.id === row.model_id);
+  if (rows.length === 0) {
+    throw entryNotFound(id);
+  }
+  if (!row || !member || locale === undefined) {
+    throw entryLocaleNotFound(
+      id,
+      locale ?? context.snapshot.defaultLocale,
+      rows.map((candidate) => candidate.locale),
+    );
+  }
+  const [projected] = await projectRows({ ...env, locale }, member.model, member.policy, [row], {
+    fields: null,
+    populate: new Map(),
+  });
+  const publishedAt = row.updated_at.toISOString();
+  return {
+    id: row.entry_id,
+    model: member.model.definition.apiKey,
+    locale,
+    // The home's version counters and revision IDs are its own history: a read-only view names neither.
+    version: 0,
+    revisionId: '',
+    status: 'published',
+    autosaved: false,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: publishedAt,
+    publishedAt,
+    data: projected?.data ?? {},
+    locales: rows.map((published) => ({
+      locale: published.locale,
+      version: 0,
+      status: 'published',
+      publishedAt: published.updated_at.toISOString(),
+      sharedOutdated: false,
+    })),
+    sharedOutdatedLocales: [],
+    readOnly: { reason: 'sharedEntry', home: await sharedHomeRef(context.db, homeSiteId) },
+  };
 };
 
 /** One entry's draft in one locale, with every locale's status. */
@@ -232,6 +319,10 @@ export const getAdminEntry = async (
   id: string,
   locale: string | undefined,
 ): Promise<AdminEntryView> => {
+  const homeSiteId = homeOfRoute(context, modelKey);
+  if (homeSiteId !== null) {
+    return getSharedAdminEntry(context, modelKey, id, locale, homeSiteId);
+  }
   const { model, policy } = await entryModelWithPolicy(context, modelKey, id, 'read');
   const entry = assertEntryVisible(
     policy,
@@ -273,6 +364,7 @@ export const familyQueryPlan = (
   context: ContentServiceContext,
   query: ContentQuery,
   members: readonly ReadMember[],
+  homes?: MemberReads,
 ): Pick<HeadQueryPlan, 'members' | 'conditions' | 'conditionsReadEntries'> => {
   const [route] = members;
   const kinds = query.kinds ? new Set(query.kinds) : null;
@@ -285,7 +377,7 @@ export const familyQueryPlan = (
       conditionsReadEntries: false,
     };
   }
-  const plan = planMembers(narrowed, context.actor);
+  const plan = planMembers(narrowed, context.actor, homes);
   return {
     members: plan.members,
     conditions: [...queryFilterConditions(query), ...plan.conditions],
@@ -404,7 +496,13 @@ export const listAdminEntries = async (
   context: ContentServiceContext,
   modelKey: string,
   rawQuery: string,
-): Promise<{ items: AdminListItem[]; pagination: Pagination; locale: string; kinds?: KindMeta[] }> => {
+): Promise<{
+  items: AdminListItem[];
+  pagination: Pagination;
+  locale: string;
+  kinds?: KindMeta[];
+  readOnly?: ReadOnlyView;
+}> => {
   const { model, policy } = await modelWithPolicy(context, modelKey, 'read');
   const members = await familyMembersFor(context, model, policy);
   const parsed = parseQueryFor(context, model, policy, rawQuery, {
@@ -412,16 +510,22 @@ export const listAdminEntries = async (
     allowAdminFilters: true,
     members,
   });
+  // A homed type of another workspace lists the home's published entries, read-only (plan shared-content, D2).
+  const homeSiteId = homeElsewhere(context.snapshot, context.site.id, model.definition.id);
+  if (homeSiteId !== null) {
+    refuseHomeOnlyFilters(parsed);
+  }
   const environment = adminEnvironment(context, parsed.locale);
   const query = {
     ...parsed,
-    filter: await visibleReferenceFilter(environment, parsed.filter),
+    filter: await visibleReferenceFilter(environment, model.definition.id, parsed.filter),
   };
   const { limit, offset } = toLimitOffset(query.page, query.pageSize);
   const kinds = kindsMetaOf(context.snapshot, model, members);
   const compiled = compileHeadQuery({
     siteId: context.site.id,
-    ...familyQueryPlan(context, query, members),
+    ...homesOf(environment),
+    ...familyQueryPlan(context, query, members, environment.homes),
     source: { kind: 'heads', state: 'draft' },
     locales: readScopeFor(context.snapshot, model.definition, query.locale, { fallback: true }),
     orderBy: compileOrderBy(sortOf(query, model, members)),
@@ -438,27 +542,59 @@ export const listAdminEntries = async (
     const publishedBy = new Map(published.map((head) => [`${head.entry_id}|${head.locale}`, head]));
     const env = { ...environment, executor: trx };
     const projected = await projectMemberRows(env, members, rows, query);
-    const details = await listDetailsFor(trx, model, rows, statusOf);
+    const details = homeSiteId === null ? await listDetailsFor(trx, model, rows, statusOf) : null;
     return {
       items: projected.map(({ row, data }) => ({
         id: row.entry_id,
         model: context.snapshot.byId.get(row.model_id)?.definition.apiKey ?? model.definition.apiKey,
         locale: row.locale,
-        version: row.version,
+        version: homeSiteId === null ? row.version : 0,
         status: statusOf(row, publishedBy.get(`${row.entry_id}|${row.locale}`)),
         autosaved: row.autosaved_at !== null,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
         data,
-        author: details.authorOf(row),
-        ...(model.definition.localized ? { locales: details.localesOf(row.entry_id) ?? [] } : {}),
+        // A shared entry names no author of the home and lists its published locales only.
+        author: details ? details.authorOf(row) : null,
+        ...(model.definition.localized
+          ? {
+              locales: details
+                ? (details.localesOf(row.entry_id) ?? [])
+                : publishedLocalesOf(published, row.entry_id),
+            }
+          : {}),
       })),
       pagination: paginationMeta(query.page, limit, total),
       locale: query.locale ?? context.snapshot.defaultLocale,
       ...(kinds ? { kinds } : {}),
+      ...(homeSiteId !== null
+        ? { readOnly: { reason: 'sharedEntry' as const, home: await sharedHomeRef(trx, homeSiteId) } }
+        : {}),
     };
   }, context.db);
 };
+
+/**
+ * `?status=` and `?author=` describe a workspace's own drafts and its admins' entries. On a shared entry read
+ * from another workspace they would only probe the home's history (who created its entries), so they are
+ * refused, as the delivery API refuses them (400).
+ */
+const refuseHomeOnlyFilters = (query: ContentQuery) => {
+  if (query.status !== undefined || query.author !== undefined) {
+    throw queryInvalid(
+      '"status" and "author" are not available on a shared content type read from another workspace: its entries are published and belong to their home workspace',
+    );
+  }
+};
+
+/** A shared entry's locales in a list: those it is published in (the home's drafts never show elsewhere). */
+const publishedLocalesOf = (
+  published: ReadonlyArray<{ entry_id: string; locale: string }>,
+  entryId: string,
+): ListLocaleStatus[] =>
+  published
+    .filter((head) => head.entry_id === entryId)
+    .map((head) => ({ locale: head.locale, status: 'published' as const }));
 
 const visibleEntry = async (context: ContentServiceContext, modelKey: string, id: string) => {
   const { model, policy } = await entryModelWithPolicy(context, modelKey, id, 'read');

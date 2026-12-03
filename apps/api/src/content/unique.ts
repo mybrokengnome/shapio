@@ -172,7 +172,13 @@ export const syncUniqueValues = async (trx: Transaction<DB>, input: EntryUniqueI
  */
 export const findPublishedUniqueConflicts = async (
   executor: Kysely<DB> | Transaction<DB>,
-  input: { entryId: string; model: ModelDefinition; drafts: readonly Omit<HeadValues, 'state'>[] },
+  input: {
+    entryId: string;
+    model: ModelDefinition;
+    drafts: readonly Omit<HeadValues, 'state'>[];
+    /** The workspace to check in; required for an entry that has no row yet (else the entry's own). */
+    siteId?: string;
+  },
 ): Promise<{ locale: string; fieldId: string }[]> => {
   const fields = uniqueFields(input.model);
   if (fields.length === 0) {
@@ -186,6 +192,7 @@ export const findPublishedUniqueConflicts = async (
     input.entryId,
     perDraft.flatMap((draft) => draft.keys),
     executor,
+    input.siteId,
   );
   const taken = new Set(owners.map((row) => keyString(row)));
   return perDraft.flatMap(({ locale, keys }) =>

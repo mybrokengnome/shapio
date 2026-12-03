@@ -13,6 +13,7 @@ import { parseQueryTree } from '../content/compiler/querystring.js';
 import { compileOrderBy, defaultSortTerms } from '../content/compiler/sort.js';
 import type { ContentQuery, PopulateTree } from '../content/compiler/types.js';
 import type { ReadMember } from '../content/family.js';
+import { rowPrincipalOf } from '../content/homes.js';
 import { readScopeFor } from '../content/locales.js';
 import type { ReadEnvironment } from '../content/read.js';
 import { visibleReferenceFilter } from '../content/visibleReferences.js';
@@ -168,8 +169,15 @@ export const interfaceArms = async (
   }
   return Promise.all(
     members.map(async ({ model, policy, query }) => {
-      const filter = await visibleReferenceFilter(env, options.filtered ? query.filter : null);
-      const rowFilter = compileRowFilter(policy.rowFilter, env.actor);
+      const filter = await visibleReferenceFilter(
+        env,
+        model.definition.id,
+        options.filtered ? query.filter : null,
+      );
+      const rowFilter = compileRowFilter(
+        policy.rowFilter,
+        rowPrincipalOf(env.actor, env.homes, model.definition.id),
+      );
       const search = options.filtered ? query.search : null;
       return {
         modelId: model.definition.id,

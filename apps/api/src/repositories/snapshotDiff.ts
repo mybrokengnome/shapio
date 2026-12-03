@@ -1,9 +1,11 @@
 import type { Kysely, RawBuilder, SqlBool, Transaction } from 'kysely';
 import { db } from '../db/index.js';
-import { selectSnapshotDiffRows } from '../db/snapshotDiffQuery.js';
+import { selectSnapshotDiffRows, type SnapshotDiffArm } from '../db/snapshotDiffQuery.js';
 import type { DB } from '../db/types.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
+
+export type { SnapshotDiffArm };
 
 /**
  * The snapshot diff (plan developer-face §5) of one site's ledger: which of its (entry, locale) pairs serve different live content at
@@ -27,6 +29,10 @@ type Executor = Kysely<DB> | Transaction<DB>;
  *
  * Entry deletion closes the entry's live periods (it reads as `unpublished`); locale deletion removes that
  * locale's rows (history is rewritten, so a later diff no longer mentions the locale).
+ *
+ * Shared entries (plan shared-content, D3): a reading workspace's diff also covers its homes' logs, between the
+ * home numbers its two ends are linked to (`homeArms`, built by `services/snapshotChanges.ts`); one query, one
+ * keyset over the union.
  */
 export type SnapshotChangeKind = 'published' | 'updated' | 'unpublished';
 
@@ -42,6 +48,8 @@ export type SnapshotLocaleChange = {
 export type SnapshotEntryChange = {
   entryId: string;
   modelId: string;
+  /** The workspace the entry lives in: the diffed one, or a home of shared entries. */
+  siteId: string;
   locales: SnapshotLocaleChange[];
 };
 
@@ -62,6 +70,8 @@ export type SnapshotDiffQuery = {
    * is the state at `to`.
    */
   rowFilter?: RawBuilder<unknown> | null;
+  /** Home workspaces' logs diffed with the site's own (shared entries); none when absent. */
+  homeArms?: readonly SnapshotDiffArm[];
 };
 
 export type SnapshotDiffPage = { items: SnapshotEntryChange[]; nextAfter: string | null };
@@ -70,26 +80,78 @@ export const listChanges = async (
   query: SnapshotDiffQuery,
   executor: Executor = db,
 ): Promise<SnapshotDiffPage> => {
-  if (query.to <= query.from || (query.modelIds !== null && query.modelIds.length === 0)) {
+  const own: SnapshotDiffArm[] =
+    query.to <= query.from || (query.modelIds !== null && query.modelIds.length === 0)
+      ? []
+      : [{ siteId: query.siteId, from: query.from, to: query.to, modelIds: query.modelIds }];
+  const arms = [
+    ...own,
+    ...(query.homeArms ?? []).filter(
+      (arm) => arm.from !== arm.to && (arm.modelIds === null || arm.modelIds.length > 0),
+    ),
+  ];
+  if (arms.length === 0) {
     return { items: [], nextAfter: null };
   }
   const rows = await selectSnapshotDiffRows(
-    {
-      siteId: query.siteId,
-      from: query.from,
-      to: query.to,
-      after: query.after,
-      modelIds: query.modelIds,
-      rowFilter: query.rowFilter ?? null,
-      maxRows: query.limit + 1,
-    },
+    { arms, after: query.after, rowFilter: query.rowFilter ?? null, maxRows: query.limit + 1 },
     executor,
   );
   const page = rows.slice(0, query.limit);
   return {
-    items: page.map((row) => ({ entryId: row.entry_id, modelId: row.model_id, locales: row.locales })),
+    items: page.map((row) => ({
+      entryId: row.entry_id,
+      modelId: row.model_id,
+      siteId: row.site_id,
+      locales: row.locales,
+    })),
     nextAfter: rows.length > query.limit ? (page.at(-1)?.entry_id ?? null) : null,
   };
+};
+
+/**
+ * The home workspace of each of these family roots at each of these schema versions (plan shared-content,
+ * D3), from the activation history: per version, the root's latest `schema_activations` row at or below it.
+ * Roots without a home then are absent. Child kinds take their root's home.
+ */
+export const homesAtVersions = async (
+  rootIds: readonly string[],
+  versions: readonly number[],
+  executor: Executor = db,
+): Promise<Map<number, Map<string, string>>> => {
+  const result = new Map<number, Map<string, string>>();
+  for (const version of new Set(versions)) {
+    const homes = new Map<string, string>();
+    result.set(version, homes);
+    if (rootIds.length === 0) {
+      continue;
+    }
+    const rows = await executor
+      .selectFrom('schema_activations as activation')
+      .innerJoin(
+        (eb) =>
+          eb
+            .selectFrom('schema_activations')
+            .select((inner) => ['model_id', inner.fn.max('schema_version').as('schema_version')])
+            .where('schema_version', '<=', version)
+            .where('model_id', 'in', [...new Set(rootIds)])
+            .groupBy('model_id')
+            .as('latest'),
+        (join) =>
+          join
+            .onRef('latest.model_id', '=', 'activation.model_id')
+            .onRef('latest.schema_version', '=', 'activation.schema_version'),
+      )
+      .select(['activation.model_id', 'activation.home_site_id'])
+      .where('activation.home_site_id', 'is not', null)
+      .execute();
+    for (const row of rows) {
+      if (row.home_site_id !== null) {
+        homes.set(row.model_id, row.home_site_id);
+      }
+    }
+  }
+  return result;
 };
 
 /**

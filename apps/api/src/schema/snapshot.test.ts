@@ -56,3 +56,52 @@ describe('stored definitions', () => {
     expect(read.hash).toBe(await hashDefinition(current));
   });
 });
+
+describe('home workspaces (plan shared-content)', () => {
+  const home = uuid(500);
+  const child = (n: number, apiKey: string, parent: number) =>
+    normalizeDefinition({
+      id: uuid(n),
+      kind: 'collection',
+      apiKey,
+      pluralApiKey: `${apiKey}s`,
+      label: apiKey,
+      extends: uuid(parent),
+      fields: [],
+    });
+  const component = normalizeDefinition({
+    id: uuid(4),
+    kind: 'component',
+    apiKey: 'seo',
+    label: 'SEO',
+    fields: [],
+  });
+
+  it("gives a family its root's home, and nothing to types without one", () => {
+    const snapshot = buildSnapshot(
+      1,
+      [
+        { ...active(model(1, 'collection', 'author', 'authors')), homeSiteId: home },
+        // A home stored on a child kind is not the family's: only the root's counts.
+        { ...active(child(2, 'guest', 1)), homeSiteId: uuid(501) },
+        active(model(3, 'collection', 'post', 'posts')),
+        { ...active(component), homeSiteId: home },
+      ],
+      [],
+    );
+    expect(snapshot.homeOf(uuid(1))).toBe(home);
+    expect(snapshot.homeOf(uuid(2))).toBe(home);
+    expect(snapshot.homeOf(uuid(3))).toBeNull();
+    expect(snapshot.homeOf(uuid(4))).toBeNull();
+    expect(snapshot.homeOf(uuid(9))).toBeNull();
+    expect([...snapshot.homedModelIds].sort()).toEqual([uuid(1), uuid(2)]);
+    // Every workspace's view sees the same home.
+    expect(snapshot.network.forSite(uuid(600)).homeOf(uuid(2))).toBe(home);
+  });
+
+  it('has no homes when no definition carries one', () => {
+    const snapshot = buildSnapshot(1, [model(1, 'collection', 'author', 'authors')].map(active), []);
+    expect(snapshot.homeOf(uuid(1))).toBeNull();
+    expect(snapshot.homedModelIds.size).toBe(0);
+  });
+});

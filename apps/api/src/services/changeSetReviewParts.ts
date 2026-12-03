@@ -1,6 +1,6 @@
 import type { DataType, DefinitionCategory, FieldDefinition, LensEffect } from '@shapio/schema';
 import { REVIEW_USAGE_DAYS } from '../constants/publishing.js';
-import { everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
+import type { EntryOwnership } from '../content/compiler/policy.js';
 import type { ComponentLookup } from '../content/itemIds.js';
 import type { ContentModel } from '../content/model.js';
 import { valueWithoutItemIds } from '../content/withoutItemIds.js';
@@ -11,6 +11,7 @@ import type { DraftPlan } from './changeSetPlanning.js';
 import type { OlderClientsReview } from './changeSetReviewOlderClients.js';
 import type { ChangeSetServiceContext } from './changeSets.js';
 import type { ChangeSetView, SchemaOperation } from './changeSetViews.js';
+import { createReadableFieldsOf } from './entryReadAccess.js';
 import { seesEverySite } from './networkScope.js';
 import { summarizeValue, type FieldSummary, type SummaryLookups } from './reviewSummary.js';
 import type { NotRestorable } from './snapshotRestore.js';
@@ -34,6 +35,12 @@ export type ReviewEntryItem = {
   action: 'publish' | 'unpublish';
   sourceRevisionId: string | null;
   draftVersion: number | null;
+  /** The item came with a pulled change set (plan promotion): it publishes the data it carries. */
+  pulled: boolean;
+  /** A pulled item whose entry does not exist here yet: the ship creates it. */
+  newEntry: boolean;
+  /** A pulled item that overwrites changes made here (the puller chose the upstream's version). */
+  overwrites: boolean;
   liveState: 'unpublished' | 'published' | 'modified' | 'missing';
   /** Each changed field with its stored values and a readable summary of each (null when empty). */
   fields: Array<{
@@ -149,20 +156,16 @@ export const withSummaries = (entry: RawEntryReview, lookups: SummaryLookups): R
   })),
 });
 
-/** The model's fields the actor may read (none without read access). */
-export const readableFields = async (
+/**
+ * The fields of one entry the actor may read: none without read access, none when a row condition leaves the
+ * entry out (an entry not here yet passes none), else the mask for that entry (`./entryReadAccess.ts`).
+ */
+export const readableFields = (
   context: ChangeSetServiceContext,
   model: ContentModel | undefined,
   modelId: string,
-): Promise<readonly FieldDefinition[]> => {
-  if (!model) {
-    return [];
-  }
-  const policy = await context.permissions.evaluate(context.actor, { action: 'read', modelId });
-  return policy.allowed
-    ? model.definition.fields.filter((field) => maskAllows(everyRowReadMask(policy), field))
-    : [];
-};
+  entry: EntryOwnership | null,
+): Promise<readonly FieldDefinition[]> => createReadableFieldsOf(context)(model, modelId, entry);
 
 /** Fields whose breaking changes affect readers, with who read them recently. */
 export const consumersFor = async (context: ChangeSetServiceContext, plans: readonly DraftPlan[]) => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StatusChip, type StatusTone } from '@/components/StatusChip';
 import { formatDateTime, formatRelativeTime } from '@/helpers/formatDate';
 import { useActorLabel } from '../../../Changes/hooks/useActorLabel';
+import { DraftKept, type TimelineEntry } from '../DraftKept';
 
 /** Timeline event kinds (D0's TimelineEventSchema) and how each reads. Unknown kinds show their raw name. */
 const EVENT_DISPLAY = {
@@ -29,14 +30,21 @@ const EVENT_DISPLAY = {
   'approval.approved': { labelKey: 'changes.timeline.approved', tone: 'success' },
   'approval.changesRequested': { labelKey: 'changes.timeline.changesRequested', tone: 'danger' },
   'approval.cleared': { labelKey: 'changes.timeline.approvalCleared', tone: 'muted' },
+  'promotion.pulled': { labelKey: 'changes.timeline.pulled', tone: 'neutral' },
+  'item.draftKept': { labelKey: 'changes.timeline.draftKept', tone: 'neutral' },
 } as const satisfies Record<string, { labelKey: string; tone: StatusTone }>;
 
 const isKnownKind = (kind: string): kind is keyof typeof EVENT_DISPLAY => kind in EVENT_DISPLAY;
 
-type EventRowProps = { event: ChangeSetTimelineEvent; last: boolean };
+type EventRowProps = {
+  event: ChangeSetTimelineEvent;
+  last: boolean;
+  /** The set's entry items by entry ID, to name and link an event's entry. */
+  entries: ReadonlyMap<string, TimelineEntry>;
+};
 
 /** One event on the set's timeline, with its snapshot or deploy run when it has one. */
-export const EventRow = ({ event, last }: EventRowProps) => {
+export const EventRow = ({ event, last, entries }: EventRowProps) => {
   const { t } = useTranslation();
   const actorLabel = useActorLabel();
   const display = isKnownKind(event.kind) ? EVENT_DISPLAY[event.kind] : undefined;
@@ -84,6 +92,9 @@ export const EventRow = ({ event, last }: EventRowProps) => {
             </Link>
           ) : null}
         </div>
+        {event.kind === 'item.draftKept' && event.item ? (
+          <DraftKept item={event.item} entry={entries.get(event.item.entryId)} />
+        ) : null}
         <p className="text-meta text-muted-foreground">
           {actorLabel(event.actor)} ·{' '}
           <time dateTime={event.at} title={formatDateTime(event.at)}>

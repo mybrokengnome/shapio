@@ -39,6 +39,29 @@ export type AdminEntry = {
   locales: EntryLocaleState[];
   /** Other published locales whose live shared values are older than their drafts. */
   sharedOutdatedLocales: string[];
+  /** Set when the entry is a shared entry read from a workspace other than its home: published only. */
+  readOnly?: EntryReadOnly;
+};
+
+/** Error codes of shared entries (`ShapioApiError.code`, or a `SCHEMA_INVALID` issue code). */
+export const SHARED_ENTRY_ERROR_CODES = {
+  /** 403: a write to an entry of a type whose home is another workspace. */
+  homeOnly: 'SHARED_ENTRY_HOME_ONLY',
+  /** 409: setting, moving, or clearing a home while entries elsewhere hold it back. */
+  homeInUse: 'HOME_IN_USE',
+  /** 400: a home on a component, an interface, or a kind. */
+  homeNotAllowed: 'HOME_NOT_ALLOWED',
+  /** `SCHEMA_INVALID` issue: a type with a home must stay shared with every workspace. */
+  homeRequiresShared: 'HOME_REQUIRES_SHARED',
+} as const;
+
+/**
+ * Entries of a type whose home is another workspace, read from this one: published only, edited in the home
+ * (`home`).
+ */
+export type EntryReadOnly = {
+  reason: 'sharedEntry';
+  home: { siteId: string; key: string; name: string };
 };
 
 /** The admin who created an entry (null for entries created by API tokens, app users or imports). */
@@ -73,6 +96,8 @@ export type AdminEntryPage = {
   pagination: ContentPagination;
   /** The locale the list was read in. */
   locale: string;
+  /** Set when the type's home is another workspace: these are the home's published entries, read-only. */
+  readOnly?: EntryReadOnly;
 };
 
 /** Operators of the content query compiler (`apps/api/src/content/compiler/types.ts`). */
@@ -225,6 +250,28 @@ export type ContentIssue = { path: string; code: string; message: string };
 
 /** An entry that still points at the one being deleted (409 ENTRY_REFERENCED `details.referrers`). */
 export type EntryReferrer = { entryId: string; modelId: string; locale: string; state: string };
+
+/**
+ * Entries of other workspaces linking to a shared entry: a count only; `workspaces` (per workspace) only for a
+ * caller who sees every workspace.
+ */
+export type OtherWorkspaceReferrers = {
+  entries: number;
+  workspaces?: Array<{ workspace: { key: string; name: string }; entries: number }>;
+};
+
+/** `GET /api/admin/content/:modelKey/:id/referrers`: the same as `EntryReferencedDetails`, counts always set. */
+export type EntryReferrers = {
+  /** Entries of this workspace linking here that the caller may read (up to 50). */
+  referrers: EntryReferrer[];
+  otherWorkspaces: OtherWorkspaceReferrers;
+};
+
+/** `details` of 409 ENTRY_REFERENCED; `otherWorkspaces` only when entries of other workspaces link here. */
+export type EntryReferencedDetails = {
+  referrers: EntryReferrer[];
+  otherWorkspaces?: OtherWorkspaceReferrers;
+};
 
 /** A custom field editor module the server serves (from the project's `shapio.config` and `extensions/editors`). */
 export type EditorManifestItem = {

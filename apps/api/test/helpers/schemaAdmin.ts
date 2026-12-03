@@ -3,7 +3,7 @@ import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fas
 import { API_TOKEN_DISPLAY_LENGTH, API_TOKEN_PREFIX } from '../../src/constants/auth.js';
 import type { Database } from '../../src/db/index.js';
 import { generateToken, hashToken } from '../../src/helpers/tokens.js';
-import { createJobHandlers } from '../../src/jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from '../../src/jobs/handlers/index.js';
 import { createWorker } from '../../src/jobs/worker.js';
 import * as adminRolesRepository from '../../src/repositories/adminRoles.js';
 import * as apiTokensRepository from '../../src/repositories/apiTokens.js';
@@ -68,7 +68,10 @@ export const schemaClient = (app: FastifyInstance, token: string | undefined): S
 export const runSchemaJobs = async (db: Database, ports: SchemaContentPorts = NO_CONTENT_PORTS) => {
   const worker = createWorker({
     db,
-    handlers: createJobHandlers(createSchemaJobHandlers({ db, ports })),
+    handlers: createJobHandlers([
+      ...createSchemaJobHandlers({ db, ports }),
+      ...createSharedEntriesJobHandlers({ db }),
+    ]),
     workerId: `test-${randomUUID()}`,
     concurrency: 2,
     pollIntervalMs: 20,

@@ -1,11 +1,15 @@
 import { REVIEW_USAGE_DAYS } from '../constants/publishing.js';
+import type { EntryOwnership } from '../content/compiler/policy.js';
 import { componentLookupOf } from '../content/itemIds.js';
 import { resolveModelById, type ContentModel } from '../content/model.js';
+import { readPromotionItem } from '../content/promotion/format.js';
+import { createsEntryAtShip, itemEntryIdOf, overwritesHere } from '../content/promotion/items.js';
 import { dropForeignTypedValues } from '../content/revisionData.js';
 import { buildValidator } from '../content/validator/index.js';
 import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
 import type { ChangeSetItemRow, EntryHeadRow } from '../repositories/changeSetItems.js';
 import * as contentRevisionsRepository from '../repositories/contentRevisions.js';
+import * as entriesRepository from '../repositories/entries.js';
 import * as schemaDraftsRepository from '../repositories/schemaDrafts.js';
 import { computeImpact } from '../schema/planner/impact.js';
 import type { SchemaSnapshot } from '../schema/snapshot.js';
@@ -19,7 +23,6 @@ import {
   consumersFor,
   fieldDiff,
   notRestorableOf,
-  readableFields,
   withSummaries,
   type ChangeSetReview,
   type Issue,
@@ -29,7 +32,14 @@ import {
 } from './changeSetReviewParts.js';
 import type { ChangeSetServiceContext } from './changeSets.js';
 import { getShippedReview } from './changeSetShippedReview.js';
-import { categoryOfKind, findChangeSet, loadChangeSetView, operationOf, titleOf } from './changeSetViews.js';
+import {
+  categoryOfKind,
+  findChangeSet,
+  loadChangeSetView,
+  operationOf,
+  readableTitleOf,
+} from './changeSetViews.js';
+import { createReadableFieldsOf, type ReadableFieldsOf } from './entryReadAccess.js';
 import { loadSummaryLookups } from './reviewSummary.js';
 
 export type {
@@ -96,11 +106,14 @@ type EntryReviewContext = {
   proposed: SchemaSnapshot;
   converted: ReadonlySet<string>;
   heads: readonly EntryHeadRow[];
+  /** The entries' ownership, for the reader's row conditions (an entry the ship creates is not here). */
+  owners: ReadonlyMap<string, EntryOwnership>;
+  readableFieldsOf: ReadableFieldsOf;
 };
 
 /**
  * What an item publishes: its source revision (restore; values saved under an earlier field type are left out,
- * as publishing it leaves them out), the draft, or nothing (unpublish).
+ * as publishing it leaves them out), a pulled item's data (the same way), the draft, or nothing (unpublish).
  */
 const afterOf = async (
   review: EntryReviewContext,
@@ -110,6 +123,10 @@ const afterOf = async (
 ) => {
   if (item.action === 'unpublish') {
     return null;
+  }
+  if (item.promotion !== null) {
+    const { data } = readPromotionItem(item.promotion);
+    return data && model ? dropForeignTypedValues(model, data).data : data;
   }
   if (item.source_revision_id) {
     const revision = await contentRevisionsRepository.findById(item.source_revision_id, review.context.db);
@@ -125,9 +142,17 @@ const reviewEntry = async (review: EntryReviewContext, item: ChangeSetItemRow): 
   const draft = heads.find((head) => head.state === 'draft' && head.locale === item.locale);
   const published = heads.find((head) => head.state === 'published' && head.locale === item.locale);
   const model = resolveModelById(proposed, modelId) ?? resolveModelById(context.snapshot, modelId);
-  const readable = await readableFields(context, model, modelId);
+  const readable = await review.readableFieldsOf(
+    model,
+    modelId,
+    review.owners.get(item.entry_id ?? '') ?? null,
+  );
   const after = await afterOf(review, item, draft, model);
   const before = published?.data ?? null;
+  const pulled = item.promotion !== null;
+  // An entry a pull created has no heads yet: its title comes from what the item publishes.
+  const titled =
+    heads.length === 0 && after ? [{ locale: item.locale ?? '', state: 'draft', data: after }] : heads;
   const issues: Issue[] = [];
   if (item.action === 'publish' && model && after && !converted.has(modelId)) {
     issues.push(
@@ -145,14 +170,25 @@ const reviewEntry = async (review: EntryReviewContext, item: ChangeSetItemRow): 
   }
   return {
     itemId: item.id,
-    entryId: item.entry_id ?? '',
+    entryId: itemEntryIdOf(item),
     modelId,
     modelKey: model?.definition.apiKey ?? null,
-    title: titleOf(context.snapshot, modelId, heads, item.locale ?? ''),
+    // A model the set creates is only in the proposed view.
+    title: readableTitleOf(
+      context.snapshot.byId.has(modelId) ? context.snapshot : proposed,
+      modelId,
+      titled,
+      item.locale ?? '',
+      readable,
+    ),
     locale: item.locale ?? '',
     action: item.action as 'publish' | 'unpublish',
     sourceRevisionId: item.source_revision_id,
-    draftVersion: item.action === 'publish' && !item.source_revision_id ? (draft?.version ?? null) : null,
+    draftVersion:
+      item.action === 'publish' && !item.source_revision_id && !pulled ? (draft?.version ?? null) : null,
+    pulled,
+    newEntry: createsEntryAtShip(item),
+    overwrites: overwritesHere(item),
     liveState: liveStateOf(draft, published),
     fields: fieldDiff(readable, before, after, componentLookupOf(model?.components ?? new Map())),
     issues,
@@ -247,14 +283,16 @@ export const getChangeSetReview = async (
   }
   const plans = await planDrafts(context, await schemaDraftsRepository.listForSet(id, context.db));
   const entryItems = items.filter((item) => item.kind === 'entry');
+  const entryIds = [...new Set(entryItems.flatMap((item) => (item.entry_id ? [item.entry_id] : [])))];
   const review: EntryReviewContext = {
     context,
     proposed: proposedSnapshotOf(context.snapshot, plans),
     converted: convertedModelIds(plans),
-    heads: await changeSetItemsRepository.findHeadsForEntries(
-      [...new Set(entryItems.map((item) => item.entry_id ?? ''))],
-      context.db,
+    heads: await changeSetItemsRepository.findHeadsForEntries(entryIds, context.db),
+    owners: new Map(
+      (await entriesRepository.findByIds(entryIds, context.db)).map((entry) => [entry.id, entry]),
     ),
+    readableFieldsOf: createReadableFieldsOf(context),
   };
   const raw: RawEntryReview[] = [];
   for (const item of entryItems) {

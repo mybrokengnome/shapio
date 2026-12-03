@@ -39,8 +39,16 @@ const NullableHash = Type.Union([PromotionHashSchema, Type.Null()]);
 /** One instance a set passed through: where it shipped, as which set, in which snapshot. */
 export const PromotionHopSchema = Type.Object(
   {
-    /** The environment it was pulled through (null for the origin, which nothing pulled it from). */
+    /**
+     * The environment of this workspace the set was pulled through, on the direct upstream's hop (the last of
+     * `via`, or the origin when `via` is empty); null on every other hop, whose instance has no environment here.
+     */
     environmentName: Type.Union([Type.String({ minLength: 1, maxLength: 100 }), Type.Null()]),
+    /**
+     * Taken from the upstream's own record, not checked here: every hop but the direct upstream's, whose URL
+     * and workspace come from this workspace's environment.
+     */
+    reportedByUpstream: Type.Boolean(),
     url: Url,
     siteKey: SiteKey,
     changeSetId: Uuid,
@@ -96,17 +104,51 @@ export const PromotionItemSchema = Type.Object(
     overwrite: Type.Optional(Type.Object({ targetHash: NullableHash }, { additionalProperties: false })),
     source: PromotionSourceSchema,
     pulledBy: PromotionActorSchema,
+    /**
+     * The entry this item creates when the set ships: it does not exist here yet, so the item has no
+     * `entry_id` until then (the ship creates the entry and fills it in).
+     */
+    newEntryId: Type.Optional(Uuid),
   },
   { additionalProperties: false },
 );
 export type PromotionItem = Static<typeof PromotionItemSchema>;
 
-/** One entry of `promotions.overwrite` and of a pull request's `overwrite`. */
-export const PromotionOverwriteSchema = Type.Object(
-  { entryId: Uuid, locale: LocaleCode, targetHash: NullableHash },
+/**
+ * The opaque pin of a state a dry run saw (`pin:<hex>`, see `promotionPin`): never a content hash, which a
+ * reader could test guesses of hidden fields against.
+ */
+export const PromotionPinSchema = Type.String({ pattern: '^pin:[0-9a-f]{64}$' });
+
+/** Overwrite an entry's locale here: the ship then expects the state the dry run saw (`targetPin`). */
+export const PromotionEntryOverwriteSchema = Type.Object(
+  { entryId: Uuid, locale: LocaleCode, targetPin: PromotionPinSchema },
   { additionalProperties: false },
 );
+export type PromotionEntryOverwrite = Static<typeof PromotionEntryOverwriteSchema>;
+
+/**
+ * Use the upstream's version of a definition the set's entries need where this instance's differs: the arrived
+ * set updates it, from the version the dry run saw (`targetPin`).
+ */
+export const PromotionDefinitionOverwriteSchema = Type.Object(
+  { definitionId: Uuid, targetPin: PromotionPinSchema },
+  { additionalProperties: false },
+);
+export type PromotionDefinitionOverwrite = Static<typeof PromotionDefinitionOverwriteSchema>;
+
+/** One entry of `promotions.overwrite` and of a pull request's `overwrite`: an entry's or a definition's. */
+export const PromotionOverwriteSchema = Type.Union([
+  PromotionEntryOverwriteSchema,
+  PromotionDefinitionOverwriteSchema,
+]);
 export type PromotionOverwrite = Static<typeof PromotionOverwriteSchema>;
+
+export const isEntryOverwrite = (overwrite: PromotionOverwrite): overwrite is PromotionEntryOverwrite =>
+  'entryId' in overwrite;
+export const isDefinitionOverwrite = (
+  overwrite: PromotionOverwrite,
+): overwrite is PromotionDefinitionOverwrite => 'definitionId' in overwrite;
 
 /** `promotions.media_written`: storage keys a pull wrote, deleted again if it fails before creating assets. */
 export const PromotionMediaWrittenSchema = Type.Array(Type.String({ minLength: 1, maxLength: 1024 }));
@@ -163,6 +205,12 @@ export const PromotionDefinitionRecordSchema = Type.Object(
     beforeHash: NullableHash,
     /** The definition the set shipped; null: the set deleted it. */
     definition: Type.Union([JsonObject, Type.Null()]),
+    /**
+     * Not changed by the set: carried because the set's entries need it (their model, its family, the
+     * components, interfaces and relation targets it uses), as it was right after the ship. `beforeHash` is
+     * null. A pulling instance creates it when missing and refuses a different one unless told to take it.
+     */
+    dependency: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );
@@ -198,6 +246,47 @@ export const PromotionMediaAssetRecordSchema = Type.Object(
   },
   { additionalProperties: false },
 );
+
+/**
+ * A media file a pulled set brings, as this instance stored it (`change_sets.promotion_media`): under a key
+ * this instance chose (always `private/` until the set ships), with the type the file's bytes showed (never the
+ * bundle's), the name cleaned as an upload's is. No asset row exists until the set ships.
+ */
+export const StagedMediaAssetSchema = Type.Object(
+  {
+    id: Uuid,
+    folderId: NullableUuid,
+    storageDriver: Type.String({ minLength: 1, maxLength: 32 }),
+    storageKey: Type.String({ minLength: 1, maxLength: 1024 }),
+    filename: Type.String({ minLength: 1, maxLength: 255 }),
+    mimeType: Type.String({ minLength: 3, maxLength: 255 }),
+    sizeBytes: Type.Integer({ minimum: 0 }),
+    sha256: Type.String({ pattern: '^[0-9a-f]{64}$' }),
+    alt: Type.String({ maxLength: 10_000 }),
+    caption: Type.String({ maxLength: 10_000 }),
+    focalX: Type.Union([Type.Number({ minimum: 0, maximum: 1 }), Type.Null()]),
+    focalY: Type.Union([Type.Number({ minimum: 0, maximum: 1 }), Type.Null()]),
+    /** The visibility the asset gets when the set ships (its file moves under that prefix then). */
+    visibility: Type.Union([Type.Literal('public'), Type.Literal('private')]),
+  },
+  { additionalProperties: false },
+);
+export type StagedMediaAsset = Static<typeof StagedMediaAssetSchema>;
+
+/** `change_sets.promotion_media`: the folders and files a pulled set creates when it ships. */
+export const StagedMediaSchema = Type.Object(
+  {
+    folders: Type.Array(
+      Type.Object(
+        { id: Uuid, parentId: NullableUuid, name: Type.String({ minLength: 1, maxLength: 255 }) },
+        { additionalProperties: false },
+      ),
+    ),
+    assets: Type.Array(StagedMediaAssetSchema),
+  },
+  { additionalProperties: false },
+);
+export type StagedMedia = Static<typeof StagedMediaSchema>;
 
 /** One locale of a bundle entry: what it publishes (or unpublishes) and the state it expects. */
 export const PromotionEntryLocaleSchema = Type.Object(
@@ -340,5 +429,7 @@ export const readPromotionItem = checked(PromotionItemSchema, 'promotion item');
 export const readPromotedFrom = checked(PromotedFromSchema, 'provenance');
 /** `promotions.overwrite` as read from the database. */
 export const readPromotionOverwrites = checked(Type.Array(PromotionOverwriteSchema), 'overwrite list');
+/** `change_sets.promotion_media` as read from the database. */
+export const readStagedMedia = checked(StagedMediaSchema, 'staged media');
 /** `promotions.media_written` as read from the database. */
 export const readPromotionMediaWritten = checked(PromotionMediaWrittenSchema, 'media list');

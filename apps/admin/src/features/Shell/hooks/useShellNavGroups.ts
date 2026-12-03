@@ -30,6 +30,8 @@ export type ShellNavItem = {
   variant?: 'add';
   /** A place shared with all sites (marked only where there is more than one site). */
   shared?: boolean;
+  /** The workspace a place's shared entries live in, when that is another one (marked "From <home>"). */
+  home?: string;
   /** The kinds that extend a place, nested under it (hidden while the sidebar is collapsed to icons). */
   children?: ShellNavItem[];
 };
@@ -68,6 +70,7 @@ const placeItem = (place: Place, multiSite: boolean): ShellNavItem => ({
   link: linkOptions({ to: '/content/$modelKey', params: { modelKey: place.apiKey } }),
   ...(place.count === undefined ? {} : { count: place.count }),
   ...(multiSite && place.shared ? { shared: true } : {}),
+  ...(place.home ? { home: place.home } : {}),
   ...(place.children.length > 0
     ? { children: place.children.map((child) => placeItem(child, multiSite)) }
     : {}),

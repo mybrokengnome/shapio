@@ -5,7 +5,7 @@ import {
   isModelDefinition,
   type ModelDefinition,
 } from '@shapio/schema';
-import type { Transaction } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import { schemaVersionToken } from '../constants/schemaLens.js';
 import { compileModelRowFilters, everyRowReadMask, maskAllows } from '../content/compiler/policy.js';
 import { queryInvalid } from '../content/compiler/types.js';
@@ -18,9 +18,14 @@ import * as contentQueriesRepository from '../repositories/contentQueries.js';
 import * as contentRevisionsRepository from '../repositories/contentRevisions.js';
 import * as publicationsRepository from '../repositories/publications.js';
 import * as schemaVersionsRepository from '../repositories/schemaVersions.js';
+import * as sharedEntriesRepository from '../repositories/sharedEntries.js';
 import * as snapshotDiffRepository from '../repositories/snapshotDiff.js';
-import type { SnapshotChangeKind, SnapshotEntryChange } from '../repositories/snapshotDiff.js';
-import type { SchemaSnapshot } from '../schema/snapshot.js';
+import type {
+  SnapshotChangeKind,
+  SnapshotDiffArm,
+  SnapshotEntryChange,
+} from '../repositories/snapshotDiff.js';
+import type { SchemaById, SchemaSnapshot } from '../schema/snapshot.js';
 import { activeLens, type ContentServiceContext } from './contentAccess.js';
 
 /**
@@ -34,6 +39,10 @@ import { activeLens, type ContentServiceContext } from './contentAccess.js';
  * Old snapshots are diffed as recorded. When the schema version differs between the two ends, clients
  * should rebuild the affected models rather than trust per-entry changes (fields may have been added,
  * converted or removed without new publications); locale deletion rewrites history.
+ *
+ * Shared entries (plan shared-content, D3): on a workspace that reads them, the diff also lists the home's
+ * entries that changed between the home numbers the two ends are linked to (`sharedEntryDiffArms`). `recent`
+ * counts the workspace's own entries only; a window it finds still covers the home's changes in it.
  */
 export const SNAPSHOT_CHANGES_DEFAULT_LIMIT = 100;
 export const SNAPSHOT_CHANGES_MAX_LIMIT = 500;
@@ -92,14 +101,14 @@ export type SnapshotChangesQuery = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `readMask`: the fields readable on every row (titles are shown without the entry's ownership at hand). */
-type ReadableModel = { definition: ModelDefinition; rowFilter: RowFilter | null; readMask: FieldMask };
+export type ReadableModel = { definition: ModelDefinition; rowFilter: RowFilter | null; readMask: FieldMask };
 
 /**
  * Models the caller may read. An authenticated caller (session, token, app user) with none (or an instance
  * with no models yet) gets empty results, never an error. Anonymous callers with nothing readable get 401,
  * as the delivery routes answer them when the `public` role grants nothing.
  */
-const readableModels = async (context: ContentServiceContext): Promise<ReadableModel[]> => {
+export const readableModels = async (context: ContentServiceContext): Promise<ReadableModel[]> => {
   const models = context.snapshot.definitions
     .map((active) => active.definition)
     .filter((definition): definition is ModelDefinition => isModelDefinition(definition));
@@ -191,6 +200,81 @@ const namedModel = (
   return definition && isModelDefinition(definition) ? { view: lens.view, definition } : undefined;
 };
 
+type DiffArmsInput = {
+  /** The reading workspace. */
+  siteId: string;
+  from: number;
+  to: number;
+  /** The models to cover (the ones the caller may read). */
+  modelIds: readonly string[];
+  /** Today's schema, for each model's family root. */
+  schema: SchemaById;
+};
+
+/**
+ * The home logs a workspace's diff from `from` to `to` covers (plan shared-content, D3). Each end reads a
+ * model's entries where the schema version recorded with it put them (`schema_activations.home_site_id`),
+ * at the home number linked to that end (`shared_content_links`; none linked: nothing live). A model homed
+ * in the same home at both ends diffs that home between the two linked numbers; a model whose home changed
+ * lists the old home's entries as unpublished and the new home's as published. Models read from the
+ * workspace itself are its own log's (`listChanges`' own arm).
+ */
+export const sharedEntryDiffArms = async (
+  input: DiffArmsInput,
+  executor: Kysely<DB> | Transaction<DB>,
+): Promise<SnapshotDiffArm[]> => {
+  const { siteId, from, to, modelIds, schema } = input;
+  if (to <= from || modelIds.length === 0) {
+    return [];
+  }
+  const versions = await snapshotDiffRepository.schemaVersionsAt(siteId, [from, to], executor);
+  const versionFrom = versions.get(from) ?? null;
+  const versionTo = versions.get(to) ?? null;
+  const known = [versionFrom, versionTo].filter((version): version is number => version !== null);
+  if (known.length === 0) {
+    return [];
+  }
+  const roots = [...new Set(modelIds.map((modelId) => schema.rootOf(modelId)))];
+  const homes = await snapshotDiffRepository.homesAtVersions(roots, known, executor);
+  const homeAt = (version: number | null, modelId: string): string | null => {
+    const home = version === null ? undefined : homes.get(version)?.get(schema.rootOf(modelId));
+    return home === undefined || home === siteId ? null : home;
+  };
+  const homeIds = [...new Set([...homes.values()].flatMap((byRoot) => [...byRoot.values()]))].filter(
+    (home) => home !== siteId,
+  );
+  if (homeIds.length === 0) {
+    return [];
+  }
+  const seqsFrom = await sharedEntriesRepository.findHomeSeqsAt(siteId, from, homeIds, executor);
+  const seqsTo = await sharedEntriesRepository.findHomeSeqsAt(siteId, to, homeIds, executor);
+  const arms = new Map<string, { siteId: string; from: number; to: number; modelIds: string[] }>();
+  const add = (home: string, armFrom: number, armTo: number, modelId: string) => {
+    if (armFrom === armTo) {
+      return;
+    }
+    const key = `${home}:${armFrom}:${armTo}`;
+    const arm = arms.get(key) ?? { siteId: home, from: armFrom, to: armTo, modelIds: [] };
+    arm.modelIds.push(modelId);
+    arms.set(key, arm);
+  };
+  for (const modelId of modelIds) {
+    const homeFrom = homeAt(versionFrom, modelId);
+    const homeTo = homeAt(versionTo, modelId);
+    if (homeFrom !== null && homeFrom === homeTo) {
+      add(homeFrom, seqsFrom.get(homeFrom) ?? 0, seqsTo.get(homeFrom) ?? 0, modelId);
+      continue;
+    }
+    if (homeFrom !== null) {
+      add(homeFrom, seqsFrom.get(homeFrom) ?? 0, 0, modelId);
+    }
+    if (homeTo !== null) {
+      add(homeTo, 0, seqsTo.get(homeTo) ?? 0, modelId);
+    }
+  }
+  return [...arms.values()];
+};
+
 const boundedLimit = (limit: number | undefined) =>
   Math.min(Math.max(limit ?? SNAPSHOT_CHANGES_DEFAULT_LIMIT, 1), SNAPSHOT_CHANGES_MAX_LIMIT);
 
@@ -227,6 +311,10 @@ export const listSnapshotChanges = async (
     if (from < 0 || from > to) {
       throw queryInvalid('"from" must be between 0 and "to"');
     }
+    const homeArms = await sharedEntryDiffArms(
+      { siteId: context.site.id, from, to, modelIds, schema: context.snapshot },
+      trx,
+    );
     const page = await snapshotDiffRepository.listChanges(
       {
         siteId: context.site.id,
@@ -236,6 +324,7 @@ export const listSnapshotChanges = async (
         limit: boundedLimit(query.limit),
         modelIds,
         rowFilter,
+        homeArms,
       },
       trx,
     );

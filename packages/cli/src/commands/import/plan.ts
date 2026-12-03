@@ -65,8 +65,17 @@ type DroppedGrants = { role: string; modelIds: string[] };
 const droppedLine = ({ role, modelIds }: DroppedGrants) =>
   `  - role ${role}: left out its grants on ${modelIds.length} model(s) neither the bundle nor this instance has`;
 
-const conflictLine = (kind: string, conflict: Conflict) =>
-  `  ! ${kind} ${conflict.id}${conflict.model ? ` (${conflict.model})` : ''}: ${conflict.reason}${conflict.detail ? `: ${conflict.detail}` : ''}`;
+/** Conflicts whose reason reads better as a sentence (the server's code stays in the JSON plan). */
+const CONFLICT_REASONS: Readonly<Record<string, string>> = {
+  sharedEntryHome:
+    'Shared entries are edited in their home workspace (import them there; this workspace links to them)',
+};
+
+const conflictLine = (kind: string, conflict: Conflict) => {
+  const sentence = CONFLICT_REASONS[conflict.reason];
+  const reason = sentence ?? `${conflict.reason}${conflict.detail ? `: ${conflict.detail}` : ''}`;
+  return `  ! ${kind} ${conflict.id}${conflict.model ? ` (${conflict.model})` : ''}: ${reason}`;
+};
 
 /** `, N conflicting` when a server reported conflicts for the category. */
 const conflicting = (conflicts: readonly Conflict[] | undefined) =>

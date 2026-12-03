@@ -67,6 +67,13 @@ export const findByPromotionKey = (siteId: string, promotionKey: string, executo
 export const clearPromotionKey = (id: string, trx: Executor = db) =>
   trx.updateTable('change_sets').set({ promotion_key: null }).where('id', '=', id).executeTakeFirst();
 
+/**
+ * Sets or empties the media a pulled set keeps until it ships (`promotion_media`). No version bump: the ship
+ * and a discard empty it, neither is an edit of the set.
+ */
+export const setPromotionMedia = (id: string, media: string | null, trx: Executor = db) =>
+  trx.updateTable('change_sets').set({ promotion_media: media }).where('id', '=', id).executeTakeFirst();
+
 /** Approval states of a set (plan approval). */
 export type ApprovalStatus = 'none' | 'requested' | 'approved' | 'changes_requested';
 

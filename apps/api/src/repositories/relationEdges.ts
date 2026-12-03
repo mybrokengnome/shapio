@@ -36,8 +36,17 @@ export const replaceForHead = async (
     .execute();
 };
 
-/** Other entries whose heads point at this entry ("used in", delete protection). */
-export const findReferrers = (targetEntryId: string, limit: number, executor: Executor = db) =>
+/**
+ * Other entries of the target's own workspace whose heads point at this entry ("used in", delete protection).
+ * Entries of other workspaces linking to a shared entry (plan shared-content, D6) are only counted
+ * (`countReferrersElsewhere`), never listed.
+ */
+export const findReferrers = (
+  targetEntryId: string,
+  siteId: string,
+  limit: number,
+  executor: Executor = db,
+) =>
   executor
     .selectFrom('relation_edges')
     .innerJoin('entries', 'entries.id', 'relation_edges.source_entry_id')
@@ -50,9 +59,41 @@ export const findReferrers = (targetEntryId: string, limit: number, executor: Ex
     .distinct()
     .where('relation_edges.target_entry_id', '=', targetEntryId)
     .where('relation_edges.source_entry_id', '!=', targetEntryId)
+    .where('entries.site_id', '=', siteId)
     .where('entries.deleted_at', 'is', null)
     .limit(limit)
     .execute();
+
+/**
+ * Live entries of workspaces other than `siteId` whose PUBLISHED heads point at this entry, counted per
+ * workspace (distinct entries, any locale), with the workspace's key and name. Never their IDs or models.
+ * Rule (plan shared-content, D6): across workspaces only published links count and block, so a draft in another
+ * workspace can neither reveal itself to the home nor hold back its deletes; such a draft then fails its own
+ * publish (`RELATION_TARGET_MISSING`). Links from the entry's own workspace count in every state.
+ */
+export const countReferrersElsewhere = async (
+  targetEntryId: string,
+  siteId: string,
+  executor: Executor = db,
+) =>
+  (
+    await executor
+      .selectFrom('relation_edges')
+      .innerJoin('entries', 'entries.id', 'relation_edges.source_entry_id')
+      .innerJoin('sites', 'sites.id', 'entries.site_id')
+      .select((eb) => [
+        'sites.key',
+        'sites.name',
+        eb.fn.count<number | string | bigint>('relation_edges.source_entry_id').distinct().as('entries'),
+      ])
+      .where('relation_edges.target_entry_id', '=', targetEntryId)
+      .where('entries.site_id', '<>', siteId)
+      .where('entries.deleted_at', 'is', null)
+      .where('relation_edges.state', '=', 'published')
+      .groupBy(['sites.id', 'sites.key', 'sites.name'])
+      .orderBy('sites.key')
+      .execute()
+  ).map((row) => ({ key: row.key, name: row.name, entries: Number(row.entries) }));
 
 /** One head's outgoing edges (content health: links to deleted or unpublished entries). */
 export const listForEntryState = (entryId: string, state: HeadState, executor: Executor = db) =>

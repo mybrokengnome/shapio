@@ -5,6 +5,7 @@ import {
   type HeadQueryPlan,
   type HeadRow,
   type HeadSource,
+  type MemberReads,
 } from '../content/compiler/compile.js';
 import { entryIdIs } from '../content/compiler/conditions.js';
 import { toLimitOffset } from '../content/compiler/paginate.js';
@@ -12,9 +13,11 @@ import { selectFields } from '../content/compiler/select.js';
 import { compileOrderBy } from '../content/compiler/sort.js';
 import type { ContentQuery, RichTextMode } from '../content/compiler/types.js';
 import { groupByMember, type ReadMember } from '../content/family.js';
+import { liveHomes } from '../content/homes.js';
 import { readScopeFor } from '../content/locales.js';
 import type { ContentModel } from '../content/model.js';
 import {
+  homesOf,
   needsFollowUpReads,
   needsMediaReads,
   projectMemberRows,
@@ -34,6 +37,7 @@ import {
   type QueryMember,
 } from './contentInterfaceReads.js';
 import { familyQueryPlan, sortOf } from './contentReads.js';
+import { homesFor } from './sharedEntryHomes.js';
 import { loadSeoDefaults } from './siteSeo.js';
 
 /**
@@ -45,6 +49,11 @@ import { loadSeoDefaults } from './siteSeo.js';
  * follow-up is relation visibility: that runs on the pool (`readConsistently` explains why it is safe).
  */
 
+/**
+ * A delivery read's environment. `homes`: where homed types are read from (`homesFor`); absent, a live read
+ * resolves them from the view, and a pinned read reads every model from its own workspace's log (shared entries
+ * then read as missing: pass the pinned homes).
+ */
 export const deliveryEnvironment = (
   context: ContentServiceContext,
   executor: ReadEnvironment['executor'],
@@ -52,12 +61,16 @@ export const deliveryEnvironment = (
   locale: string | undefined,
   richText?: RichTextMode,
   seo?: SeoDefaults,
+  homes?: MemberReads,
 ): ReadEnvironment => ({
   executor,
   snapshot: context.snapshot,
   permissions: context.permissions,
   actor: context.actor,
   siteId: context.site.id,
+  ...homesOf({
+    homes: homes ?? (source.kind === 'heads' ? liveHomes(context.snapshot, context.site.id) : undefined),
+  }),
   audience: 'delivery',
   source,
   locale,
@@ -106,6 +119,8 @@ export type DeliveryRead = {
    * on its own fields (`queryMembers`). `model` and `policy` are then the first member's, and unused.
    */
   contract?: { route: InterfaceRoute; members: readonly QueryMember[] };
+  /** Homed types read from another workspace (loaded by `withHomes`, plan shared-content D2). */
+  homes?: MemberReads;
 };
 
 /** The kinds a read covers: its members, or the model alone. */
@@ -130,7 +145,15 @@ type ConsistentHeads = {
 };
 
 const environmentOf = (read: DeliveryRead, executor: ReadEnvironment['executor']) =>
-  deliveryEnvironment(read.context, executor, read.source, read.query.locale, read.query.richText, read.seo);
+  deliveryEnvironment(
+    read.context,
+    executor,
+    read.source,
+    read.query.locale,
+    read.query.richText,
+    read.seo,
+    read.homes,
+  );
 
 /**
  * Selected top-level relation or media fields, populate, or a default SEO image to show: the read will need a
@@ -182,6 +205,21 @@ const withSeoDefaults = async (read: DeliveryRead): Promise<DeliveryRead> =>
   read.query.seo === 'resolved'
     ? { ...read, seo: await loadSeoDefaults(read.context.site.id, read.context.db) }
     : read;
+
+/**
+ * Resolves where homed types are read from, once per read (plan shared-content, D3): no query for a live read,
+ * one small one for a pinned read.
+ */
+const withHomes = async (read: DeliveryRead): Promise<DeliveryRead> => ({
+  ...read,
+  homes: await homesFor(
+    { db: read.context.db, snapshot: read.context.snapshot, siteId: read.context.site.id },
+    read.source,
+  ),
+});
+
+/** Everything a read loads before its heads: SEO defaults and homes. */
+const prepared = async (read: DeliveryRead): Promise<DeliveryRead> => withHomes(await withSeoDefaults(read));
 
 const seqOf = (seq: number | null): number => {
   if (seq === null) {
@@ -259,20 +297,25 @@ export const readEntryPage = async (
   unloaded: DeliveryRead,
   options: { total: boolean; check?: (seq: number) => void } = { total: true },
 ): Promise<EntryPage> => {
-  const read = await withSeoDefaults(unloaded);
+  const read = await prepared(unloaded);
   const { context, model } = read;
   if (read.contract) {
     return readInterfacePage(read, read.contract, options);
   }
   const query = {
     ...read.query,
-    filter: await visibleReferenceFilter(environmentOf(read, context.db), read.query.filter),
+    filter: await visibleReferenceFilter(
+      environmentOf(read, context.db),
+      model.definition.id,
+      read.query.filter,
+    ),
   };
   const { limit, offset } = toLimitOffset(query.page, query.pageSize);
   const members = membersOf(read);
-  const family = familyQueryPlan(context, query, members);
+  const family = familyQueryPlan(context, query, members, read.homes);
   const plan: HeadQueryPlan = {
     siteId: context.site.id,
+    ...homesOf(read),
     members: family.members,
     source: read.source,
     locales: localesOf(read),
@@ -295,16 +338,22 @@ export const readOneEntry = async (
   id: string,
   options: { check?: (seq: number) => void } = {},
 ): Promise<{ entry: Record<string, unknown> | undefined; seq: number }> => {
-  const read = await withSeoDefaults(unloaded);
+  const read = await prepared(unloaded);
   const { context } = read;
   if (read.contract) {
     return readInterfaceEntry(read, read.contract, id, options);
   }
   // An entry by ID: no filter, search or kind narrowing applies.
   const { kinds: _kinds, ...query } = read.query;
-  const family = familyQueryPlan(context, { ...query, filter: null, search: null }, membersOf(read));
+  const family = familyQueryPlan(
+    context,
+    { ...query, filter: null, search: null },
+    membersOf(read),
+    read.homes,
+  );
   const plan: HeadQueryPlan = {
     siteId: context.site.id,
+    ...homesOf(read),
     members: family.members,
     source: read.source,
     locales: localesOf(read),
@@ -329,6 +378,7 @@ const interfacePlan = async (
   const env = environmentOf(read, read.context.db);
   return {
     siteId: read.context.site.id,
+    ...homesOf(read),
     members: await interfaceArms(env, contract.route, members, { fallback: read.fallback, filtered }),
     source: read.source,
     locales: { kind: 'any' },

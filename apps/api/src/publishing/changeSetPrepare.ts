@@ -1,4 +1,5 @@
 import type { Transaction } from 'kysely';
+import { readPromotionItem } from '../content/promotion/format.js';
 import type { DB } from '../db/types.js';
 import { AppError } from '../helpers/appError.js';
 import * as changeSetItemsRepository from '../repositories/changeSetItems.js';
@@ -165,7 +166,10 @@ export const writePendingChanges = async (
   }
 };
 
-/** Entry items as publication items; strict ships check each listed item's draft version. */
+/**
+ * Entry items as publication items; strict ships check each listed item's draft version. A pulled set's item
+ * carries its data and expected state (`promotion`, checked against its schema as it is read).
+ */
 export const publicationItemsOf = (
   entryItems: readonly ChangeSetItemRow[],
   expectedDraftVersions: ReadonlyMap<string, number>,
@@ -180,6 +184,9 @@ export const publicationItemsOf = (
       action: item.action as 'publish' | 'unpublish',
       sourceRevisionId: item.source_revision_id,
       ...(expected !== undefined ? { expectedDraftVersion: expected } : {}),
+      ...(item.promotion !== null
+        ? { promotion: { item: readPromotionItem(item.promotion), changeSetId: item.change_set_id } }
+        : {}),
     };
   });
 

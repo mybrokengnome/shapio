@@ -13,6 +13,7 @@ import { buildContentContext } from '../../services/contentContext.js';
 import { deleteEntry } from '../../services/contentEntries.js';
 import { findPreSitesSite, getSiteRef } from '../../services/sites.js';
 import { openStoredBundle, removeStoredBundle, type StoredBundle } from './bundleFile.js';
+import { homedElsewhere } from './classify.js';
 import type { AppUserRecord, BundleRecord, EntryRecord, MediaAssetRecord } from './format.js';
 import { importEntry } from './importEntry.js';
 import { importMediaBatch } from './importMedia.js';
@@ -201,7 +202,11 @@ const importMedia = (run: Run) =>
 const loadSiteSnapshot = async (run: Run): Promise<SchemaSnapshot> =>
   (await loadSnapshot(run.deps.db)).forSite(run.payload.siteId);
 
-/** Entry rows first (IDs only), so relations between bundle entries resolve whatever their order. */
+/**
+ * Entry rows first (IDs only), so relations between bundle entries resolve whatever their order. Entries of a
+ * model the target does not have, or of a type whose entries live in another workspace (plan shared-content D9),
+ * get no row: the content phase reports them, and nothing of them is written here.
+ */
 const importEntryRows = (run: Run, snapshot: SchemaSnapshot) =>
   forEachBatch<EntryRecord>(run, 'entry', async (batch) => {
     // This site's accounts only: another site's account never owns an entry here.
@@ -213,7 +218,11 @@ const importEntryRows = (run: Run, snapshot: SchemaSnapshot) =>
     await transferImportRepository.insertEntries(
       run.payload.siteId,
       batch
-        .filter((entry) => snapshot.byId.has(entry.modelId))
+        .filter(
+          (entry) =>
+            snapshot.byId.has(entry.modelId) &&
+            !homedElsewhere(snapshot.homeOf, entry.modelId, run.payload.siteId),
+        )
         .map((entry) => ({
           ...entry,
           ownerAppUserId:

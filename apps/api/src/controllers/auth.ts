@@ -36,13 +36,11 @@ export const logout = async (request: FastifyRequest, reply: FastifyReply) => {
 export const getMe = async (request: FastifyRequest, reply: FastifyReply) => {
   const principal = authService.requireAdminPrincipal(request.principal);
   const snapshot = await getRequestSchema(request);
-  const modelIds = [...snapshot.modelsByApiKey.values()].map((active) => active.definition.id);
-  const me = await authService.getMe(
-    principal,
-    getRequestSite(request),
-    request.server.permissions,
-    modelIds,
-  );
+  const ids = [...snapshot.modelsByApiKey.values()].map((active) => active.definition.id);
+  const me = await authService.getMe(principal, getRequestSite(request), request.server.permissions, {
+    ids,
+    homeOf: snapshot.homeOf,
+  });
   return reply.send({
     ...me,
     emailDelivery: request.server.config.email.transport,

@@ -10,7 +10,7 @@ import type { Database } from '../../db/index.js';
 import { isUniqueViolation } from '../../db/sql/errors.js';
 import type { DB } from '../../db/types.js';
 import { writeOutboxEvent } from '../../jobs/outbox.js';
-import type { Principal } from '../../permissions/types.js';
+import type { PermissionEvaluator, Principal } from '../../permissions/types.js';
 import {
   createSeqAllocator,
   type SeqAllocator,
@@ -22,15 +22,31 @@ import type { NewSchemaActivation } from '../../repositories/schemaActivations.j
 import * as schemaChangeJobsRepository from '../../repositories/schemaChangeJobs.js';
 import * as schemaModelsRepository from '../../repositories/schemaModels.js';
 import * as schemaVersionsRepository from '../../repositories/schemaVersions.js';
+import * as sharedEntriesRepository from '../../repositories/sharedEntries.js';
 import { recordAudit } from '../../services/audit.js';
-import { apiKeyTaken, schemaChangeInProgress, schemaInvalid, schemaVersionConflict } from '../errors.js';
+import { seesEverySite } from '../../services/networkScope.js';
+import { queueForcedFanOut } from '../../services/sharedEntriesFanOut.js';
+import {
+  apiKeyTaken,
+  homeChangeUnattended,
+  schemaChangeInProgress,
+  schemaInvalid,
+  schemaVersionConflict,
+} from '../errors.js';
 import { publishSchemaChanged } from '../notify.js';
-import { validateScoped, type ScopedDefinition } from '../scopedValidation.js';
+import { homeIssues, validateScoped, type ScopedDefinition } from '../scopedValidation.js';
 import { loadSiteKeys } from '../siteKeys.js';
 import { readStoredDefinition } from '../storedDefinition.js';
 import { actorColumns } from './actor.js';
 import type { ActivationContext } from './contentPorts.js';
 import type { ChangeResult } from './gaps.js';
+import {
+  assertHomeChangesAllowed,
+  assertMayChangeHomes,
+  homeChangesOf,
+  homesTouchedBy,
+  type HomeChange,
+} from './homes.js';
 import { lockForActivation } from './locks.js';
 import { scopeOfPlan, type ChangePlan } from './plan.js';
 import { enqueueFollowUps } from './prerequisites.js';
@@ -54,6 +70,11 @@ export type ActivationItem = {
    * it, an existing definition must already be in that scope: nothing else ever changes a scope.
    */
   moveScope?: boolean;
+  /**
+   * The change sets or clears the home workspace of a type's entries (services/schemaHome.ts, plan
+   * shared-content D1), given on the family root only. Without it, the stored home is kept.
+   */
+  moveHome?: { homeSiteId: string | null };
 };
 
 /** Runs inside the activation transaction after the pointers flipped (a change set publishes its entries). */
@@ -65,6 +86,12 @@ export type AfterFlip = (
 export type ActivationRequest = {
   items: readonly ActivationItem[];
   actor: Principal;
+  /**
+   * Decides whether `actor` may move entries between homes (plan shared-content, D1): read and publish of the
+   * type in the workspace concerned. Without it, only the system may make a change that moves any model's
+   * entries to, from, or between homes.
+   */
+  permissions?: PermissionEvaluator;
   requestId?: string;
   ip?: string;
   now?: Date;
@@ -126,13 +153,24 @@ const scopeMismatch = (definitionId: string) =>
   ]);
 
 /**
- * Checks made under the locks: the version guards, one change at a time, and every view the changes touch
- * still valid (plan site-schema: a site change its site's view, a shared change or a scope change every view).
+ * Checks made under the locks: the version guards, one change at a time, every view the changes touch still
+ * valid (plan site-schema: a site change its site's view, a shared change or a scope change every view), and
+ * every model whose entries would live somewhere else (a home set, moved, or cleared, or a kind moved into or
+ * out of a homed family) free to move (plan shared-content, D1). `actor`: the caller, for the per-workspace
+ * detail of `HOME_IN_USE` (totals only without it). Returns the active revision of each item and the home
+ * changes.
  */
-export const verifyChangesUnderLock = async (trx: Transaction<DB>, items: readonly ActivationItem[]) => {
+const verifyUnderLock = async (
+  trx: Transaction<DB>,
+  items: readonly ActivationItem[],
+  caller?: { actor: Principal; permissions?: PermissionEvaluator | undefined },
+): Promise<{ pointers: Map<string, string | null>; homeChanges: HomeChange[] }> => {
   const pointers = new Map<string, string | null>();
   const rows = await schemaModelsRepository.findActiveDefinitions(trx);
   const scopeById = new Map(rows.map((row) => [row.modelId, row.siteId]));
+  // An item's stored home: an active definition's, or a deleted one's that is being restored.
+  const homeById = new Map(rows.map((row) => [row.modelId, row.homeSiteId]));
+  const known = new Set(rows.map((row) => row.modelId));
   const touchedScopes: Array<string | null> = [];
   for (const { plan, expectedVersion, pending, moveScope } of items) {
     const pointer = await schemaModelsRepository.findActivePointer(plan.definitionId, trx);
@@ -149,6 +187,10 @@ export const verifyChangesUnderLock = async (trx: Transaction<DB>, items: readon
     }
     const scope = scopeOfPlan(plan);
     const model = await schemaModelsRepository.findModelById(plan.definitionId, trx);
+    if (model) {
+      known.add(model.id);
+      homeById.set(model.id, model.home_site_id);
+    }
     const currentScope = model ? model.site_id : scope;
     if (currentScope !== scope && !moveScope) {
       throw scopeMismatch(plan.definitionId);
@@ -159,13 +201,24 @@ export const verifyChangesUnderLock = async (trx: Transaction<DB>, items: readon
   const active: ScopedDefinition[] = rows.map((row) => ({
     definition: readStoredDefinition(row.definition),
     siteId: scopeById.get(row.modelId) ?? null,
+    homeSiteId: row.homeSiteId,
   }));
   const touched = new Set(items.map((item) => item.plan.definitionId));
   const deleted = new Set(items.filter((item) => !item.after).map((item) => item.plan.definitionId));
   const proposed: ScopedDefinition[] = [
     ...active.filter((entry) => !touched.has(entry.definition.id)),
     ...items.flatMap((item) =>
-      item.after ? [{ definition: item.after, siteId: scopeOfPlan(item.plan) }] : [],
+      item.after
+        ? [
+            {
+              definition: item.after,
+              siteId: scopeOfPlan(item.plan),
+              homeSiteId: item.moveHome
+                ? item.moveHome.homeSiteId
+                : (homeById.get(item.plan.definitionId) ?? null),
+            },
+          ]
+        : [],
     ),
   ];
   const issues = [
@@ -174,6 +227,8 @@ export const verifyChangesUnderLock = async (trx: Transaction<DB>, items: readon
       proposed.map((entry) => entry.definition),
       deleted,
     ),
+    // A homed type stays a shared root collection or singleton, whatever changed it (plan shared-content D1).
+    ...homeIssues(proposed.filter((entry) => touched.has(entry.definition.id))),
   ];
   if (issues.length > 0) {
     throw schemaInvalid(issues);
@@ -187,8 +242,39 @@ export const verifyChangesUnderLock = async (trx: Transaction<DB>, items: readon
   if (stranded.length > 0) {
     throw schemaInvalid(stranded);
   }
-  return pointers;
+  const siteKeys = await loadSiteKeys(trx);
+  const homeChanges = homeChangesOf(active, proposed, (modelId) => !known.has(modelId));
+  if (!caller && homeChanges.some((change) => !deleted.has(change.modelId))) {
+    // Requested now, activated later by a job, which cannot check the requester's rights in the home then.
+    throw homeChangeUnattended('deferred');
+  }
+  if (caller) {
+    // Publishing a type's entries to every workspace, or withdrawing them, needs the caller's rights there;
+    // checked before any count, so a caller without them learns nothing about the entries. Deleting a
+    // definition is the schema's own right.
+    await assertMayChangeHomes(
+      caller.actor,
+      caller.permissions,
+      homeChanges.filter((change) => !deleted.has(change.modelId)),
+      trx,
+    );
+  }
+  await assertHomeChangesAllowed(
+    trx,
+    homeChanges,
+    { siteKeys, detailed: caller ? seesEverySite(caller.actor) : false },
+    deleted,
+  );
+  return { pointers, homeChanges };
 };
+
+/**
+ * `verifyUnderLock` for changes that are only requested now (their job activates them later). A change that
+ * would move any model's entries to, from, or between homes is refused: the job cannot check the requester's
+ * rights in the home when it activates.
+ */
+export const verifyChangesUnderLock = async (trx: Transaction<DB>, items: readonly ActivationItem[]) =>
+  (await verifyUnderLock(trx, items)).pointers;
 
 const writeRevisionAndPointer = async (
   trx: Transaction<DB>,
@@ -300,7 +386,10 @@ export const activateDefinitions = async (
         trx,
         items.flatMap((item) => [item.plan.definitionId, ...item.plan.affectedModelIds]),
       );
-      const pointers = await verifyChangesUnderLock(trx, items);
+      const { pointers, homeChanges } = await verifyUnderLock(trx, items, {
+        actor: request.actor,
+        permissions: request.permissions,
+      });
       const { activation, finish } = createActivationContext(trx, request);
       const outcomes = new Map<ActivationItem, ChangeResult>();
       for (const item of items) {
@@ -315,6 +404,7 @@ export const activateDefinitions = async (
         const outcome = outcomes.get(item);
         results.push(await flipItem(trx, item, { request, pointers, schemaVersion, now, outcome }));
       }
+      await forceFanOutOfHomes(trx, homeChanges, now);
       await request.afterFlip?.(trx, { schemaVersion, results, activation });
       await finish();
       await publishSchemaChanged(trx, schemaVersion);
@@ -391,6 +481,22 @@ const createActivationContext = (trx: Transaction<DB>, request: ActivationReques
 };
 
 /**
+ * Every reading workspace takes a new number whose snapshot reflects where the moved models' entries now
+ * live (plan shared-content, D3): a forced fan-out of each home the change touched, new and former. A new
+ * home starts its fan-out state; the run of a workspace that is no longer any type's home drops its state
+ * afterwards (services/sharedEntriesFanOut.ts).
+ */
+const forceFanOutOfHomes = async (trx: Transaction<DB>, changes: readonly HomeChange[], now: Date) => {
+  const targets = new Set(changes.flatMap((change) => (change.to === null ? [] : [change.to])));
+  for (const home of homesTouchedBy(changes)) {
+    if (targets.has(home)) {
+      await sharedEntriesRepository.ensureFanOutState(home, trx);
+    }
+    await queueForcedFanOut(trx, home, now);
+  }
+};
+
+/**
  * Writes the activation's history row. The global version was just bumped under the schema lock, so a row
  * at it cannot exist; if one does, it is an internal error, never the "API ID taken" every other unique
  * violation of an activation means.
@@ -422,7 +528,8 @@ const flipItem = async (
 ): Promise<ActivationResult> => {
   const { request, pointers, schemaVersion, now, outcome } = context;
   const { plan, after } = item;
-  const previousScope = (await schemaModelsRepository.findModelById(plan.definitionId, trx))?.site_id;
+  const previous = await schemaModelsRepository.findModelById(plan.definitionId, trx);
+  const previousScope = previous?.site_id;
   const scope = scopeOfPlan(plan);
   const eventSiteId = previousScope === undefined || previousScope === scope ? scope : null;
   let revision: { id: string; version: number } | undefined;
@@ -437,7 +544,15 @@ const flipItem = async (
     await schemaModelsRepository.softDeleteModel(plan.definitionId, now, trx);
     await schemaModelsRepository.deleteActivePointer(plan.definitionId, trx);
   }
-  // Activation history (plan schema-lenses): every flip, scope changes and deletes included.
+  if (item.moveHome) {
+    // Before the history row, which copies it.
+    await schemaModelsRepository.setHome(
+      { id: plan.definitionId, homeSiteId: item.moveHome.homeSiteId, now },
+      trx,
+    );
+  }
+  // Activation history (plan schema-lenses): every flip, scope changes and deletes included; the home is the
+  // model's stored one, so a home change above is in it.
   await recordHistory(trx, {
     modelId: plan.definitionId,
     schemaVersion,

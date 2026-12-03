@@ -28,7 +28,7 @@ export const findEntries = (ids: readonly string[], executor: Executor = db) =>
     ? Promise.resolve([])
     : executor
         .selectFrom('entries')
-        .select(['id', 'site_id', 'model_id', 'deleted_at'])
+        .select(['id', 'site_id', 'model_id', 'deleted_at', 'created_by_admin_id', 'owner_app_user_id'])
         .where('id', 'in', ids)
         .execute();
 
@@ -71,7 +71,11 @@ export const lockEntry = (id: string, trx: Transaction<DB>) =>
     .forUpdate()
     .executeTakeFirst();
 
-/** Entry rows with their original IDs and timestamps; existing rows are left alone. */
+/**
+ * Entry rows with their original IDs and timestamps; existing rows are left alone. The caller passes only
+ * entries the site may hold: never one of a type whose entries live in another workspace (`homedElsewhere`,
+ * plan shared-content D9), which the import plan refuses as `sharedEntryHome` before any write.
+ */
 export const insertEntries = async (
   siteId: string,
   rows: ReadonlyArray<{

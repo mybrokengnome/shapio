@@ -4,7 +4,7 @@ import { codeChallengeOf } from '../../src/appAuth/oauth/state.js';
 import type { AppAuthConfig } from '../../src/config/index.js';
 import type { Database } from '../../src/db/index.js';
 import { createAppUserEmailJobHandlers } from '../../src/email/appUserJobs.js';
-import { createJobHandlers } from '../../src/jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from '../../src/jobs/handlers/index.js';
 import { createWorker } from '../../src/jobs/worker.js';
 import { APP_ROLE_IDS } from '../../src/permissions/appRoles.js';
 import * as appRolesRepository from '../../src/repositories/appRoles.js';
@@ -104,9 +104,10 @@ export const runAppEmailJobs = async (
 ) => {
   const worker = createWorker({
     db,
-    handlers: createJobHandlers(
-      createAppUserEmailJobHandlers({ database: db, urls: app.urls, transport, appAuth }),
-    ),
+    handlers: createJobHandlers([
+      ...createAppUserEmailJobHandlers({ database: db, urls: app.urls, transport, appAuth }),
+      ...createSharedEntriesJobHandlers({ db }),
+    ]),
     workerId: `test-${randomUUID()}`,
     concurrency: 4,
     pollIntervalMs: 50,

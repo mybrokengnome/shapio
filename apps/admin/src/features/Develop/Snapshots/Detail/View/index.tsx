@@ -2,6 +2,7 @@ import type { Snapshot } from '@shapio/client';
 import { linkOptions, useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { snapshotHomesOf } from '@/api/sharedEntries';
 import { useSnapshotChanges, useSnapshots } from '@/api/snapshots';
 import { Page } from '@/components/Page';
 import { PageHeader } from '@/components/PageHeader';
@@ -15,6 +16,7 @@ import { SNAPSHOT_SOURCE_KEYS } from '../../helpers/display';
 import { PinPopover } from '../../PinPopover';
 import { RestoreButton } from '../../RestoreButton';
 import { SNAPSHOT_TABS, type SnapshotTab } from '../../searchSchema';
+import { SharedSource } from '../../SharedSource';
 import { Timeline } from '../../Timeline';
 import { ChangeList } from '../ChangeList';
 
@@ -64,7 +66,15 @@ export const View = ({ snapshot }: ViewProps) => {
               {snapshot.seq === current ? <StatusChip tone="success" label={t('snapshots.live')} /> : null}
             </>
           }
-          meta={meta}
+          meta={
+            snapshotHomesOf(snapshot).length > 0 ? (
+              <>
+                {meta} · <SharedSource snapshot={snapshot} />
+              </>
+            ) : (
+              meta
+            )
+          }
           actions={
             <>
               <PinPopover seq={snapshot.seq} />

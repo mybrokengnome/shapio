@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import type { ContentData } from '../../db/contentData.js';
 import { canonicalJson, componentLookupOf } from '../itemIds.js';
 import type { ContentModel } from '../model.js';
@@ -44,3 +44,29 @@ export const normalizeUpstreamUrl = (value: string): string => {
  */
 export const promotionKeyOf = (input: { url: string; siteKey: string; changeSetId: string }): string =>
   sha256(`${normalizeUpstreamUrl(input.url)}\n${input.siteKey}\n${input.changeSetId.toLowerCase()}`);
+
+/**
+ * What a client is told of the state a pull found here, and sends back to choose an overwrite (security review
+ * M2): `pin:<hex>`, an HMAC of the hash (or of "nothing") keyed from this instance's signing secret and bound to
+ * the workspace and the entry locale or definition. It changes exactly when the state does, so it pins an
+ * overwrite to the state the dry run saw, but without the secret it cannot be checked against guessed content,
+ * so it tells a reader nothing about fields they may not read. The server compares pins; the stored item keeps
+ * the plain hash the ship checks.
+ */
+export type PinScope =
+  | { siteId: string; kind: 'entry'; id: string; locale: string }
+  | { siteId: string; kind: 'definition'; id: string };
+
+/** The pin key: derived from the signing secret, for this use only. */
+export const promotionPinKey = (signingSecret: string): Buffer =>
+  createHmac('sha256', signingSecret).update('shapio:promotion-pin:v1').digest();
+
+export const promotionPin = (key: Buffer, scope: PinScope, hash: string | null): string => {
+  const subject =
+    scope.kind === 'entry'
+      ? `${scope.siteId}\nentry\n${scope.id}\n${scope.locale}`
+      : `${scope.siteId}\ndefinition\n${scope.id}`;
+  return `pin:${createHmac('sha256', key)
+    .update(`${subject}\n${hash ?? 'none'}`)
+    .digest('hex')}`;
+};

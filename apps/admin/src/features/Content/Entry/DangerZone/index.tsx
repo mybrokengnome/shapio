@@ -5,8 +5,13 @@ import { InlineConfirm } from '@/components/InlineConfirm';
 import { Button } from '@/components/ui/button';
 import { DrawerSection } from '../DrawerSection';
 
+const withNote = (description: string, note: string | undefined) =>
+  note ? `${description} ${note}` : description;
+
 type DangerZoneProps = {
   title: string;
+  /** A shared entry in its home: how many entries of other workspaces link to it (plan shared-content, D6). */
+  linkNote?: string;
   /** Present while this locale is live. */
   onUnpublish?: () => Promise<unknown>;
   onDuplicate?: () => void;
@@ -19,7 +24,14 @@ type DangerZoneProps = {
  * Taking the entry offline, copying it, deleting it (each consequential one confirmed in place), and
  * changing its kind (confirmed in a blocking dialog: dropped values don't come back from here).
  */
-export const DangerZone = ({ title, onUnpublish, onDuplicate, onDelete, changeKind }: DangerZoneProps) => {
+export const DangerZone = ({
+  title,
+  linkNote,
+  onUnpublish,
+  onDuplicate,
+  onDelete,
+  changeKind,
+}: DangerZoneProps) => {
   const { t } = useTranslation();
   if (!onUnpublish && !onDuplicate && !onDelete && !changeKind) {
     return null;
@@ -32,7 +44,7 @@ export const DangerZone = ({ title, onUnpublish, onDuplicate, onDelete, changeKi
             tone="default"
             align="start"
             title={t('entry.settings.unpublishTitle')}
-            description={t('entry.settings.unpublishDescription')}
+            description={withNote(t('entry.settings.unpublishDescription'), linkNote)}
             confirmLabel={t('content.actions.unpublish')}
             onConfirm={onUnpublish}
             trigger={
@@ -54,7 +66,7 @@ export const DangerZone = ({ title, onUnpublish, onDuplicate, onDelete, changeKi
             tone="danger"
             align="start"
             title={t('content.form.deleteTitle', { title })}
-            description={t('content.form.deleteDescription')}
+            description={withNote(t('content.form.deleteDescription'), linkNote)}
             confirmLabel={t('common.delete')}
             onConfirm={onDelete}
             trigger={

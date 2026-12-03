@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import sharp from 'sharp';
 import type { Database } from '../../src/db/index.js';
-import { createJobHandlers } from '../../src/jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from '../../src/jobs/handlers/index.js';
 import { createWorker } from '../../src/jobs/worker.js';
 import { createMediaJobHandlers } from '../../src/media/jobs.js';
 import { silentLogger } from './silentLogger.js';
@@ -147,7 +147,10 @@ const MAX_ROUNDS = 10;
 export const runMediaJobs = async (app: FastifyInstance, db: Database) => {
   const worker = createWorker({
     db,
-    handlers: createJobHandlers(createMediaJobHandlers({ db, storage: app.mediaStorage })),
+    handlers: createJobHandlers([
+      ...createMediaJobHandlers({ db, storage: app.mediaStorage }),
+      ...createSharedEntriesJobHandlers({ db }),
+    ]),
     workerId: `test-${randomUUID()}`,
     concurrency: 4,
     pollIntervalMs: 50,

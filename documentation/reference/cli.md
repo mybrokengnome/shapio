@@ -227,3 +227,35 @@ shapio import strapi <export.tar[.gz[.enc]]> --plan <dir> [--key <encryption key
   it uploads the media, creates every document as a draft and opens change sets with the published ones.
   Strapi 5 only.
 ```
+
+### shapio environments
+
+Manage the environments this workspace pulls change sets from: list | add | test | remove.
+
+```text
+shapio environments list [--url <origin>] [--token <admin token>] [--workspace <key>]
+shapio environments add --name <name> --upstream-url <origin> --upstream-workspace <key> [--upstream-token-env <VAR> | --upstream-token-ref <NAME>] [--allow-private-network] [--url <origin>] [--token <admin token>] [--workspace <key>]
+  The upstream's read token (a token whose role holds only changes.export) is read from
+  $SHAPIO_UPSTREAM_TOKEN, or the variable --upstream-token-env names, never from a flag. Or
+  --upstream-token-ref NAME: the pulling server reads it from its own variable NAME.
+shapio environments test <name> [--url <origin>] [--token <admin token>] [--workspace <key>]
+shapio environments remove <name> [--url <origin>] [--token <admin token>] [--workspace <key>]
+```
+
+### shapio incoming
+
+List the shipped change sets an environment offers to pull, newest first, marked when pulled.
+
+```text
+shapio incoming <environment> [--all] [--url <origin>] [--token <admin token>] [--workspace <key>]
+```
+
+### shapio pull
+
+Pull a shipped change set from an environment into this workspace (prints the dry run first).
+
+```text
+shapio pull <environment> <change set ID or title> [--dry-run] [--overwrite <entry ID>[/<locale>] ...] [--use-upstream <content type API ID or ID> ...] [--ship [--allow-breaking] [--allow-destructive]] [--wait-timeout <s>] [--url <origin>] [--token <admin token>] [--workspace <key>]
+  Exit codes: 0 done, 1 an error or a refusal, 2 conflicts (nothing pulled, or the ship found this
+  workspace changed since the pull).
+```

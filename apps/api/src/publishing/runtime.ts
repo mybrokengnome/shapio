@@ -3,6 +3,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { PublishingConfig } from '../config/publishing.js';
 import { toAllowlist } from '../config/publishing.js';
 import { PROVIDER_POLL_INTERVAL_MS } from '../constants/publishing.js';
+import { promotionPinKey } from '../content/promotion/hash.js';
 import type { Database } from '../db/index.js';
 import type { UrlBuilder } from '../helpers/publicUrl.js';
 import type { OutboundPolicy, HostResolver } from './outbound/ssrf.js';
@@ -28,6 +29,8 @@ export type PublishingRuntime = {
   pollIntervalMs: number;
   /** Where `${ENV:NAME}` secret references are read from (the process environment). */
   env: SecretEnvironment;
+  /** The key a pull's opaque pins are made with (derived from the signing secret; content/promotion/hash.ts). */
+  promotionPinKey: Buffer;
 };
 
 export type PublishingRuntimeOptions = {
@@ -55,6 +58,7 @@ export const createPublishingRuntime = (options: PublishingRuntimeOptions): Publ
   pollIntervalMs: options.pollIntervalMs ?? PROVIDER_POLL_INTERVAL_MS,
   // The one place secret references read the environment; everything else gets typed config.
   env: options.env ?? process.env,
+  promotionPinKey: promotionPinKey(options.signingSecret),
 });
 
 export const outboundPolicy = (runtime: PublishingRuntime, allowPrivateNetwork: boolean): OutboundPolicy => ({

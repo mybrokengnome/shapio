@@ -1,4 +1,4 @@
-import type { HeadSource } from '../content/compiler/compile.js';
+import type { HeadSource, MemberReads } from '../content/compiler/compile.js';
 import { groupByMember } from '../content/family.js';
 import { resolveModelById } from '../content/model.js';
 import {
@@ -11,6 +11,7 @@ import {
 import type { RelationTarget } from '../content/relationTarget.js';
 import type { ContentServiceContext } from './contentAccess.js';
 import { deliveryEnvironment } from './contentDeliveryReads.js';
+import { homesFor } from './sharedEntryHomes.js';
 
 /**
  * Batched delivery reads by entry ID, for GraphQL's per-request DataLoaders (relation targets and
@@ -29,11 +30,24 @@ export type BatchReadOptions = {
   drafts: boolean;
   /** A publication sequence to read at (`snapshot`); ignored with `drafts`. */
   snapshot: number | undefined;
+  /**
+   * Where homed types are read from for this source (`homesFor`), when the caller resolved them once for many
+   * batches (GraphQL's loaders); resolved per batch otherwise.
+   */
+  homes?: Promise<MemberReads>;
 };
 
 export type DeliveryEntry = Record<string, unknown>;
 
-const sourceOf = (options: BatchReadOptions): HeadSource => {
+/** The homes of a batch: the caller's, else resolved for this context and source (plan shared-content, D2). */
+const homesOfBatch = (
+  context: ContentServiceContext,
+  source: HeadSource,
+  options: Pick<BatchReadOptions, 'homes'>,
+): Promise<MemberReads> =>
+  options.homes ?? homesFor({ db: context.db, snapshot: context.snapshot, siteId: context.site.id }, source);
+
+export const sourceOf = (options: Pick<BatchReadOptions, 'drafts' | 'snapshot'>): HeadSource => {
   if (options.drafts) {
     return { kind: 'heads', state: 'draft' };
   }
@@ -58,7 +72,9 @@ export const loadDeliveryEntries = async (
   if (ids.length === 0) {
     return found;
   }
-  const env = deliveryEnvironment(context, context.db, sourceOf(options), options.locale);
+  const source = sourceOf(options);
+  const homes = await homesOfBatch(context, source, options);
+  const env = deliveryEnvironment(context, context.db, source, options.locale, undefined, undefined, homes);
   const heads = await fetchTargetHeadsByIds(env, target, ids, { fallback: options.fallback });
   // Sequential on purpose: one pool connection per batch, however many models appear.
   for (const { member, rows } of groupByMember(heads.members, heads.rows)) {
@@ -81,15 +97,16 @@ export const loadDeliveryLocalizations = async (
   context: ContentServiceContext,
   modelId: string,
   entryIds: readonly string[],
-  options: Pick<BatchReadOptions, 'drafts' | 'snapshot'>,
+  options: Pick<BatchReadOptions, 'drafts' | 'snapshot' | 'homes'>,
 ): Promise<Map<string, DeliveryEntry[]>> => {
   const found = new Map<string, DeliveryEntry[]>(entryIds.map((id) => [id, []]));
   const model = resolveModelById(context.snapshot, modelId);
   if (!model || !model.definition.localized || entryIds.length === 0) {
     return found;
   }
-  const source = sourceOf({ ...options, locale: undefined, fallback: false });
-  const env = deliveryEnvironment(context, context.db, source, undefined);
+  const source = sourceOf(options);
+  const homes = await homesOfBatch(context, source, options);
+  const env = deliveryEnvironment(context, context.db, source, undefined, undefined, undefined, homes);
   const policy = await readPolicy(env, modelId);
   const rows = await fetchHeadsByIds(env, model, policy, entryIds, { kind: 'any' });
   for (const { code } of context.snapshot.locales) {

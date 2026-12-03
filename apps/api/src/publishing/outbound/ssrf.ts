@@ -59,6 +59,7 @@ const RESTRICTED_V4: ReadonlyArray<[string, number]> = [
 
 const RESTRICTED_V6: ReadonlyArray<[string, number]> = [
   ['::', 96], // unspecified, loopback and the deprecated IPv4-compatible form (::a.b.c.d)
+  ['::ffff:0:0:0', 96], // IPv4-translated (SIIT): any IPv4 address, private ones included
   ['100::', 64], // discard
   // Transition forms that can tunnel to any IPv4 address, private ones included. Refused outright: a real
   // webhook or deploy endpoint does not live there, and decoding each form is error-prone.
@@ -79,20 +80,49 @@ const RESTRICTED = (() => {
   return list;
 })();
 
-/** The IPv4 address embedded in IPv4-mapped (::ffff:a.b.c.d) or well-known NAT64 (64:ff9b::/96) forms. */
+/** The 8 groups of an IPv6 address, whatever its spelling (compressed, zone, dotted tail); undefined: not one. */
+const ipv6Groups = (address: string): number[] | undefined => {
+  const plain = address.toLowerCase().split('%')[0] ?? '';
+  if (isIP(plain) !== 6) {
+    return undefined;
+  }
+  // A dotted IPv4 tail is the last two groups.
+  const hex = plain.replace(
+    /(\d+)\.(\d+)\.(\d+)\.(\d+)$/,
+    (_all, a: string, b: string, c: string, d: string) =>
+      [(Number(a) << 8) | Number(b), (Number(c) << 8) | Number(d)]
+        .map((group) => group.toString(16))
+        .join(':'),
+  );
+  const parse = (part: string) => (part === '' ? [] : part.split(':').map((group) => parseInt(group, 16)));
+  const [head = '', rest] = hex.split('::');
+  if (rest === undefined) {
+    const groups = parse(head);
+    return groups.length === 8 ? groups : undefined;
+  }
+  const left = parse(head);
+  const right = parse(rest);
+  return [...left, ...Array<number>(8 - left.length - right.length).fill(0), ...right];
+};
+
+/**
+ * The IPv4 address an IPv6 address carries in its last 32 bits when it is IPv4-mapped (::ffff:0:0/96) or in
+ * the well-known NAT64 prefix (64:ff9b::/96), in any spelling; those reach the IPv4 address itself.
+ */
 const embeddedIpv4 = (address: string): string | undefined => {
-  const lower = address.toLowerCase();
-  const dotted = /^(?:::ffff:|64:ff9b::)(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (dotted?.[1]) {
-    return dotted[1];
+  const groups = ipv6Groups(address);
+  if (!groups) {
+    return undefined;
   }
-  const hex = /^(?:::ffff:|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(lower);
-  if (hex?.[1] && hex[2]) {
-    const high = parseInt(hex[1], 16);
-    const low = parseInt(hex[2], 16);
-    return [high >> 8, high & 255, low >> 8, low & 255].join('.');
+  const zeros = (from: number, to: number) => groups.slice(from, to).every((group) => group === 0);
+  const mapped = zeros(0, 5) && groups[5] === 0xffff;
+  const nat64 = groups[0] === 0x64 && groups[1] === 0xff9b && zeros(2, 6);
+  if (!mapped && !nat64) {
+    return undefined;
   }
-  return undefined;
+  const high = groups[6] ?? 0;
+  const low = groups[7] ?? 0;
+  return [high >> 8, high & 255, low >> 8, low & 255].join('.');
 };
 
 const typeOf = (address: string) => (isIP(address) === 6 ? 'ipv6' : 'ipv4');

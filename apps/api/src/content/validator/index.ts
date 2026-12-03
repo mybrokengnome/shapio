@@ -84,6 +84,12 @@ export type ValidationOutcome = {
   issues: ContentIssue[];
   relations: RelationReference[];
   media: MediaReferenceCheck[];
+  /**
+   * Where each model's entries live at the validator's snapshot (`SchemaById.homeOf`), when any model has a home
+   * workspace (plan shared-content, D8): the relation target check accepts a shared entry in its home. Absent
+   * when no model has one.
+   */
+  homeOf?: (modelId: string) => string | null;
 };
 
 export type ModelValidator = {
@@ -533,5 +539,17 @@ export const buildValidator = (snapshot: SchemaById, model: ContentModel): Model
     validator = compile(model, families);
     cache.set(key, validator);
   }
-  return validator;
+  return withHomes(snapshot, validator);
+};
+
+/**
+ * The validator with the snapshot's homes on every outcome, per call: a home is not part of any revision, so it
+ * never goes into the cached validator or its key.
+ */
+const withHomes = (snapshot: SchemaById, validator: ModelValidator): ModelValidator => {
+  if (snapshot.homedModelIds.size === 0) {
+    return validator;
+  }
+  const { homeOf } = snapshot;
+  return { ...validator, validate: (data, options) => ({ ...validator.validate(data, options), homeOf }) };
 };

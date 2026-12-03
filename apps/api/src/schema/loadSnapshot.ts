@@ -21,6 +21,7 @@ export const toActiveDefinition = async (
 ): Promise<ActiveDefinition> => ({
   ...(await readStoredRevision(row.definition, row.hash)),
   siteId: row.siteId,
+  homeSiteId: row.homeSiteId,
   version: row.version,
   revisionId: row.revisionId,
   activatedAt: row.activatedAt,

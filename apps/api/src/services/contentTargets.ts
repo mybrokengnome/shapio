@@ -18,8 +18,9 @@ import { compileRowFilter, everyRowReadMask, maskAllows, rowReadMask } from '../
 import { compileOrderBy } from '../content/compiler/sort.js';
 import { QUERY_LIMITS, queryInvalid } from '../content/compiler/types.js';
 import { readableMembers, type ReadMember } from '../content/family.js';
+import { liveHomes, rowPrincipalOf } from '../content/homes.js';
 import { readScopeFor } from '../content/locales.js';
-import { fetchTargetHeadsByIds, type ReadEnvironment } from '../content/read.js';
+import { fetchTargetHeadsByIds, homesOf, type ReadEnvironment } from '../content/read.js';
 import { relationTargetOf, type RelationTarget } from '../content/relationTarget.js';
 import { AppError } from '../helpers/appError.js';
 import * as contentQueriesRepository from '../repositories/contentQueries.js';
@@ -108,12 +109,14 @@ const targetLabel = (context: ContentServiceContext, target: RelationTarget): st
     : null;
 };
 
+/** Homed types of another workspace offer the home's published entries only (plan shared-content, D8). */
 const adminEnvironment = (context: ContentServiceContext, locale: string | undefined): ReadEnvironment => ({
   executor: context.db,
   snapshot: context.snapshot,
   permissions: context.permissions,
   actor: context.actor,
   siteId: context.site.id,
+  ...homesOf({ homes: liveHomes(context.snapshot, context.site.id) }),
   audience: 'admin',
   source: { kind: 'heads', state: 'draft' },
   locale,
@@ -143,7 +146,8 @@ const toItems = async (
       return [];
     }
     const field = effectiveTitleField(member.model.definition);
-    const shown = field && maskAllows(rowReadMask(member.policy, context.actor, row), field);
+    const owner = rowPrincipalOf(context.actor, liveHomes(context.snapshot, context.site.id), row.model_id);
+    const shown = field && maskAllows(rowReadMask(member.policy, owner, row), field);
     const value = shown ? row.data[field.id] : undefined;
     return [
       {
@@ -201,7 +205,10 @@ const listPage = async (
   const pageSize = Math.min(input.pageSize ?? QUERY_LIMITS.defaultPageSize, QUERY_LIMITS.maxPageSize);
   const { limit, offset } = toLimitOffset(page, pageSize);
   const arms: HeadQueryMember[] = chosen.map(({ member: { model, policy }, search }) => {
-    const rowFilter = compileRowFilter(policy.rowFilter, context.actor);
+    const rowFilter = compileRowFilter(
+      policy.rowFilter,
+      rowPrincipalOf(context.actor, liveHomes(context.snapshot, context.site.id), model.definition.id),
+    );
     return {
       modelId: model.definition.id,
       conditions: [
@@ -214,6 +221,7 @@ const listPage = async (
   });
   const compiled = compileHeadQuery({
     siteId: context.site.id,
+    ...homesOf({ homes: liveHomes(context.snapshot, context.site.id) }),
     members: arms,
     source: { kind: 'heads', state: 'draft' },
     locales: { kind: 'any' },

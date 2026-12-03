@@ -451,6 +451,7 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
       'approved_at_ship',
       'promoted_from',
       'promotion_key',
+      'promotion_media',
     ],
     nullable: [
       'ship_phase',
@@ -479,6 +480,7 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
       'approved_at_ship',
       'promoted_from',
       'promotion_key',
+      'promotion_media',
     ],
     timestamps: ['scheduled_for', 'shipped_at', 'created_at', 'updated_at', 'approval_requested_at'],
     uniqueKeys: [
@@ -905,8 +907,8 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
   },
   models: {
     primaryKey: ['id'],
-    columns: ['id', 'kind', 'api_key', 'created_at', 'updated_at', 'deleted_at', 'site_id'],
-    nullable: ['deleted_at', 'site_id'],
+    columns: ['id', 'kind', 'api_key', 'created_at', 'updated_at', 'deleted_at', 'site_id', 'home_site_id'],
+    nullable: ['deleted_at', 'site_id', 'home_site_id'],
     timestamps: ['created_at', 'updated_at', 'deleted_at'],
     uniqueKeys: [
       { name: 'models_api_key_uq', columns: ['site_id', 'api_key'] },
@@ -1091,8 +1093,16 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
   },
   schema_activations: {
     primaryKey: ['model_id', 'schema_version'],
-    columns: ['model_id', 'schema_version', 'site_id', 'revision_id', 'backfilled', 'created_at'],
-    nullable: ['site_id', 'revision_id'],
+    columns: [
+      'model_id',
+      'schema_version',
+      'site_id',
+      'revision_id',
+      'backfilled',
+      'created_at',
+      'home_site_id',
+    ],
+    nullable: ['site_id', 'revision_id', 'home_site_id'],
     timestamps: ['created_at'],
     uniqueKeys: [{ name: 'schema_activations_pkey', columns: ['model_id', 'schema_version'] }],
   },
@@ -1198,6 +1208,20 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
       { name: 'setup_tokens_pkey', columns: ['id'] },
       { name: 'setup_tokens_token_hash_key', columns: ['token_hash'] },
     ],
+  },
+  shared_content_links: {
+    primaryKey: ['site_id', 'home_site_id', 'seq'],
+    columns: ['site_id', 'seq', 'home_site_id', 'home_seq', 'created_at'],
+    nullable: [],
+    timestamps: ['created_at'],
+    uniqueKeys: [{ name: 'shared_content_links_pkey', columns: ['site_id', 'home_site_id', 'seq'] }],
+  },
+  shared_fanout_state: {
+    primaryKey: ['home_site_id'],
+    columns: ['home_site_id', 'requested_seq', 'linked_seq', 'force', 'updated_at'],
+    nullable: [],
+    timestamps: ['updated_at'],
+    uniqueKeys: [{ name: 'shared_fanout_state_pkey', columns: ['home_site_id'] }],
   },
   site_app_roles: {
     primaryKey: ['site_id', 'audience', 'role_id'],

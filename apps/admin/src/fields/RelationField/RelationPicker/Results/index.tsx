@@ -181,6 +181,11 @@ export const Results = ({
                 {item.title ?? `${t('content.untitled')} · ${shortId(item.id)}`}
               </span>
               {kind ? <span className="shrink-0 text-meta text-muted-foreground">{kind}</span> : null}
+              {item.home ? (
+                <span className="shrink-0 text-meta text-muted-foreground">
+                  {t('sharedEntries.fromHome', { workspace: item.home.name })}
+                </span>
+              ) : null}
             </li>
           );
         })}

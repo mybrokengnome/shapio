@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ToolContext } from '../context.js';
-import { describeDefinition, findDefinition, readSchema, summarizer } from '../definitions.js';
+import { describeDefinition, findDefinition, readHomes, readSchema, summarizer } from '../definitions.js';
 import { putDefinitionDraft } from '../schemaDrafts.js';
 import { runTool } from './results.js';
 
@@ -35,16 +35,18 @@ export const registerSchemaTools = ({ server, client }: ToolContext) => {
         "inheritedFrom. A type lists the interfaces it implements (its parents' too) in implements. An " +
         "interface's fields are its contract, and members lists the types that implement it. Delivery reads use " +
         "routeKey for collections (the plural API ID, nested under the parent's: posts/guides) and interfaces " +
-        "(the plural API ID: its list holds every member's entries).",
+        "(the plural API ID: its list holds every member's entries). A shared collection or singleton with a " +
+        'home workspace names it in home (key, name): its entries are shared entries, which every workspace ' +
+        'reads and links to and which are created and edited only in the home.',
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     () =>
       runTool(async () => {
-        const schema = await readSchema(client);
+        const [schema, homes] = await Promise.all([readSchema(client), readHomes(client)]);
         return {
           schemaVersion: schema.schemaVersion,
-          definitions: schema.definitions.map(summarizer(schema)),
+          definitions: schema.definitions.map(summarizer(schema, homes)),
         };
       }),
   );

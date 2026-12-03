@@ -10,12 +10,14 @@ type NavItemProps = { item: ShellNavItem; activeKey: string | undefined };
 
 /**
  * A sidebar destination (active state from the router), with a place's entry count on the right, a small
- * globe after a place shared with all sites, and the kinds that extend it nested underneath.
+ * globe after a place shared with all sites (its description names the home when its shared entries live in
+ * another workspace; the page header shows it too), and the kinds that extend it nested underneath.
  */
 export const NavItem = ({ item, activeKey }: NavItemProps) => {
   const { t } = useTranslation();
   const Icon = item.icon;
   const isActive = item.key === activeKey;
+  const fromHome = item.home ? t('sharedEntries.fromHome', { workspace: item.home }) : undefined;
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -29,11 +31,13 @@ export const NavItem = ({ item, activeKey }: NavItemProps) => {
         <Link
           {...item.link}
           aria-current={isActive ? 'page' : undefined}
-          aria-description={item.shared ? t('contentTypes.sharedWithAllSites') : undefined}
+          aria-description={fromHome ?? (item.shared ? t('contentTypes.sharedWithAllSites') : undefined)}
         >
           <Icon aria-hidden="true" />
           <span className="min-w-0 truncate">{item.label}</span>
-          {item.shared ? <SharedGlyph decorative className="group-data-[collapsible=icon]:hidden" /> : null}
+          {item.shared || fromHome ? (
+            <SharedGlyph decorative className="group-data-[collapsible=icon]:hidden" />
+          ) : null}
         </Link>
       </SidebarMenuButton>
       {item.count !== undefined ? (

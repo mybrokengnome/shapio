@@ -20,6 +20,7 @@ const HASH = `sha256:${'a'.repeat(64)}`;
 
 const hop = {
   environmentName: null,
+  reportedByUpstream: false,
   url: 'https://dev.example.com',
   siteKey: 'main',
   changeSetId: ID,
@@ -177,7 +178,9 @@ describe('stored promotion JSON', () => {
     expect(readPromotionItem(item)).toEqual(item);
     const header = records[0] as Extract<PromotionRecord, { type: 'header' }>;
     expect(readPromotedFrom(header.changeSet.promotedFrom)).toEqual(header.changeSet.promotedFrom);
-    expect(readPromotionOverwrites([{ entryId: ID, locale: 'en', targetHash: null }])).toHaveLength(1);
+    expect(
+      readPromotionOverwrites([{ entryId: ID, locale: 'en', targetPin: `pin:${'1'.repeat(64)}` }]),
+    ).toHaveLength(1);
     expect(readPromotionMediaWritten(['public/a/b.png'])).toEqual(['public/a/b.png']);
   });
 

@@ -1,3 +1,4 @@
+import { SHARED_ENTRY_ERRORS } from '../constants/sharedEntries.js';
 import { AppError } from '../helpers/appError.js';
 
 /** Errors the content services throw; the central error handler renders them. */
@@ -39,13 +40,37 @@ export const singletonExists = (modelKey: string) =>
     modelKey,
   });
 
-export const entryReferenced = (referrers: readonly unknown[]) =>
+/**
+ * Links from other workspaces (plan shared-content, D6): counted only, never by entry, model, or workspace;
+ * `workspaces` (key, name, count) only for a caller who sees every workspace.
+ */
+export type OtherWorkspaceReferrers = {
+  entries: number;
+  workspaces?: Array<{ workspace: { key: string; name: string }; entries: number }>;
+};
+
+export const entryReferenced = (referrers: readonly unknown[], otherWorkspaces?: OtherWorkspaceReferrers) =>
   new AppError(
     409,
     'ENTRY_REFERENCED',
     'Other entries still point at this entry. Remove those references first.',
     {
       referrers,
+      ...(otherWorkspaces && otherWorkspaces.entries > 0 ? { otherWorkspaces } : {}),
+    },
+  );
+
+/**
+ * A write from a workspace other than the home of a shared entries type (plan shared-content, D5). Depends only
+ * on the model, never on an entry, so it is no existence oracle.
+ */
+export const sharedEntryHomeOnly = (modelKey: string) =>
+  new AppError(
+    403,
+    SHARED_ENTRY_ERRORS.homeOnly,
+    'Entries of this content type are edited in its home workspace',
+    {
+      modelKey,
     },
   );
 

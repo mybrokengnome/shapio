@@ -45,16 +45,37 @@ describe('SSRF address checks', () => {
     '64:ff9b:1::a00:1', // NAT64 local-use
     '::7f00:1', // IPv4-compatible ::127.0.0.1
     '::127.0.0.1',
+    // IPv4-translated (SIIT) and other spellings of the mapped and NAT64 forms (security review L4).
+    '::ffff:0:7f00:1',
+    '::ffff:0:127.0.0.1',
+    '::ffff:0:808:808', // translated 8.8.8.8: refused outright, like the other transition forms
+    '0:0:0:0:0:ffff:7f00:1',
+    '0000:0000:0000:0000:0000:ffff:127.0.0.1',
+    '::FFFF:7F00:0001',
+    '::ffff:a00:1%eth0',
+    '64:ff9b:0:0:0:0:a00:1',
+    '64:ff9b::0a00:0001',
+    '2002::1', // 6to4
+    '2001::1', // Teredo
+    'fd00::1', // unique local
+    'febf::1', // link local
+    'fec0::1', // site local
+    '0:0:0:0:0:0:0:0', // unspecified
   ])('treats %s as restricted', (address) => {
     expect(isRestrictedAddress(address)).toBe(true);
   });
 
-  it.each(['93.184.216.34', '1.1.1.1', '172.32.0.1', '2606:4700:4700::1111', '64:ff9b::1.1.1.1'])(
-    'treats %s as public',
-    (address) => {
-      expect(isRestrictedAddress(address)).toBe(false);
-    },
-  );
+  it.each([
+    '93.184.216.34',
+    '1.1.1.1',
+    '172.32.0.1',
+    '2606:4700:4700::1111',
+    '64:ff9b::1.1.1.1',
+    '::ffff:1.1.1.1',
+    '0:0:0:0:0:ffff:101:101',
+  ])('treats %s as public', (address) => {
+    expect(isRestrictedAddress(address)).toBe(false);
+  });
 
   it('refuses IP literals and names that resolve to private addresses', async () => {
     await expect(resolveDestination(parseDestination('http://127.0.0.1:8080/x'), policy())).rejects.toThrow(

@@ -125,13 +125,20 @@ Variables only the CLI reads (`SHAPIO_URL`, `SHAPIO_TOKEN`, `SHAPIO_ADMIN_PASSWO
 | Variable | Default | Values | Description |
 | --- | --- | --- | --- |
 | `OUTBOUND_PRIVATE_NETWORK_ALLOWLIST` | (empty) | text | Publishing. Webhooks and deploy connections never reach private, loopback or link-local addresses unless the address is in this comma-separated CIDR list AND the webhook/connection opts in. |
-| `SECRET_ENV_ALLOWLIST` | (empty) | text | Environment variables a deployment secret may reference as `${ENV:NAME}`, beyond those starting with SHAPIO_SECRET_ (always allowed): comma-separated names or prefixes ending in `*`, e.g. `CF_PAGES_*`. |
+| `SECRET_ENV_ALLOWLIST` | (empty) | text | Environment variables a deployment secret may reference as `${ENV:NAME}`, beyond those starting with SHAPIO_SECRET_ (always allowed): comma-separated names or prefixes ending in `*`, e.g. `CF_PAGES_*`. Variables starting with SHAPIO_UPSTREAM_TOKEN_ are never allowed here: they hold environment read tokens, which only an environment may reference. |
 | `OUTBOUND_TIMEOUT_MS` | `10000` | integer 1000–120000 | Timeout of each outbound webhook, deploy hook and provider API request. |
 | `CLOUDFLARE_API_URL` | `https://api.cloudflare.com/client/v4` | URL (http or https) | Cloudflare API base for the Cloudflare Pages adapter (tests point it at a local fake). |
 | `CLOUDFLARE_DASHBOARD_URL` | `https://dash.cloudflare.com` | URL (http or https) | Cloudflare dashboard base, for the build-log links shown on deployment runs. |
 | `GITHUB_API_URL` | `https://api.github.com` | URL (http or https) | GitHub REST API base for schema write-back (GitHub Enterprise Server: https://host/api/v3). |
 | `VERCEL_API_URL` | `https://api.vercel.com` | URL (http or https) | Vercel REST API base for the Vercel adapter's deployment status (tests point it at a local fake). |
 | `NETLIFY_API_URL` | `https://api.netlify.com` | URL (http or https) | Netlify API base for the Netlify adapter's builds and deploy status (tests point it at a local fake). |
+
+## Pulling change sets from an environment
+
+| Variable | Default | Values | Description |
+| --- | --- | --- | --- |
+| `PROMOTION_MAX_BUNDLE_BYTES` | `33554432` | integer 1048576–268435456 | The largest change set bundle this instance pulls, in bytes (1 MiB to 256 MiB). The plan holds the parsed bundle in memory, about five times this size at its peak. An environment's read token given as `${ENV:NAME}` must name a variable starting with SHAPIO_UPSTREAM_TOKEN_. |
+| `PROMOTION_RATE_LIMIT_MAX` | `30` | integer 1–10000 | Requests per minute and admin (or admin API token) that make this instance call an upstream: testing an environment, listing its incoming change sets, a dry run, and starting a pull. |
 
 ## GraphQL
 

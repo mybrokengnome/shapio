@@ -58,6 +58,15 @@ export const createDefinitionRoutes =
       { ...admin, schema: schemas.changeScope, config: { audit: { action: 'schema.scope' } } },
       handlers.changeScope,
     );
+    if (category === 'model') {
+      // PUT /:id/home { siteId | null, version }: the home workspace of a shared type's entries (plan
+      // shared-content); network schema, like the scope
+      app.put(
+        '/:id/home',
+        { ...admin, schema: schemas.changeHome, config: { audit: { action: 'schema.home' } } },
+        handlers.changeHome,
+      );
+    }
     // DELETE /:id?expectedVersion=N: soft delete (entries are kept)
     app.delete(
       '/:id',

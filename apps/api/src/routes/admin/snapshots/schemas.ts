@@ -24,6 +24,8 @@ export const SNAPSHOT_SOURCES = [
   'conversion',
   'import',
   'kind_change',
+  // Taken by the shared-entries fan-out: a home workspace's shared entries changed (plan shared-content, D3).
+  'shared',
   'legacy',
 ] as const;
 
@@ -41,6 +43,14 @@ export const SnapshotSchema = Type.Object({
       title: Type.String(),
       site: Type.Object({ id: UuidSchema, key: Type.String() }),
     }),
+  ),
+  /**
+   * The home workspaces this number reads shared entries from, each with the home number it reads at (`key`
+   * and `name` null once the home was deleted): the home whose shared entries changed on a `shared` number,
+   * or every home a workspace's first number after it appeared links. Empty for most numbers.
+   */
+  homes: Type.Array(
+    Type.Object({ id: UuidSchema, key: NullableString, name: NullableString, snapshot: Type.Integer() }),
   ),
   /** `name`: the admin's or token's name, null for the system or a deleted actor. */
   actor: Type.Object({ type: Type.String(), id: NullableString, name: NullableString }),

@@ -9,10 +9,14 @@ import type { ContentHooks } from '../content/hooks.js';
 import { componentLookupOf } from '../content/itemIds.js';
 import { writeLocaleFor } from '../content/locales.js';
 import type { ContentModel } from '../content/model.js';
+import type { PromotionItem } from '../content/promotion/format.js';
+import { assertPulledItemIds, dropUnknownKeys } from '../content/promotion/items.js';
 import { validateRevisionData } from '../content/revisionData.js';
 import { buildValidator } from '../content/validator/index.js';
 import { contentInvalid } from '../content/validator/issues.js';
 import {
+  pointDraftAt,
+  publishData,
   publishDraft,
   publishRevision,
   syncEntryUniqueValues,
@@ -25,6 +29,8 @@ import { assertTargets, mediaIdsOf } from '../content/write/references.js';
 import { runEntryWrite } from '../content/write/transaction.js';
 import type { ContentData } from '../db/contentData.js';
 import type { DB } from '../db/types.js';
+import { AppError } from '../helpers/appError.js';
+import { draftFollows } from '../publishing/promotionGuard.js';
 import * as entriesRepository from '../repositories/entries.js';
 import * as entryHeadsRepository from '../repositories/entryHeads.js';
 import type { HeadRecord } from '../repositories/entryHeads.js';
@@ -180,6 +186,92 @@ export const publishRevisionInTransaction = async (
     snapshot: seq,
   });
   return { locale, revisionId, snapshot: seq };
+};
+
+/** A pulled item's publish: `draftKept` when the locale's draft held other content and stayed as it was. */
+export type PublishedPromotion = PublishedLocale & { draftKept: boolean };
+
+/**
+ * Publishes a pulled change set's item (plan promotion §5.2, §5.3) on a locked entry, after its guard passed:
+ * the data as stored upstream, re-validated under the ship's schema like a restore (values of an earlier type
+ * left out, repeated item IDs renewed), with its targets checked and the publish hooks run, as a new `publish`
+ * revision authored by whoever pulled the set. The draft follows when it held the content published before;
+ * otherwise it is kept and the result says so.
+ */
+export const publishPromotionInTransaction = async (
+  tx: PublishTransaction,
+  entryId: string,
+  locale: string,
+  promotion: PromotionItem,
+  heads: readonly HeadRecord[],
+): Promise<PublishedPromotion> => {
+  const { write, snapshot, hooks, site } = tx;
+  const { model, trx, actor } = write;
+  if (!promotion.data) {
+    throw new AppError(
+      500,
+      'PROMOTION_STORED_INVALID',
+      `The pulled item of entry ${entryId} has nothing to publish`,
+    );
+  }
+  const validated = validateRevisionData(
+    buildValidator(snapshot, model),
+    dropUnknownKeys(model, promotion.data),
+  );
+  if (validated.issues.length > 0) {
+    throw contentInvalid(
+      validated.issues.map((issue) => ({ ...issue, message: `${issue.message} (${locale})` })),
+    );
+  }
+  assertPulledItemIds(model, entryId, locale, validated.data);
+  const componentOf = componentLookupOf(model.components);
+  const outcome = {
+    ...validated,
+    data: withUniqueItemIds(validated.data, model.definition.fields, componentOf),
+  };
+  const ofLocale = heads.filter((head) => head.locale === locale);
+  await assertTargets(
+    trx,
+    outcome,
+    site.id,
+    mediaIdsOf(
+      model,
+      ofLocale.map((head) => head.data),
+    ),
+  );
+  const published = ofLocale.find((head) => head.state === 'published');
+  const draft = ofLocale.find((head) => head.state === 'draft');
+  const context = {
+    trx,
+    site,
+    model,
+    entryId,
+    locale,
+    data: outcome.data,
+    ...(published ? { before: published.data } : {}),
+    actor,
+  };
+  await hooks.run('beforePublish', context);
+  const seq = await tx.seq.next();
+  const revisionId = await publishData(write, {
+    entryId,
+    locale,
+    data: outcome.data,
+    published,
+    seq,
+    author: { type: promotion.pulledBy.type, id: promotion.pulledBy.id },
+  });
+  const follows = draftFollows(draft, published, model);
+  if (follows) {
+    await pointDraftAt(write, { entryId, locale, revisionId, data: outcome.data, previous: draft });
+  }
+  await hooks.run('afterPublish', context);
+  await writeEntryEvent(trx, site.id, model, 'entry.published', entryId, {
+    locale,
+    revisionId,
+    snapshot: seq,
+  });
+  return { locale, revisionId, snapshot: seq, draftKept: !follows };
 };
 
 /** The locales a publish request acts on: the requested ones (or the default), or the only one. */

@@ -2,7 +2,7 @@ import { sql, type RawBuilder } from 'kysely';
 import { toStoredTimestamp } from '../../../db/sql/time.js';
 import { CONTENT_HEADS_COLUMNS } from '../heads.js';
 import { modelIdMatches } from './modelMatch.js';
-import type { ContentSqlDialect, ReferenceIds, SnapshotSource, ListElement, ValueCast } from './types.js';
+import type { ContentSqlDialect, ReferenceIds, SnapshotArm, ListElement, ValueCast } from './types.js';
 
 /**
  * SQLite content SQL (ADR 0001, "D2: as built"). `data` is JSON text read with JSON1's `->`/`->>`; there is
@@ -47,8 +47,8 @@ const castParameter = (value: unknown, cast: ValueCast): RawBuilder<unknown> => 
   }
 };
 
-/** Published revisions of a model (or a family) as of a publication sequence (`snapshotCte`, relation targets). */
-const snapshotRows = ({ siteId, modelIds, seq }: Omit<SnapshotSource, 'name'>): RawBuilder<unknown> => sql`
+/** Published revisions of a model (or a family) of one workspace as of its sequence (a `snapshotCte` arm, relation targets). */
+const snapshotRows = ({ siteId, modelIds, seq }: SnapshotArm): RawBuilder<unknown> => sql`
     select pl.entry_id, pl.site_id, pl.model_id, pl.locale, 'published' as state, r.data, 0 as version,
       r.id as revision_id, pl.published_at as updated_at, null as autosaved_at,
       en.created_at as entry_created_at
@@ -131,7 +131,11 @@ export const sqliteContentDialect: ContentSqlDialect = {
     // PostgreSQL's default: nulls sort as the largest value.
     return direction === 'desc' ? sql`desc nulls first` : sql`asc nulls last`;
   },
-  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${snapshotRows(source)}
+  snapshotCte: (source) => sql`with ${sql.id(source.name)} as (${sql.join(
+    source.arms.map(snapshotRows),
+    sql`
+    union all`,
+  )}
   ) `,
   snapshotRows,
   referenceIds,

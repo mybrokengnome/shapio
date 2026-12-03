@@ -4,6 +4,7 @@ import { useMe } from '@/api/auth';
 import { useContentCounts } from '@/api/contentCounts';
 import { canOnModel } from '@/helpers/modelPermissions';
 import { useResolvedDefinitions } from '@/hooks/useResolvedDefinitions';
+import { useSharedEntryHomes } from '@/hooks/useSharedEntryHomes';
 import { buildPlaceTree, type PlaceSource } from '../helpers/placeTree';
 import { useModelPermissionsRefresh } from './useModelPermissionsRefresh';
 
@@ -21,6 +22,8 @@ export type Place = {
   canCreate: boolean;
   /** Shared with all sites (rather than this site's own). */
   shared: boolean;
+  /** The name of the workspace its shared entries live in, when that is another one (read-only here). */
+  home?: string;
   /** The nearest ancestor the admin can read (the place this one nests under); absent for a root. */
   parentId?: string;
   /** The kinds that extend this type (and that the admin can read): collections first, then by label. */
@@ -37,13 +40,15 @@ export const usePlaces = (): Place[] | undefined => {
   const { data: me } = useMe();
   const { resolved } = useResolvedDefinitions();
   const counts = useContentCounts();
+  const { homeOf } = useSharedEntryHomes();
   useModelPermissionsRefresh(resolved?.definitions);
   return useMemo(() => {
     if (!resolved) {
       return undefined;
     }
-    const sources = resolved.definitions.flatMap(({ definition, scope }): PlaceSource[] =>
-      isModelDefinition(definition) && canOnModel(me, definition.id, 'read')
+    const sources = resolved.definitions.flatMap(({ definition, scope }): PlaceSource[] => {
+      const home = homeOf(definition.id)?.name;
+      return isModelDefinition(definition) && canOnModel(me, definition.id, 'read')
         ? [
             {
               id: definition.id,
@@ -53,10 +58,11 @@ export const usePlaces = (): Place[] | undefined => {
               count: definition.kind === 'collection' ? counts?.get(definition.id) : undefined,
               canCreate: canOnModel(me, definition.id, 'create'),
               shared: scope === 'network',
+              ...(home ? { home } : {}),
             },
           ]
-        : [],
-    );
+        : [];
+    });
     return buildPlaceTree(sources, resolved.index.ancestors);
-  }, [resolved, counts, me]);
+  }, [resolved, counts, me, homeOf]);
 };

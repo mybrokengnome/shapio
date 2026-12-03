@@ -4,7 +4,7 @@ import { SESSION_COOKIE_NAME } from '../../src/constants/auth.js';
 import type { Database } from '../../src/db/index.js';
 import { createAdminEmailJobHandlers } from '../../src/email/jobs.js';
 import { hashPassword } from '../../src/helpers/password.js';
-import { createJobHandlers } from '../../src/jobs/handlers/index.js';
+import { createJobHandlers, createSharedEntriesJobHandlers } from '../../src/jobs/handlers/index.js';
 import { createWorker } from '../../src/jobs/worker.js';
 import * as adminRolesRepository from '../../src/repositories/adminRoles.js';
 import { insertAdminUser } from '../../src/services/adminUsers.js';
@@ -78,7 +78,10 @@ export const cookieHeader = (cookie: string) => ({ cookie: `${SESSION_COOKIE_NAM
 export const runEmailJobs = async (app: FastifyInstance, db: Database, transport: MemoryEmailTransport) => {
   const worker = createWorker({
     db,
-    handlers: createJobHandlers(createAdminEmailJobHandlers({ database: db, urls: app.urls, transport })),
+    handlers: createJobHandlers([
+      ...createAdminEmailJobHandlers({ database: db, urls: app.urls, transport }),
+      ...createSharedEntriesJobHandlers({ db }),
+    ]),
     workerId: `test-${randomUUID()}`,
     concurrency: 4,
     pollIntervalMs: 50,

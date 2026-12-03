@@ -1,4 +1,4 @@
-import type { EntryReferrer } from '@shapio/client';
+import type { EntryReferrer, OtherWorkspaceReferrers } from '@shapio/client';
 import type { ModelDefinition } from '@shapio/schema';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,8 @@ type NoticesProps = {
   /** An action for the locale being started ("Translate from English", when assist is on). */
   newLocaleAction?: ReactNode;
   referrers: readonly EntryReferrer[];
+  /** Links to a shared entry from other workspaces, counted (plan shared-content, D6). */
+  otherWorkspaceLinks?: OtherWorkspaceReferrers;
   models: ReadonlyMap<string, ModelDefinition>;
   onDismissReferrers: () => void;
   /** Other published locales still serving older shared values. */
@@ -35,6 +37,7 @@ export const Notices = ({
   newLocaleLabel,
   newLocaleAction,
   referrers,
+  otherWorkspaceLinks,
   models,
   onDismissReferrers,
   outdated,
@@ -63,8 +66,13 @@ export const Notices = ({
         </Alert>
       ) : null}
       <AssistProposalBanner labelOf={labelOf} />
-      {referrers.length > 0 ? (
-        <ReferencedAlert referrers={referrers} models={models} onDismiss={onDismissReferrers} />
+      {referrers.length > 0 || otherWorkspaceLinks ? (
+        <ReferencedAlert
+          referrers={referrers}
+          otherWorkspaceLinks={otherWorkspaceLinks}
+          models={models}
+          onDismiss={onDismissReferrers}
+        />
       ) : null}
       {outdated.length > 0 ? (
         <PublishOthersAlert

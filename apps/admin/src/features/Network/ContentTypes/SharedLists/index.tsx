@@ -11,7 +11,7 @@ export const SharedLists = ({ items }: SharedListsProps) => {
   const others = items.filter(({ definition }) => definition.kind !== 'interface');
   return (
     <>
-      {others.length > 0 ? <List items={others} showKind markShared={false} /> : null}
+      {others.length > 0 ? <List items={others} showKind markShared={false} showHome /> : null}
       {interfaces.length > 0 ? (
         <section aria-labelledby="shared-interfaces" className="space-y-3">
           <h2 id="shared-interfaces" className="text-base font-semibold">

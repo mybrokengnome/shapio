@@ -70,6 +70,8 @@ const localeErrors = async (
 ): Promise<PreflightCheck[]> => {
   const outcome = buildValidator(context.snapshot, model).validate(draft.data);
   // Assets the draft holds that were force-deleted since do not block publishing (a mediaMissing warning).
+  // A relation may point at a shared entry in its home workspace (the outcome carries the homes, plan
+  // shared-content D8); one that is not published there is a `relationUnpublished` warning, never an error.
   const targets = await findTargetIssues(context.db, outcome, {
     siteId: context.site.id,
     lock: false,

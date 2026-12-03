@@ -308,17 +308,17 @@ is shipping, shipped or discarded cannot change), `409 CHANGE_SET_NOT_SHIPPABLE`
 
 Subscribe to `change_set.*` or single events ([Webhooks](publishing.md#webhooks)):
 
-| Event                                 | When                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| `change_set.scheduled`                | a set was scheduled (`at`)                                                |
-| `change_set.shipping`                 | a ship started its background checks                                      |
-| `change_set.shipped`                  | the set is live: `snapshot`, `schemaVersion`, `schemaItems` and the items |
-| `change_set.failed`                   | the ship failed and nothing went live: `failedItemId`, `error`            |
-| `change_set.discarded`                | the set was discarded                                                     |
-| `change_set.approval_requested`       | someone asked for approval (`note`, `round`, the first `stage`)           |
-| `change_set.approval_stage_completed` | a stage got its sign-offs (`round`, `stage`), the last one included       |
-| `change_set.approved`                 | the last stage completed: the set is approved (`round`, `stage`)          |
-| `change_set.changes_requested`        | the set was sent back (`note`, `round`, `stage`)                          |
+| Event                                 | When                                                                                                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `change_set.scheduled`                | a set was scheduled (`at`)                                                                                                                                      |
+| `change_set.shipping`                 | a ship started its background checks                                                                                                                            |
+| `change_set.shipped`                  | the set is live: `snapshot`, `schemaVersion`, `schemaItems`, the items, and `draftKept` (the pulled items' entry and locale pairs whose draft stayed as it was) |
+| `change_set.failed`                   | the ship failed and nothing went live: `failedItemId`, `error`                                                                                                  |
+| `change_set.discarded`                | the set was discarded                                                                                                                                           |
+| `change_set.approval_requested`       | someone asked for approval (`note`, `round`, the first `stage`)                                                                                                 |
+| `change_set.approval_stage_completed` | a stage got its sign-offs (`round`, `stage`), the last one included                                                                                             |
+| `change_set.approved`                 | the last stage completed: the set is approved (`round`, `stage`)                                                                                                |
+| `change_set.changes_requested`        | the set was sent back (`note`, `round`, `stage`)                                                                                                                |
 
 Approval events also carry the `actor` (`type` and `id`); `stage` is `{ index, id, name }`. Each entry item also
 sends its own `entry.published` or `entry.unpublished`.

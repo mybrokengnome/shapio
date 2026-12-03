@@ -422,7 +422,11 @@ shared on the target instance, which needs schema permission on every workspace 
 before anything is written). Bundles from before per-workspace schemas mark nothing, and their content types
 import as shared. Imports keep IDs, so an ID that another workspace of the target instance already uses (an
 entry, revision, media asset, folder, app user, webhook, or deployment connection) is an `otherWorkspace` conflict
-and nothing is imported; the plan says only that the ID is in use. See
+and nothing is imported; the plan says only that the ID is in use. Shared entries go with their home
+workspace's bundle: an export of a reading workspace holds its links to them by ID, not the entries, and an
+import into any workspace other than the type's home on the target refuses them (`sharedEntryHome`). Homes are
+per instance and an import never sets one, so restore the home first, set the type's home, then import the
+reading workspaces; a link to a shared entry the target's home lacks is reported as a missing link target. See
 [Backup and restore](backup-restore.md#content-export-and-import).
 
 ## Agents (MCP)

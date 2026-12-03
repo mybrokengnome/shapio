@@ -99,9 +99,12 @@ export const insertEntryItems = async (
     .execute();
 };
 
-/** One entry item of a pulled set (plan promotion): `source_revision_id` stays null, `promotion` holds the rest. */
+/**
+ * One entry item of a pulled set (plan promotion): `source_revision_id` stays null, `promotion` holds the rest.
+ * `entryId` is null for an entry the ship creates (`promotion.newEntryId` names it).
+ */
 export type NewPromotionItem = {
-  entryId: string;
+  entryId: string | null;
   modelId: string;
   locale: string;
   action: 'publish' | 'unpublish';
@@ -141,6 +144,15 @@ export const insertPromotionItems = async (
     )
     .execute();
 };
+
+/** Names the entry the ship just created on the items that create it (`refs`: item IDs). */
+export const fillEntryId = (itemIds: readonly string[], entryId: string, trx: Executor = db) =>
+  trx
+    .updateTable('change_set_items')
+    .set({ entry_id: entryId })
+    .where('id', 'in', itemIds)
+    .where('entry_id', 'is', null)
+    .execute();
 
 export const insertSchemaItem = (changeSetId: string, schemaDraftId: string, trx: Executor = db) =>
   trx
@@ -320,7 +332,16 @@ export const listFingerprintFieldsForSets = (changeSetIds: readonly string[], ex
     ? Promise.resolve([])
     : executor
         .selectFrom('change_set_items')
-        .select(['id', 'change_set_id', 'kind', 'action', 'source_revision_id', 'entry_id', 'locale'])
+        .select([
+          'id',
+          'change_set_id',
+          'kind',
+          'action',
+          'source_revision_id',
+          'entry_id',
+          'locale',
+          'promotion',
+        ])
         .where('change_set_id', 'in', changeSetIds)
         .execute();
 

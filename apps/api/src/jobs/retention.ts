@@ -1,5 +1,7 @@
 import type { Kysely } from 'kysely';
 import { JOB_PRIORITY } from '../constants/jobPriorities.js';
+import { PROMOTION_MEDIA_SWEEP_AGE_MS } from '../constants/promotion.js';
+import { sweepEndedPullMedia } from '../content/promotion/pull.js';
 import { removeDeadImportBundles } from '../content/transfer/deadBundles.js';
 import type { DB } from '../db/types.js';
 import type { MediaStorage } from '../media/types.js';
@@ -17,7 +19,8 @@ import type { JobHandler } from './types.js';
  * dispatched outbox events, after-hook run records, resolved health findings, finished webhook deliveries and
  * deployment runs, credentials that expired or setup tokens spent before then) and stale presence rows; usage
  * counters and assist runs older than USAGE_RETENTION_DAYS. Dead jobs and undispatched events stay for an operator;
- * the stored bundles of imports that died before the cutoff are removed (with `storage`).
+ * the stored bundles of imports that died before the cutoff are removed (with `storage`), and so are the media
+ * files of pulls that failed or were canceled over an hour ago and that no asset claims.
  * One job per UTC day (idempotency key `system.retention:<date>`); each run schedules the next day's, and
  * every worker start makes sure today's exists, so instances starting together still create one.
  */
@@ -128,6 +131,13 @@ export const createRetentionJobHandlers = (
         setupTokens: await pruneAll(retentionRepository.pruneSpentSetupTokens, db, before, job.signal),
         transferBundles: storage
           ? await removeDeadImportBundles(db, storage, before, { signal: job.signal, log: job.log })
+          : 0,
+        // Media files of pulls that failed or were canceled before their assets were created (plan promotion).
+        pullMedia: storage
+          ? await sweepEndedPullMedia(db, storage, new Date(at.getTime() - PROMOTION_MEDIA_SWEEP_AGE_MS), {
+              signal: job.signal,
+              log: job.log,
+            })
           : 0,
       };
       // A schema history rebuild that died gets a new round of attempts, at most once a day (plan schema-lenses).

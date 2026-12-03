@@ -1,5 +1,6 @@
 import { DATA_TYPES, DEFINITION_CATEGORIES } from '@shapio/schema';
 import { Type, type Static } from 'typebox';
+import { PromotedFromSchema } from '../../../content/promotion/format.js';
 import {
   DateTimeInputSchema,
   DateTimeSchema,
@@ -85,6 +86,11 @@ export const EntryItemSchema = Type.Object({
   sourceRevisionId: Nullable(UuidSchema),
   status: ItemStatusSchema,
   error: NullableString,
+  /**
+   * A pulled item whose entry does not exist on this instance yet (plan promotion): the ship creates it with
+   * `entryId`. Until then there is no entry to open; the title comes from what the item publishes.
+   */
+  newEntry: Type.Boolean(),
 });
 
 export const SchemaItemSchema = Type.Object({
@@ -136,6 +142,8 @@ const summaryFields = {
   version: Type.Integer(),
   /** Approval (plan approval-workflows): where the review stands and whether the caller may sign off. */
   approval: ChangeSetApprovalSummarySchema,
+  /** A pulled set's provenance (origin, then every hop; the direct upstream's hop names the environment). */
+  promotedFrom: Nullable(PromotedFromSchema),
 };
 
 export const ChangeSetSummarySchema = Type.Object(summaryFields);
@@ -355,6 +363,18 @@ export const ReviewEntryItemSchema = Type.Object({
    * refuses (409 CHANGE_SET_STALE) when the draft moved. Null when the item does not publish the draft.
    */
   draftVersion: NullableInteger,
+  /**
+   * The item came with a change set pulled from another instance (plan promotion): it publishes the data it
+   * carries, not a draft, and ships only if this workspace still holds the state it expects.
+   */
+  pulled: Type.Boolean(),
+  /** A pulled item whose entry the ship creates (see `EntryItemSchema.newEntry`). */
+  newEntry: Type.Boolean(),
+  /**
+   * A pulled item that overwrites changes made on this workspace: the puller chose the upstream's version in
+   * the dry run, so the ship replaces what this workspace has for the entry's locale.
+   */
+  overwrites: Type.Boolean(),
   /** Live state now: not published, published and identical, or published with a different version. */
   liveState: Type.Enum(['unpublished', 'published', 'modified', 'missing']),
   /** Field-level before (live) → after (what ships), readable fields only. */
@@ -401,6 +421,8 @@ export const NOT_RESTORABLE_REASONS = [
   'invalid',
   'unique_conflict',
   'kind_changed',
+  // A home workspace's shared entry, listed on a workspace that reads it (plan shared-content, D3).
+  'sharedEntry',
 ] as const;
 
 export const NotRestorableSchema = Type.Object({
@@ -510,7 +532,7 @@ export const scheduleSchema = {
 export const TimelineEventSchema = Type.Object({
   at: DateTimeSchema,
   /** created, updated, item_added, item_removed, schema_draft_saved, scheduled, unscheduled, shipping,
-   * shipped, failed, discarded, item.changedAfterReview, approval.requested, approval.signed,
+   * shipped, failed, discarded, item.changedAfterReview, item.draftKept, approval.requested, approval.signed,
    * approval.stageCompleted, approval.approved, approval.changesRequested, approval.cleared, deploy_triggered,
    * deploy_building, deploy_deployed, deploy_failed. */
   kind: Type.String(),
@@ -518,13 +540,17 @@ export const TimelineEventSchema = Type.Object({
   message: NullableString,
   snapshot: NullableInteger,
   deploymentRunId: Nullable(UuidSchema),
-  /** `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship. */
+  /**
+   * `item.changedAfterReview`: the entry whose draft moved between review and a scheduled ship (with the
+   * versions). `item.draftKept`: the entry whose draft stayed as it was when a pulled item published (plan
+   * promotion; versions null).
+   */
   item: Nullable(
     Type.Object({
       entryId: UuidSchema,
       locale: Type.String(),
-      fromVersion: Type.Integer(),
-      toVersion: Type.Integer(),
+      fromVersion: NullableInteger,
+      toVersion: NullableInteger,
     }),
   ),
   /** Approval rows (plan approval-workflows): the round, the stage and, for a sign-off, k of required. */

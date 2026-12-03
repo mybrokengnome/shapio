@@ -1,5 +1,6 @@
 import type { Kysely, Transaction } from 'kysely';
 import type { DB } from '../db/types.js';
+import { generationsNewestFirst } from '../helpers/revisionGenerations.js';
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
@@ -206,6 +207,32 @@ export const removeUniqueValuesForEntries = async (entryIds: readonly string[], 
 };
 
 /**
+ * Deletes the revisions of these entries (only those in `locale` when given), in batches of entries and, per
+ * batch, newest generation first: MySQL checks the self-referencing parent foreign key row by row inside one
+ * DELETE, so a parent must never go in the same statement as, or before, its child. Revisions' parents never
+ * cross entries or locales, so a batch is self-contained.
+ */
+const removeRevisionsOfEntries = async (
+  entryIds: readonly string[],
+  locale: string | null,
+  trx: Transaction<DB>,
+) => {
+  for (const ids of chunksOf(entryIds)) {
+    const revisions = await trx
+      .selectFrom('content_revisions')
+      .select(['id', 'parent_revision_id'])
+      .where('entry_id', 'in', ids)
+      .$if(locale !== null, (query) => query.where('locale', '=', locale!))
+      .execute();
+    for (const generation of generationsNewestFirst(revisions)) {
+      for (const revisionIds of chunksOf(generation)) {
+        await trx.deleteFrom('content_revisions').where('id', 'in', revisionIds).execute();
+      }
+    }
+  }
+};
+
+/**
  * Removes a deleted locale's revisions, except those of the given entries (moved to another locale: their
  * heads still point at them). Revisions' parents never cross locales.
  */
@@ -215,10 +242,6 @@ export const removeRevisionsForLocale = async (
   trx: Transaction<DB>,
 ) => {
   const kept = new Set(keptEntryIds);
-  if (kept.size === 0) {
-    await trx.deleteFrom('content_revisions').where('locale', '=', locale).execute();
-    return;
-  }
   const entryIds = await trx
     .selectFrom('content_revisions')
     .select('entry_id')
@@ -226,13 +249,7 @@ export const removeRevisionsForLocale = async (
     .where('locale', '=', locale)
     .execute();
   const purged = entryIds.map((row) => row.entry_id).filter((id) => !kept.has(id));
-  for (const ids of chunksOf(purged)) {
-    await trx
-      .deleteFrom('content_revisions')
-      .where('locale', '=', locale)
-      .where('entry_id', 'in', ids)
-      .execute();
-  }
+  await removeRevisionsOfEntries(purged, locale, trx);
 };
 
 /** The IDs of a site's soft-deleted entries, as a subquery. */
@@ -260,10 +277,12 @@ export const purgeDeletedEntriesOfSite = async (siteId: string, trx: Transaction
     .deleteFrom('relation_edges')
     .where('target_entry_id', 'in', deletedEntryIdsOfSite(siteId, trx))
     .execute();
-  await trx
-    .deleteFrom('content_revisions')
-    .where('entry_id', 'in', deletedEntryIdsOfSite(siteId, trx))
-    .execute();
+  const entryIds = await deletedEntryIdsOfSite(siteId, trx).execute();
+  await removeRevisionsOfEntries(
+    entryIds.map((row) => row.id),
+    null,
+    trx,
+  );
   await trx.deleteFrom('entries').where('site_id', '=', siteId).where('deleted_at', 'is not', null).execute();
 };
 
@@ -296,10 +315,12 @@ export const purgeDeletedEntriesOfModels = async (modelIds: readonly string[], t
     .deleteFrom('relation_edges')
     .where('target_entry_id', 'in', deletedEntryIdsOfModels(modelIds, trx))
     .execute();
-  await trx
-    .deleteFrom('content_revisions')
-    .where('entry_id', 'in', deletedEntryIdsOfModels(modelIds, trx))
-    .execute();
+  const entryIds = await deletedEntryIdsOfModels(modelIds, trx).execute();
+  await removeRevisionsOfEntries(
+    entryIds.map((row) => row.id),
+    null,
+    trx,
+  );
   await trx
     .deleteFrom('entries')
     .where('model_id', 'in', modelIds)

@@ -5,6 +5,7 @@ import { AcceptInvitation } from '@/features/AcceptInvitation';
 import { apiExplorerSearchSchema } from '@/features/Develop/ApiExplorer/searchSchema';
 import { changeSetSearchSchema } from '@/features/Develop/ChangeSet/searchSchema';
 import { graphqlSearchSchema } from '@/features/Develop/Graphql/searchSchema';
+import { incomingSearchSchema } from '@/features/Develop/Incoming/searchSchema';
 import { schemaSearchSchema } from '@/features/Develop/Schema/searchSchema';
 import { snapshotSearchSchema, snapshotsSearchSchema } from '@/features/Develop/Snapshots/searchSchema';
 import { ForgotPassword } from '@/features/ForgotPassword';
@@ -407,6 +408,7 @@ const connectionRoute = createRoute({
 
 const runRoute = publishingChild('deployments/runs/$runId', 'run');
 const webhooksRoute = publishingChild('webhooks', 'webhooks');
+const environmentsRoute = publishingChild('environments', 'environments');
 
 const webhookRoute = createRoute({
   getParentRoute: () => publishingRoute,
@@ -431,6 +433,13 @@ const changeSetRoute = createRoute({
   path: 'changes/$changeSetId',
   validateSearch: changeSetSearchSchema,
 }).lazy(() => developLazy().then((routes) => routes.changeSet));
+
+/** Incoming from one environment (plan promotion §9): its shipped sets, a dry run, and the pull. */
+const incomingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: 'changes/incoming/$environmentId',
+  validateSearch: incomingSearchSchema,
+}).lazy(() => developLazy().then((routes) => routes.incoming));
 
 const snapshotsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -492,6 +501,7 @@ const routeTree = rootRoute.addChildren([
     entryRoute,
     changesRoute,
     changeSetRoute,
+    incomingRoute,
     snapshotsRoute,
     snapshotRoute,
     liveRoute,
@@ -506,6 +516,7 @@ const routeTree = rootRoute.addChildren([
       runRoute,
       webhooksRoute,
       webhookRoute,
+      environmentsRoute,
     ]),
     settingsRoute.addChildren([
       settingsIndexRoute,

@@ -16,11 +16,23 @@ export type SecretEnvironment = Readonly<Record<string, string | undefined>>;
 export const DEFAULT_SECRET_ENV_PREFIX = 'SHAPIO_SECRET_';
 
 /**
+ * The only variables an environment's read token may come from (plan promotion §8). An environment sends its
+ * token as a bearer token to a URL the admin chose, so it may read nothing else: no deployment secret, no
+ * server setting. No other feature reads these variables, whatever SECRET_ENV_ALLOWLIST says.
+ */
+export const UPSTREAM_TOKEN_ENV_PREFIX = 'SHAPIO_UPSTREAM_TOKEN_';
+
+/** Whether an environment's read token may come from `variable`. */
+export const isUpstreamTokenEnv = (variable: string): boolean =>
+  variable.startsWith(UPSTREAM_TOKEN_ENV_PREFIX) && variable.length > UPSTREAM_TOKEN_ENV_PREFIX.length;
+
+/**
  * Whether a reference may read `variable`. Only variables the operator set aside for secrets qualify, so an
  * admin cannot point a connection at the server's own settings (SESSION_SECRET, SMTP_PASSWORD, DATABASE_URL…)
- * and use the outbound signature as an oracle for them.
+ * and use the outbound signature as an oracle for them. Upstream read tokens are never readable here.
  */
 export const isSecretEnvAllowed = (variable: string, allowlist: readonly string[]): boolean =>
+  !variable.startsWith(UPSTREAM_TOKEN_ENV_PREFIX) &&
   [`${DEFAULT_SECRET_ENV_PREFIX}*`, ...allowlist].some((entry) =>
     entry.endsWith('*') ? variable.startsWith(entry.slice(0, -1)) : variable === entry,
   );
@@ -32,6 +44,15 @@ export const secretEnvNotAllowed = (secret: string, variable: string) =>
     `The secret "${secret}" cannot come from ${variable}: environment references must name a variable that ` +
       `starts with ${DEFAULT_SECRET_ENV_PREFIX} or is listed in SECRET_ENV_ALLOWLIST`,
     { secret, variable },
+  );
+
+export const upstreamTokenEnvNotAllowed = (variable: string) =>
+  new AppError(
+    400,
+    'SECRET_ENV_NOT_ALLOWED',
+    `The read token cannot come from ${variable}: an environment's token may only come from a variable ` +
+      `whose name starts with ${UPSTREAM_TOKEN_ENV_PREFIX}`,
+    { secret: 'token', variable },
   );
 
 export const secretEnvMissing = (secret: string, variable: string) =>

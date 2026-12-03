@@ -2,7 +2,8 @@ import { compileLens, isInterfaceDefinition, routeKeyOf } from '@shapio/schema';
 import type { Transaction } from 'kysely';
 import { schemaVersionToken } from '../constants/schemaLens.js';
 import { allowsNewEntry, assertAllowed, forbidden, matchesRowFilter } from '../content/compiler/policy.js';
-import { entryNotFound } from '../content/errors.js';
+import { entryNotFound, sharedEntryHomeOnly } from '../content/errors.js';
+import { homedElsewhere } from '../content/homes.js';
 import type { ContentHooks } from '../content/hooks.js';
 import { resolveModel, resolveModelById, type ContentModel } from '../content/model.js';
 import type { ReadEnvironment } from '../content/read.js';
@@ -224,6 +225,25 @@ export const refuseInterfaceWrite = (snapshot: SchemaSnapshot, modelKey: string,
   );
 };
 
+/** Re-exported for callers that ask it with the other access checks (`content/homes.ts` holds the rule). */
+export { homedElsewhere };
+
+/**
+ * Every action but `read` on a model homed in another workspace is refused (403 `SHARED_ENTRY_HOME_ONLY`, plan
+ * shared-content D5), whatever the caller's roles, before any entry lookup: the answer depends on the model
+ * alone. A family shares its root's home, so the route's model decides for every kind.
+ */
+const refuseSharedEntryWrite = (
+  context: ContentServiceContext,
+  model: ContentModel,
+  modelKey: string,
+  action: ContentAction,
+) => {
+  if (action !== 'read' && homedElsewhere(context.snapshot, context.site.id, model.definition.id)) {
+    throw sharedEntryHomeOnly(modelKey);
+  }
+};
+
 export const modelWithPolicy = async (
   context: ContentServiceContext,
   modelKey: string,
@@ -232,6 +252,7 @@ export const modelWithPolicy = async (
 ): Promise<{ model: ContentModel; policy: Policy }> => {
   refuseInterfaceWrite(context.snapshot, modelKey, action);
   const model = resolveModel(context.snapshot, modelKey);
+  refuseSharedEntryWrite(context, model, modelKey, action);
   const policy = await context.permissions.evaluate(
     context.actor,
     { action, modelId: model.definition.id },
@@ -257,6 +278,7 @@ export const entryModelWithPolicy = async (
 ): Promise<{ model: ContentModel; policy: Policy }> => {
   refuseInterfaceWrite(context.snapshot, modelKey, action);
   const route = resolveModel(context.snapshot, modelKey);
+  refuseSharedEntryWrite(context, route, modelKey, action);
   const family = context.snapshot.family(route.definition.id);
   if (family.length <= 1) {
     return modelWithPolicy(context, modelKey, action, executor);

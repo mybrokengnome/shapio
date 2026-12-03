@@ -17,6 +17,7 @@ import { recordAudit } from '../../services/audit.js';
 import type { SchemaServiceContext } from '../../services/schemaAccess.js';
 import { applyConfig } from './applyConfig.js';
 import { removeStoredBundle, stageBundle, storeBundle, type StagedBundle } from './bundleFile.js';
+import { OTHER_WORKSPACE_DETAIL } from './classify.js';
 import { createExportStream } from './export.js';
 import type { ExportOptions } from './format.js';
 import { isAssetKey } from './importMedia.js';
@@ -293,18 +294,27 @@ const putHashed = async (storage: MediaStorage, input: Readable, upload: MediaUp
   return { sha256: hash.digest('hex'), size };
 };
 
+/** Where a media file is written, and the limits it is checked against. */
+export type MediaWriteTarget = {
+  db: Database;
+  storage: MediaStorage;
+  siteId: string;
+  maxUploadBytes: number;
+};
+
 /**
- * Stores one media file of a bundle before its import (`shapio import` with a `--with-media` bundle), at the
- * bundle's key in the active storage, verified against the manifest's checksum and size. Refuses keys that
- * do not belong to the asset and assets the target already has.
+ * Stores one media file at the asset's key in the active storage, verified against the expected checksum and
+ * size (a mismatch deletes what was written). Refuses keys that do not belong to the asset, files over the
+ * upload limit, an asset ID another workspace holds (`OTHER_WORKSPACE`, saying nothing more about it), and an
+ * asset this workspace already has with another file; the same file already there is `stored: false`.
+ * No permission check: callers authorize (`writeMediaFile`, the pull job).
  */
-export const writeMediaFile = async (
-  context: TransferContext,
+export const storeMediaFile = async (
+  target: MediaWriteTarget,
   assetId: string,
   input: Readable,
   upload: MediaUpload,
 ): Promise<{ stored: boolean }> => {
-  await assertInstanceAdmin(context, IMPORT_ACTIONS);
   if (
     !isAssetKey({
       id: assetId,
@@ -318,15 +328,18 @@ export const writeMediaFile = async (
       `${upload.storageKey} is not a storage key of asset ${assetId}`,
     );
   }
-  if (upload.sizeBytes > context.maxUploadBytes) {
+  if (upload.sizeBytes > target.maxUploadBytes) {
     throw new AppError(
       413,
       'MEDIA_TOO_LARGE',
-      `The file is larger than MEDIA_MAX_UPLOAD_BYTES (${context.maxUploadBytes})`,
+      `The file is larger than MEDIA_MAX_UPLOAD_BYTES (${target.maxUploadBytes})`,
     );
   }
-  // Asset IDs are unique across sites: an asset of this ID anywhere (any site, deleted or not) is a conflict.
-  const existing = await mediaAssetsRepository.findById(assetId, context.db);
+  // Asset IDs are unique across workspaces: an asset of this ID anywhere (deleted or not) is never written over.
+  const existing = await mediaAssetsRepository.findById(assetId, target.db);
+  if (existing && existing.site_id !== target.siteId) {
+    throw new AppError(409, 'OTHER_WORKSPACE', `Asset ${assetId}: ${OTHER_WORKSPACE_DETAIL}`, { assetId });
+  }
   if (existing) {
     if (existing.storage_key === upload.storageKey && existing.checksum_sha256 === upload.sha256) {
       input.resume();
@@ -338,13 +351,38 @@ export const writeMediaFile = async (
       `Asset ${assetId} already exists on the target with another file`,
     );
   }
-  const written = await putHashed(context.storage, input, upload);
+  const written = await putHashed(target.storage, input, upload);
   if (written.sha256 !== upload.sha256 || written.size !== upload.sizeBytes) {
-    await context.storage.active.delete(upload.storageKey);
+    await target.storage.active.delete(upload.storageKey);
     throw new AppError(422, 'MEDIA_CHECKSUM_MISMATCH', 'The file does not match its checksum and size', {
       expected: { sha256: upload.sha256, sizeBytes: upload.sizeBytes },
       received: { sha256: written.sha256, sizeBytes: written.size },
     });
   }
   return { stored: true };
+};
+
+/**
+ * Stores one media file of a bundle before its import (`shapio import` with a `--with-media` bundle), at the
+ * bundle's key in the active storage, verified against the manifest's checksum and size. Refuses keys that
+ * do not belong to the asset and assets the target already has.
+ */
+export const writeMediaFile = async (
+  context: TransferContext,
+  assetId: string,
+  input: Readable,
+  upload: MediaUpload,
+): Promise<{ stored: boolean }> => {
+  await assertInstanceAdmin(context, IMPORT_ACTIONS);
+  return storeMediaFile(
+    {
+      db: context.db,
+      storage: context.storage,
+      siteId: context.site.id,
+      maxUploadBytes: context.maxUploadBytes,
+    },
+    assetId,
+    input,
+    upload,
+  );
 };

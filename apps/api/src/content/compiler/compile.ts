@@ -1,5 +1,6 @@
 import { SCALAR_DATA_TYPES } from '@shapio/schema';
 import { sql, type RawBuilder } from 'kysely';
+import { rowPrincipalOf } from '../homes.js';
 import type { HeadState } from '../model.js';
 import { contentDialect } from './currentDialect.js';
 import type { ContentSqlDialect, EqualityTarget } from './dialect/types.js';
@@ -36,6 +37,61 @@ import type {
 
 /** Where heads come from: live heads in one state, or published revisions as of a publication sequence. */
 export type HeadSource = { kind: 'heads'; state: HeadState } | { kind: 'snapshot'; seq: number };
+
+/**
+ * Where one model's heads are read (plan shared-content, D2): its workspace and source. A homed type read from
+ * another workspace is read from its home's published heads (or, pinned, the home's log at the linked number);
+ * every other model from the read's own workspace and source.
+ */
+export type MemberRead = { siteId: string; source: HeadSource };
+
+/**
+ * Per model ID, the reads that differ from the plan's own workspace and source (homed types read from another
+ * workspace); models not in it are read from the plan's. Absent or empty: every model is read from the plan's
+ * workspace, so a caller that forgets it finds no shared entries (the failure is missing data, never a leak).
+ */
+export type MemberReads = ReadonlyMap<string, MemberRead>;
+
+/** A pinned read of a home no number links to: nothing (publication numbers start at 1). */
+export const NO_LINKED_SEQ = 0;
+
+/** One model's read under these overrides, else the read's own workspace and source. */
+export const memberReadOf = (
+  base: MemberRead,
+  homes: MemberReads | undefined,
+  modelId: string,
+): MemberRead => {
+  const read = homes?.get(modelId);
+  if (!read) {
+    return base;
+  }
+  if (read.source.kind !== base.source.kind) {
+    // A live read never mixes with a pinned one: each member's source is the read's, resolved for its home.
+    throw new Error('A member read must have the same kind of source as the read');
+  }
+  return read;
+};
+
+const readKey = (read: MemberRead) =>
+  `${read.siteId}|${read.source.kind === 'heads' ? read.source.state : read.source.seq}`;
+
+/** Models grouped by where they are read, in first-seen order (one group when nothing is homed). */
+const groupByRead = <T>(
+  base: MemberRead,
+  homes: MemberReads | undefined,
+  items: readonly T[],
+  modelIdOf: (item: T) => string,
+): Array<{ read: MemberRead; items: T[] }> => {
+  const groups = new Map<string, { read: MemberRead; items: T[] }>();
+  for (const item of items) {
+    const read = memberReadOf(base, homes, modelIdOf(item));
+    const key = readKey(read);
+    const group = groups.get(key) ?? { read, items: [] };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+};
 
 /** Which locale's head serves each entry. */
 export type LocaleScope =
@@ -129,17 +185,44 @@ const showsReference = (
     return sql`exists (select 1 from ${ids.from} where exists (select 1 from media_assets m
       where ${ids.matches(sql`m.id`)} and m.site_id = ${dialect.uuid(shown.siteId)} and m.deleted_at is null))`;
   }
+  // One target query per (workspace, source) the members are read from (plan shared-content, D2): one when
+  // nothing is homed, exactly the statement as it has always been.
+  const groups = groupByRead(
+    { siteId: shown.siteId, source: shown.source },
+    shown.homes,
+    shown.members,
+    (member) => member.modelId,
+  );
+  const targets = groups.map(({ read, items }) =>
+    shownTargetQuery(ids, { ...shown, members: items }, read, dialect),
+  );
+  return sql`exists (select 1 from ${ids.from} where ${sql.join(targets, sql` or `)})`;
+};
+
+/** Whether a target head of these members, read from `read`, matches one of the stored IDs (`v`). */
+const shownTargetQuery = (
+  ids: ReturnType<typeof referenceIdsExpression>,
+  shown: Extract<ShownTargets, { kind: 'relation' }>,
+  read: MemberRead,
+  dialect: ContentSqlDialect,
+): RawBuilder<unknown> => {
+  const { source } = read;
   const table =
-    shown.source.kind === 'heads'
+    source.kind === 'heads'
       ? sql.table('entry_heads')
-      : sql`(${dialect.snapshotRows({ siteId: shown.siteId, modelIds: shown.members.map((member) => modelIdLiteral(member.modelId)), seq: shown.source.seq })})`;
+      : sql`(${dialect.snapshotRows({ siteId: read.siteId, modelIds: shown.members.map((member) => modelIdLiteral(member.modelId)), seq: source.seq })})`;
   // A member with its own locale scope carries the scope's conditions with its row filter, inside its arm of
   // the OR; the shared scope is then `any` (plan interfaces, decision 7).
   const ownLocales = shown.members.some((member) => member.locales !== undefined);
   const members = shown.members.map((member) => {
-    const rowFilter = compileRowFilter(member.rowFilter, shown.actor, dialect);
+    // Ownership never matches a row read from another workspace (plan shared-content, D5).
+    const rowFilter = compileRowFilter(
+      member.rowFilter,
+      rowPrincipalOf(shown.actor, shown.homes, member.modelId),
+      dialect,
+    );
     const locales = ownLocales
-      ? localeConditions(member.locales ?? shown.locales, table, shown.source, dialect)
+      ? localeConditions(member.locales ?? shown.locales, table, source, dialect)
       : [];
     return { modelId: member.modelId, conditions: [...locales, ...(rowFilter ? [rowFilter] : [])] };
   });
@@ -149,24 +232,24 @@ const showsReference = (
   const where = whereOf(
     members.length === 1 && single
       ? {
-          siteId: shown.siteId,
+          siteId: read.siteId,
           model: modelIs(single.modelId),
-          source: shown.source,
+          source,
           locales: sharedLocales,
           conditions: [matches, ...single.conditions],
         }
       : {
-          siteId: shown.siteId,
+          siteId: read.siteId,
           model: anyMember(members),
-          source: shown.source,
+          source,
           locales: sharedLocales,
           conditions: [matches],
         },
     table,
     dialect,
   );
-  return sql`exists (select 1 from ${ids.from} where exists (select 1 from ${table} h
-      join entries e on e.id = h.entry_id and e.deleted_at is null where ${where}))`;
+  return sql`exists (select 1 from ${table} h
+      join entries e on e.id = h.entry_id and e.deleted_at is null where ${where})`;
 };
 
 const fieldCondition = (
@@ -267,21 +350,27 @@ export const compileSearch = (
 
 const SNAPSHOT_CTE = 'content_snapshot';
 
-/** The FROM item for a source, aliased `alias`, and the CTE it needs (snapshots only). */
-const sourceOf = (
-  source: HeadSource,
-  modelIds: readonly string[],
-  siteId: string,
-  dialect: ContentSqlDialect,
-) => {
-  if (source.kind === 'heads') {
+/**
+ * The FROM item for a plan's members, and the CTE it needs (snapshots only): one arm per (workspace, number)
+ * they are read from.
+ */
+const sourceOf = (plan: HeadQueryPlan, dialect: ContentSqlDialect) => {
+  if (plan.source.kind === 'heads') {
     return { cte: null, table: sql.table('entry_heads') };
   }
+  const groups = groupByRead(
+    { siteId: plan.siteId, source: plan.source },
+    plan.homes,
+    plan.members,
+    (member) => member.modelId,
+  );
   const cte = dialect.snapshotCte({
     name: SNAPSHOT_CTE,
-    siteId,
-    modelIds: modelIds.map(modelIdLiteral),
-    seq: source.seq,
+    arms: groups.map(({ read, items }) => ({
+      siteId: read.siteId,
+      modelIds: items.map((member) => modelIdLiteral(member.modelId)),
+      seq: read.source.kind === 'snapshot' ? read.source.seq : NO_LINKED_SEQ,
+    })),
   });
   return { cte, table: sql.id(SNAPSHOT_CTE) };
 };
@@ -312,6 +401,11 @@ export type HeadQueryPlan = {
    * ownership row filter in `conditions`. It comes from the service context, never from the request.
    */
   siteId: string;
+  /**
+   * Members read from another workspace or source than `siteId` and `source` (plan shared-content, D2): homed
+   * types read from another workspace. Absent: every member is read from `siteId`.
+   */
+  homes?: MemberReads;
   /**
    * The models read: one, or the readable members of a family (plan polymorphic-types), each read as its own
    * UNION ALL arm so it keeps its partial indexes. Never empty.
@@ -451,11 +545,12 @@ const memberParts = (
   table: RawBuilder<unknown>,
   dialect: ContentSqlDialect,
 ) => {
+  const read = memberReadOf({ siteId: plan.siteId, source: plan.source }, plan.homes, member.modelId);
   const where = whereOf(
     {
-      siteId: plan.siteId,
+      siteId: read.siteId,
       model: modelIs(member.modelId),
-      source: plan.source,
+      source: read.source,
       locales: member.locales ?? plan.locales,
       conditions: [...plan.conditions, ...(member.conditions ?? [])],
     },
@@ -557,12 +652,7 @@ const headQueryParts = (plan: HeadQueryPlan, dialect: ContentSqlDialect): HeadQu
   if (!first) {
     throw new Error('A head query reads at least one model');
   }
-  const { cte, table } = sourceOf(
-    plan.source,
-    plan.members.map((member) => member.modelId),
-    plan.siteId,
-    dialect,
-  );
+  const { cte, table } = sourceOf(plan, dialect);
   const parts =
     plan.members.length === 1 ? singleParts(plan, first, table, dialect) : unionParts(plan, table, dialect);
   return { prefix: cte ?? sql``, ...parts };

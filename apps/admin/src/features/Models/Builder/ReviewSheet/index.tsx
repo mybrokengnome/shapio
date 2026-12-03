@@ -3,7 +3,6 @@ import type { SchemaDefinition } from '@shapio/schema';
 import { GitPullRequest, Loader2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormError } from '@/components/FormError';
 import { InfoHint } from '@/components/InfoHint';
 import { SubmitButton } from '@/components/SubmitButton';
 import { Button } from '@/components/ui/button';
@@ -26,6 +25,7 @@ import { ChangeList } from './ChangeList';
 import { useReviewInChangeSet } from './hooks/useReviewInChangeSet';
 import { OlderClientsAck } from './OlderClientsAck';
 import { RequiredGapsNotice } from './RequiredGapsNotice';
+import { SaveError } from './SaveError';
 import { StepList } from './StepList';
 
 type ReviewSheetProps = {
@@ -257,7 +257,7 @@ export const ReviewSheet = ({
                   {t('models.plan.blockedByCheck')}
                 </p>
               ) : null}
-              <FormError error={error ?? saveError} />
+              <SaveError error={error ?? saveError} />
             </SheetBody>
             <SheetFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={busy}>

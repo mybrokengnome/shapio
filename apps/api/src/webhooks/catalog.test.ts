@@ -18,4 +18,10 @@ describe('webhook event catalog', () => {
     expect(matchesEvent(['schema.*', 'media.created'], 'media.created')).toBe(true);
     expect(matchesEvent(['entry.*'], 'entryx.published')).toBe(false);
   });
+
+  it('offers the shared entries event, alone and as a group', () => {
+    expect(isValidEventPattern('shared_entries.changed')).toBe(true);
+    expect(isValidEventPattern('shared_entries.*')).toBe(true);
+    expect(matchesEvent(['shared_entries.*'], 'shared_entries.changed')).toBe(true);
+  });
 });

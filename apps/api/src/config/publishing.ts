@@ -12,6 +12,10 @@ export type PublishingConfig = {
   secretEnvAllowlist: string[];
   /** Timeout for one outbound request, connect to last byte. */
   outboundTimeoutMs: number;
+  /** PROMOTION_MAX_BUNDLE_BYTES: the largest change set bundle this instance pulls. */
+  promotionMaxBundleBytes: number;
+  /** PROMOTION_RATE_LIMIT_MAX: upstream-calling requests per minute and admin (or token). */
+  promotionRateLimitMax: number;
   /** Cloudflare API base (no trailing slash); the token is only ever sent here. */
   cloudflareApiUrl: string;
   /** Cloudflare dashboard base, for links to a deployment's build log. */
@@ -65,6 +69,8 @@ export const toPublishingConfig = (raw: RawConfig): PublishingConfig => ({
   privateNetworkAllowlist: parseList(raw.OUTBOUND_PRIVATE_NETWORK_ALLOWLIST),
   secretEnvAllowlist: parseList(raw.SECRET_ENV_ALLOWLIST),
   outboundTimeoutMs: raw.OUTBOUND_TIMEOUT_MS,
+  promotionMaxBundleBytes: raw.PROMOTION_MAX_BUNDLE_BYTES,
+  promotionRateLimitMax: raw.PROMOTION_RATE_LIMIT_MAX,
   cloudflareApiUrl: trimSlash(raw.CLOUDFLARE_API_URL),
   cloudflareDashboardUrl: trimSlash(raw.CLOUDFLARE_DASHBOARD_URL),
   githubApiUrl: trimSlash(raw.GITHUB_API_URL),

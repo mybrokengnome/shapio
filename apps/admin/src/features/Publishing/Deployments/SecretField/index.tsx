@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useController, type Control } from 'react-hook-form';
+import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormFieldError } from '@/components/FormFieldError';
 import { HintedLabel } from '@/components/HintedLabel';
@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldDescription } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { describedBy } from '@/helpers/describedBy';
-import type { ConnectionFormValues, SecretName } from '../helpers/connectionForm';
 
-type SecretFieldProps = {
-  control: Control<ConnectionFormValues>;
-  name: SecretName;
+/** Any form that keeps its write-only secrets under `secrets` (deployment connections, environments). */
+type SecretFormValues = FieldValues & { secrets: Record<string, string> };
+
+type SecretFieldProps<TValues extends SecretFormValues> = {
+  control: Control<TValues>;
+  name: Extract<keyof TValues['secrets'], string>;
   label: string;
   /** What the secret is; shown behind the label's info icon with how to keep it in the environment. */
   hint: string;
@@ -25,9 +27,17 @@ type SecretFieldProps = {
 };
 
 /** A write-only secret: never prefilled; an empty value keeps the stored one. */
-export const SecretField = ({ control, name, label, hint, stored, envVar, helper }: SecretFieldProps) => {
+export const SecretField = <TValues extends SecretFormValues>({
+  control,
+  name,
+  label,
+  hint,
+  stored,
+  envVar,
+  helper,
+}: SecretFieldProps<TValues>) => {
   const { t } = useTranslation();
-  const { field, fieldState } = useController({ control, name: `secrets.${name}` });
+  const { field, fieldState } = useController({ control, name: `secrets.${name}` as FieldPath<TValues> });
   const [replacing, setReplacing] = useState(false);
   const id = `field-secrets-${name}`;
   const hintId = `${id}-hint`;

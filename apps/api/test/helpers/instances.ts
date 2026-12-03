@@ -1,9 +1,10 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll } from 'vitest';
 import { WORKSPACE_HEADER } from '../../src/constants/sites.js';
+import { ensureItemIdKey } from '../../src/content/itemIds.js';
 import type { Database } from '../../src/db/index.js';
 import { createAdmin, type TestAdmin } from './adminIdentity.js';
 import { freePort } from './freePort.js';
@@ -154,6 +155,16 @@ const waitUntilReady = (url: string, name: string) =>
     { timeoutMs: STARTUP_TIMEOUT_MS, intervalMs: 50, description: `instance ${name} to answer /api/ready` },
   );
 
+/**
+ * A clone carries the template's `system_versions.item_id_key` and `schema_id`; real servers never share them.
+ * Clears the key and lets the product's first-boot path write a new one (`ensureItemIdKey`, as startup does),
+ * and gives the instance a new schema ID (the migration's default would; nothing writes it at runtime).
+ */
+const giveOwnIdentity = async (db: Database): Promise<void> => {
+  await db.updateTable('system_versions').set({ item_id_key: null, schema_id: randomUUID() }).execute();
+  await ensureItemIdKey(db);
+};
+
 const startInstance = async (
   spec: InstanceSpec,
   sharedEnv: Record<string, string>,
@@ -161,6 +172,7 @@ const startInstance = async (
 ): Promise<TestInstance> => {
   const database = await createTestDatabase({ poolMax: 2 });
   cleanups.push({ label: `drop database ${database.name}`, run: database.drop });
+  await giveOwnIdentity(database.db);
   const mediaPath = mkdtempSync(join(tmpdir(), `shapio-instance-${spec.name}-`));
   cleanups.push({
     label: `remove ${mediaPath}`,

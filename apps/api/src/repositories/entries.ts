@@ -16,6 +16,8 @@ const COLUMNS = [
 ] as const;
 
 export type NewEntry = {
+  /** A given ID (an entry a pulled change set creates keeps its upstream ID); generated when absent. */
+  id?: string;
   /** The site the entry belongs to, for good: entries never move between sites. */
   siteId: string;
   modelId: string;
@@ -24,21 +26,27 @@ export type NewEntry = {
 };
 
 /**
- * The model, only if it may hold entries on the site: shared, or the site's own (plan site-schema). For
- * another site's model the subquery is empty and the insert fails (the model column is required), so an
- * entry can never land on a site whose view lacks its model, whatever resolved it.
+ * The model, only if it may hold entries on the site: shared, or the site's own (plan site-schema), and
+ * without a home workspace or with this site as its home (plan shared-content, D5). Otherwise the subquery
+ * is empty and the insert fails (the model column is required), so an entry can never land on a site whose
+ * view lacks its model, or outside its type's home, whatever resolved it. The home is stored on a family's
+ * root; a kind's write is held back by the write path's re-check of its ancestors (`findActiveVersions`).
  */
 const modelInScope = (modelId: string, siteId: string) => (eb: ExpressionBuilder<DB, 'entries'>) =>
   eb
     .selectFrom('models')
     .select('models.id')
     .where('models.id', '=', modelId)
-    .where((scope) => scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', siteId)]));
+    .where((scope) => scope.or([scope('models.site_id', 'is', null), scope('models.site_id', '=', siteId)]))
+    .where((home) =>
+      home.or([home('models.home_site_id', 'is', null), home('models.home_site_id', '=', siteId)]),
+    );
 
 export const insert = (entry: NewEntry, trx: Executor = db) =>
   trx
     .insertInto('entries')
     .values({
+      ...(entry.id ? { id: entry.id } : {}),
       site_id: entry.siteId,
       model_id: modelInScope(entry.modelId, entry.siteId),
       owner_app_user_id: entry.ownerAppUserId,
@@ -208,6 +216,15 @@ export const countLiveByModel = (siteId: string, modelIds: readonly string[], ex
         .where('site_id', '=', siteId)
         .where('model_id', 'in', modelIds)
         .where('deleted_at', 'is', null)
+        // An entry with no heads (none created yet, or its last locale removed) is not in any list.
+        .where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom('entry_heads')
+              .select('entry_id')
+              .whereRef('entry_heads.entry_id', '=', 'entries.id'),
+          ),
+        )
         .groupBy('model_id')
         .execute();
 
@@ -237,6 +254,35 @@ export const countBySiteOutside = (modelId: string, siteId: string, executor: Ex
     .where('deleted_at', 'is', null)
     .groupBy('site_id')
     .orderBy('site_id')
+    .execute();
+
+/**
+ * Live entries outside one site whose PUBLISHED heads link to live entries of these models on it (any locale),
+ * per linking site: what clearing a home would cut off (plan shared-content, D1). Across workspaces only
+ * published links count and block (D6, as `relationEdges.countReferrersElsewhere`): a draft elsewhere cannot
+ * hold the home back, and fails its own publish once the target is gone.
+ */
+export const countLinkersBySiteOutside = (
+  modelIds: readonly string[],
+  siteId: string,
+  executor: Executor = db,
+) =>
+  executor
+    .selectFrom('relation_edges')
+    .innerJoin('entries as target', 'target.id', 'relation_edges.target_entry_id')
+    .innerJoin('entries as source', 'source.id', 'relation_edges.source_entry_id')
+    .select((eb) => [
+      'source.site_id as site_id',
+      eb.fn.count<number | string | bigint>('relation_edges.source_entry_id').distinct().as('count'),
+    ])
+    .where('target.model_id', 'in', modelIds)
+    .where('target.site_id', '=', siteId)
+    .where('target.deleted_at', 'is', null)
+    .where('source.site_id', '<>', siteId)
+    .where('source.deleted_at', 'is', null)
+    .where('relation_edges.state', '=', 'published')
+    .groupBy('source.site_id')
+    .orderBy('source.site_id')
     .execute();
 
 /** Moves an entry to another model of its family (change kind, plan polymorphic-types). */

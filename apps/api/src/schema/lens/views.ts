@@ -213,11 +213,13 @@ export const historyIsIncomplete = (row: EarliestActivationRow) =>
 const toActiveDefinition = async (
   row: Pick<
     ActivationAtRow,
-    'modelId' | 'siteId' | 'revisionId' | 'version' | 'hash' | 'definition' | 'activatedAt'
+    'modelId' | 'siteId' | 'homeSiteId' | 'revisionId' | 'version' | 'hash' | 'definition' | 'activatedAt'
   >,
 ): Promise<ActiveDefinition> => ({
   ...(await readStoredRevision(row.definition, row.hash ?? '')),
   siteId: row.siteId,
+  // The home at that version (plan shared-content, D3): where a pinned read finds the entries.
+  homeSiteId: row.homeSiteId,
   version: row.version ?? 0,
   revisionId: row.revisionId ?? '',
   activatedAt: row.activatedAt,
@@ -492,6 +494,29 @@ export const loadRequestLens = async (
     lensFor: createLensFor(current, { ...entry, view }),
     unavailable: entry.byRoute,
   };
+};
+
+/**
+ * The home workspace of each definition at a version of a workspace's view (plan shared-content, D3), from the
+ * activation history this module caches: where a pinned read at a number taken under that version finds a
+ * homed type's entries. A home is set on the family root only; definitions without one (or deleted at the
+ * version) are absent. Never charged to a budget: one small history read per version, shared with lenses.
+ */
+export const homesAtVersion = async (
+  db: Database,
+  siteId: string,
+  version: number,
+): Promise<ReadonlyMap<string, string>> => {
+  const state = await stateOf(db);
+  const caches = siteCachesOf(state, siteId);
+  const rows = await remember(caches.history, version, () =>
+    schemaActivationsRepository.findAt(version, db, { siteId }),
+  );
+  return new Map(
+    rows.flatMap((row) =>
+      row.homeSiteId && row.revisionId !== null ? [[row.modelId, row.homeSiteId] as const] : [],
+    ),
+  );
 };
 
 const TOKEN_PATTERN = /^([0-9A-Za-z-]+):(\d{1,10})$/;

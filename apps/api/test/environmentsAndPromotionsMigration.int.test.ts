@@ -3,8 +3,11 @@ import type { Kysely } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../src/db/index.js';
 import * as postgresMigration from '../src/db/migrations/20261203120000_environments_and_promotions.js';
+import * as postgresStaging from '../src/db/migrations/20261205120000_promotion_staging.js';
 import * as mysqlMigration from '../src/db/migrations/mysql/20261203120000_environments_and_promotions.js';
+import * as mysqlStaging from '../src/db/migrations/mysql/20261205120000_promotion_staging.js';
 import * as sqliteMigration from '../src/db/migrations/sqlite/20261203120000_environments_and_promotions.js';
+import * as sqliteStaging from '../src/db/migrations/sqlite/20261205120000_promotion_staging.js';
 import * as adminRolesRepository from '../src/repositories/adminRoles.js';
 import * as changeSetItemsRepository from '../src/repositories/changeSetItems.js';
 import * as changeSetsRepository from '../src/repositories/changeSets.js';
@@ -15,6 +18,8 @@ import { testDialect } from './helpers/dialect.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 const MIGRATIONS = { postgres: postgresMigration, mysql: mysqlMigration, sqlite: sqliteMigration } as const;
+/** The later migration that lets pulled items wait for their entry: undone first, redone last. */
+const STAGING = { postgres: postgresStaging, mysql: mysqlStaging, sqlite: sqliteStaging } as const;
 
 const HASH = `sha256:${'a'.repeat(64)}`;
 
@@ -25,7 +30,16 @@ const HASH = `sha256:${'a'.repeat(64)}`;
  */
 describe('migration: environments and promotions', () => {
   const database = useTestDatabase();
-  const { up, down } = MIGRATIONS[testDialect()];
+  const migration = MIGRATIONS[testDialect()];
+  const staging = STAGING[testDialect()];
+  const down = async (db: Kysely<unknown>) => {
+    await staging.down(db);
+    await migration.down(db);
+  };
+  const up = async (db: Kysely<unknown>) => {
+    await migration.up(db);
+    await staging.up(db);
+  };
   const migrationDb = () => database.current.db as unknown as Kysely<unknown>;
 
   const primarySite = async (db: Database) =>
@@ -116,7 +130,7 @@ describe('migration: environments and promotions', () => {
         environment_name: 'Dev',
         upstream_change_set_id: randomUUID(),
         upstream_title: 'Launch',
-        overwrite: [{ entryId: randomUUID(), locale: 'en', targetHash: null }],
+        overwrite: [{ entryId: randomUUID(), locale: 'en', targetPin: `pin:${'0'.repeat(64)}` }],
       },
       db,
     );
@@ -192,22 +206,44 @@ describe('migration: environments and promotions', () => {
     const modelId = await createModel(db, siteId);
     const pulledBy = randomUUID();
     const sets: Record<string, string> = {};
-    const bareEntries: Record<string, string> = {};
-    for (const status of ['open', 'scheduled', 'failed', 'shipped'] as const) {
+    for (const status of ['open', 'scheduled', 'failed'] as const) {
       const set = await arrivedSet(db, siteId, status);
       sets[status] = set.id;
-      const entry = await db
-        .insertInto('entries')
-        .values({ site_id: siteId, model_id: modelId })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      bareEntries[status] = entry.id;
+      // An entry the ship would create: no row yet, the item names it.
       await changeSetItemsRepository.insertPromotionItems(
         set.id,
-        [{ entryId: entry.id, modelId, locale: 'en', action: 'publish', promotion: promotionItem(pulledBy) }],
+        [
+          {
+            entryId: null,
+            modelId,
+            locale: 'en',
+            action: 'publish',
+            promotion: { ...promotionItem(pulledBy), newEntryId: randomUUID() },
+          },
+        ],
         db,
       );
     }
+    const shippedSet = await arrivedSet(db, siteId, 'shipped');
+    sets.shipped = shippedSet.id;
+    const shippedEntry = await db
+      .insertInto('entries')
+      .values({ site_id: siteId, model_id: modelId })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await changeSetItemsRepository.insertPromotionItems(
+      shippedSet.id,
+      [
+        {
+          entryId: shippedEntry.id,
+          modelId,
+          locale: 'en',
+          action: 'publish',
+          promotion: promotionItem(pulledBy),
+        },
+      ],
+      db,
+    );
     const ordinary = await changeSetsRepository.insert({ site_id: siteId, title: 'Ordinary' }, db);
     await db
       .insertInto('jobs')
@@ -242,9 +278,14 @@ describe('migration: environments and promotions', () => {
     expect(await statusOf(sets.failed ?? '')).toBe('discarded');
     expect(await statusOf(sets.shipped ?? '')).toBe('shipped');
     expect(await statusOf(ordinary.id)).toBe('open');
-    const left = await db.selectFrom('entries').select('id').where('model_id', '=', modelId).execute();
-    // The shipped set's entry stays (a real ship gives it heads; this one only shows it is not touched).
-    expect(left.map((row) => row.id)).toEqual([bareEntries.shipped]);
+    // Items still waiting for the ship to create their entry go with the later migration's `down` (the earlier
+    // shape check needs an entry); the shipped set's item stays.
+    const leftItems = await db
+      .selectFrom('change_set_items')
+      .select(['change_set_id', 'entry_id'])
+      .where('change_set_id', 'in', Object.values(sets))
+      .execute();
+    expect(leftItems).toEqual([{ change_set_id: sets.shipped, entry_id: shippedEntry.id }]);
     expect(await db.selectFrom('jobs').select('id').where('type', '=', 'changeSet.pull').execute()).toEqual(
       [],
     );

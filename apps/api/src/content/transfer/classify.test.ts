@@ -127,6 +127,26 @@ describe('classifyEntry', () => {
     const own = { ...scope, revisionEntries: new Map([[R1, 'e']]) };
     expect(classifyEntry(bundle, live, [target('draft', R1)], own)).toEqual({ kind: 'updated' });
   });
+
+  it('refuses an entry of a type homed in another workspace first, whatever exists, and admits the home', () => {
+    const bundle = entry([head('draft', R2)], [revision(R1, null), revision(R2, R1)]);
+    const homedElsewhere = { ...scope, homeOf: (modelId: string) => (modelId === MODEL ? 'site-h' : null) };
+    const refused = {
+      kind: 'conflict',
+      reason: 'sharedEntryHome',
+      detail: 'Shared entries are edited in their home workspace',
+    };
+    // The same answer for a new ID, an ID of the home, and an ID of this workspace: no oracle.
+    expect(classifyEntry(bundle, undefined, [], homedElsewhere)).toEqual(refused);
+    expect(
+      classifyEntry(bundle, { site_id: 'site-h', model_id: MODEL, deleted_at: null }, [], homedElsewhere),
+    ).toEqual(refused);
+    expect(classifyEntry(bundle, live, [target('draft', R1)], homedElsewhere)).toEqual(refused);
+    const homedHere = { ...scope, homeOf: () => SITE };
+    expect(classifyEntry(bundle, undefined, [], homedHere)).toEqual({ kind: 'added' });
+    const notHomed = { ...scope, homeOf: () => null };
+    expect(classifyEntry(bundle, undefined, [], notHomed)).toEqual({ kind: 'added' });
+  });
 });
 
 describe('orderParentsFirst', () => {

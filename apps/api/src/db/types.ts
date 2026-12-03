@@ -299,6 +299,7 @@ export interface ChangeSets {
   id: Generated<string>;
   promoted_from: Json | null;
   promotion_key: string | null;
+  promotion_media: Json | null;
   restore_of_seq: Int8 | null;
   restore_report: Generated<Json>;
   schedule_job_id: string | null;
@@ -602,6 +603,7 @@ export interface Models {
   api_key: string;
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
+  home_site_id: string | null;
   id: string;
   kind: string;
   site_id: string | null;
@@ -729,6 +731,7 @@ export interface ScheduledPublications {
 export interface SchemaActivations {
   backfilled: Generated<boolean>;
   created_at: Generated<Timestamp>;
+  home_site_id: string | null;
   model_id: string;
   revision_id: string | null;
   schema_version: number;
@@ -799,6 +802,22 @@ export interface SetupTokens {
   token_hash: string;
   updated_at: Generated<Timestamp>;
   used_at: Timestamp | null;
+}
+
+export interface SharedContentLinks {
+  created_at: Generated<Timestamp>;
+  home_seq: Int8;
+  home_site_id: string;
+  seq: Int8;
+  site_id: string;
+}
+
+export interface SharedFanoutState {
+  force: Generated<boolean>;
+  home_site_id: string;
+  linked_seq: Generated<Int8>;
+  requested_seq: Generated<Int8>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface SiteAppRoles {
@@ -947,6 +966,8 @@ export interface DB {
   schema_revisions: SchemaRevisions;
   schema_settings: SchemaSettings;
   setup_tokens: SetupTokens;
+  shared_content_links: SharedContentLinks;
+  shared_fanout_state: SharedFanoutState;
   site_app_roles: SiteAppRoles;
   sites: Sites;
   system_settings: SystemSettings;

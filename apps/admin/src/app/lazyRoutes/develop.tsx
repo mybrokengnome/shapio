@@ -3,6 +3,7 @@ import { ApiExplorer } from '@/features/Develop/ApiExplorer';
 import { Changes } from '@/features/Develop/Changes';
 import { ChangeSet } from '@/features/Develop/ChangeSet';
 import { Graphql } from '@/features/Develop/Graphql';
+import { Incoming } from '@/features/Develop/Incoming';
 import { Live } from '@/features/Develop/Live';
 import { Schema } from '@/features/Develop/Schema';
 import { Snapshots } from '@/features/Develop/Snapshots';
@@ -12,6 +13,7 @@ import { Detail as SnapshotDetail } from '@/features/Develop/Snapshots/Detail';
 export const developLazyRoutes = {
   changes: createLazyRoute('/app/changes')({ component: Changes }),
   changeSet: createLazyRoute('/app/changes/$changeSetId')({ component: ChangeSet }),
+  incoming: createLazyRoute('/app/changes/incoming/$environmentId')({ component: Incoming }),
   snapshots: createLazyRoute('/app/snapshots')({ component: Snapshots }),
   snapshot: createLazyRoute('/app/snapshots/$seq')({ component: SnapshotDetail }),
   live: createLazyRoute('/app/live')({ component: Live }),

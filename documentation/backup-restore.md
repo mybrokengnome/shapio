@@ -154,6 +154,16 @@ Everything is matched by stable ID, within the workspace you import into:
   knows (in its history, without newer autosaved edits) is _updated_ to the bundle's state. One the target has
   edited since, that belongs to another model, or that was deleted on the target is a **conflict**, and so is a
   revision ID that another entry already has (`revisionCollision`).
+- **Shared entries** (a content type with a [home workspace](workspaces.md#shared-entries)): they belong to
+  their home's bundle, and only an import into the type's home on the target imports them. In a bundle for
+  any other workspace, each is a `sharedEntryHome` **conflict** ("Shared entries are edited in their home
+  workspace"), listed before anything is written; the answer depends on the content type only. An export of a
+  workspace that reads shared entries holds its links to them by ID, never the entries themselves. On import,
+  those links are checked against the target instance's home: a linked entry that does not exist there is
+  reported like any missing link target (`RELATION_TARGET_MISSING` on the linking entry) and that entry is not
+  imported. Homes are per instance and an import never sets one: on a fresh instance, import the home
+  workspace's bundle, set the type's home, then import the reading workspaces. A definition record carries
+  `home` (the home workspace's key) for information only.
 - **Delivery roles**: matched by key; missing ones are created and changed ones updated to the bundle's
   grants on the bundle's models. A role's grants on the target's other models stay as they are, so importing
   one workspace never changes what a role may read on another. A key the target uses for an admin role is a

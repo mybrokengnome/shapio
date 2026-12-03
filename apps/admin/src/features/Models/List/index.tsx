@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/helpers/cn';
 import { formatDateTime, formatRelativeTime } from '@/helpers/formatDate';
 import { useSchemaScopeAccess } from '@/hooks/useSchemaScopeAccess';
 import { KIND_LABEL_KEYS } from '../constants';
@@ -28,6 +29,8 @@ type ListProps = {
   markShared?: boolean;
   /** A Members column (interfaces): how many types implement each definition. */
   memberCount?: (definitionId: string) => number;
+  /** A Home column (shared content types): the workspace their shared entries live in, if any. */
+  showHome?: boolean;
 };
 
 /** "article · articles" for a collection or interface (singular and list names), the API ID alone otherwise. */
@@ -43,7 +46,13 @@ const parentOf = ({ definition }: DefinitionListItem) =>
  * Definitions with each kind indented under the type it extends (plan polymorphic-types D13), in the given
  * order otherwise.
  */
-export const List = ({ items, showKind = false, markShared = true, memberCount }: ListProps) => {
+export const List = ({
+  items,
+  showKind = false,
+  markShared = true,
+  memberCount,
+  showHome = false,
+}: ListProps) => {
   const { t } = useTranslation();
   const { multiSite } = useSchemaScopeAccess();
   const showShared = markShared && multiSite;
@@ -54,6 +63,7 @@ export const List = ({ items, showKind = false, markShared = true, memberCount }
           <TableRow>
             <TableHead>{t('models.columns.label')}</TableHead>
             {showKind ? <TableHead>{t('models.columns.shape')}</TableHead> : null}
+            {showHome ? <TableHead>{t('sharedEntries.home.column')}</TableHead> : null}
             <TableHead>{t('models.columns.apiKey')}</TableHead>
             <TableHead className="text-right">{t('models.columns.fields')}</TableHead>
             {memberCount ? <TableHead className="text-right">{t('models.columns.members')}</TableHead> : null}
@@ -64,6 +74,7 @@ export const List = ({ items, showKind = false, markShared = true, memberCount }
         <TableBody>
           {orderAsTree(items, (item) => item.definition.id, parentOf).map(({ item, depth }) => {
             const { definition, scope, version, activatedAt, pendingChange } = item;
+            const home = showHome ? item.home : null;
             return (
               <TableRow key={definition.id}>
                 <TableCell>
@@ -83,6 +94,15 @@ export const List = ({ items, showKind = false, markShared = true, memberCount }
                 {showKind ? (
                   <TableCell className="text-muted-foreground">
                     {t(KIND_LABEL_KEYS[definition.kind])}
+                  </TableCell>
+                ) : null}
+                {showHome ? (
+                  <TableCell className={cn(!home && 'text-muted-foreground')}>
+                    {home
+                      ? home.name
+                      : isModelDefinition(definition)
+                        ? t('sharedEntries.home.eachWorkspaceShort')
+                        : t('place.list.emptyValue')}
                   </TableCell>
                 ) : null}
                 <TableCell className="font-mono text-meta text-muted-foreground">

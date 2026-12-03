@@ -15,6 +15,9 @@ import * as assistWriteAndFill from './20261104120000_assist_write_and_fill.js';
 import * as schemaLenses from './20261110120000_schema_lenses.js';
 import * as entryHeadsScalarsGin from './20261112120000_entry_heads_scalars_gin.js';
 import * as environmentsAndPromotions from './20261203120000_environments_and_promotions.js';
+import * as sharedEntries from './20261204120000_shared_entries.js';
+import * as promotionStaging from './20261205120000_promotion_staging.js';
+import * as sharedLinksPerHome from './20261206120000_shared_links_per_home.js';
 
 /**
  * MySQL migrations. `0001_baseline` creates the schema the PostgreSQL migrations up to and including
@@ -41,4 +44,7 @@ export const MYSQL_MIGRATIONS: Readonly<Record<string, Migration>> = {
   '20261111120000_item_id_key': itemIdKey,
   '20261112120000_entry_heads_scalars_gin': entryHeadsScalarsGin,
   '20261203120000_environments_and_promotions': environmentsAndPromotions,
+  '20261204120000_shared_entries': sharedEntries,
+  '20261205120000_promotion_staging': promotionStaging,
+  '20261206120000_shared_links_per_home': sharedLinksPerHome,
 };

@@ -98,3 +98,24 @@ export const createPerActorRateLimit = (
     }
   };
 };
+
+/**
+ * Limits per token (or admin) on `/promotion-export` (plan promotion §8), on top of the global per-IP one. A
+ * pull reads the capabilities, the bundle (once for its dry run, once for the pull) and each media file the
+ * bundle names (at most `PROMOTION_MAX_MEDIA_FILES`); building a bundle hashes every item, so it has the
+ * tightest limit.
+ */
+export const PROMOTION_EXPORT_RATE_LIMITS = {
+  read: { max: 120, timeWindow: 60_000 },
+  bundle: { max: 20, timeWindow: 60_000 },
+  media: { max: 600, timeWindow: 60_000 },
+} as const;
+
+/** The per-actor preHandlers of `/promotion-export`, one per limit above (each keyed apart). */
+export const createPromotionExportRateLimits = (
+  app: FastifyInstance,
+): Record<keyof typeof PROMOTION_EXPORT_RATE_LIMITS, preHandlerAsyncHookHandler> => ({
+  read: createPerActorRateLimit(app, 'change set export', PROMOTION_EXPORT_RATE_LIMITS.read),
+  bundle: createPerActorRateLimit(app, 'change set bundle', PROMOTION_EXPORT_RATE_LIMITS.bundle),
+  media: createPerActorRateLimit(app, 'change set media', PROMOTION_EXPORT_RATE_LIMITS.media),
+});
