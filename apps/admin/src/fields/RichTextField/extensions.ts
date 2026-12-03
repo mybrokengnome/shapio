@@ -1,4 +1,5 @@
-import type { Extensions, NodeViewRenderer } from '@tiptap/core';
+import { ANCHOR_ID_PATTERN } from '@shapio/schema';
+import { Extension, type Extensions, type NodeViewRenderer } from '@tiptap/core';
 import { Link } from '@tiptap/extension-link';
 import { Subscript } from '@tiptap/extension-subscript';
 import { Superscript } from '@tiptap/extension-superscript';
@@ -33,6 +34,33 @@ const withoutAlign = <T extends typeof TableCell | typeof TableHeader>(extension
     },
   });
 
+/**
+ * In-page anchors: a heading or paragraph keeps the id it was stored with (an imported `#pricing`), so saving an entry
+ * never drops it. There is no control for it; splitting a block does not copy it (an id is unique).
+ */
+const AnchorId = Extension.create({
+  name: 'anchorId',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['heading', 'paragraph'],
+        attributes: {
+          id: {
+            default: null,
+            keepOnSplit: false,
+            parseHTML: (element) => {
+              const id = element.getAttribute('id');
+              return id && ANCHOR_ID_PATTERN.test(id) ? id : null;
+            },
+            renderHTML: (attributes: { id?: unknown }) =>
+              typeof attributes.id === 'string' ? { id: attributes.id } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
 /** Subscript and superscript replace each other (Tiptap's own extensions would stack them). */
 const ExclusiveSubscript = Subscript.extend({ excludes: 'superscript' });
 const ExclusiveSuperscript = Superscript.extend({ excludes: 'subscript' });
@@ -52,6 +80,7 @@ export const richTextExtensions = ({
     link: false,
     heading: { levels: [1, 2, 3, 4, 5, 6] },
   }),
+  AnchorId,
   SafeLink,
   ExclusiveSubscript,
   ExclusiveSuperscript,

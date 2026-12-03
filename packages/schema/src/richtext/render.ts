@@ -87,8 +87,10 @@ const renderNode = (node: RichTextNode, resolveMedia: MediaUrlResolver | undefin
       return '<hr>';
     case 'heading': {
       const level = Math.min(6, Math.max(1, Number(node.attrs?.level ?? 1)));
-      return `<h${level}>${children()}</h${level}>`;
+      return `<h${level}${attribute('id', node.attrs?.id)}>${children()}</h${level}>`;
     }
+    case 'paragraph':
+      return `<p${attribute('id', node.attrs?.id)}>${children()}</p>`;
     case 'orderedList': {
       const start = Number(node.attrs?.start ?? 1);
       return `<ol${start !== 1 ? attribute('start', start) : ''}${attribute('type', node.attrs?.type)}>${children()}</ol>`;

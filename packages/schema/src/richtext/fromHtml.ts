@@ -1,6 +1,6 @@
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 import { RICHTEXT_FORMAT, RICHTEXT_FORMAT_VERSION } from '../types/valueFormats.js';
-import { MAX_RICHTEXT_DEPTH, SAFE_LINK_PATTERN } from './spec.js';
+import { ANCHOR_ID_PATTERN, MAX_RICHTEXT_DEPTH, SAFE_LINK_PATTERN } from './spec.js';
 import { validateRichText, type RichTextDocument, type RichTextNode } from './validate.js';
 
 /**
@@ -19,7 +19,8 @@ type Mark = NonNullable<RichTextNode['marks']>[number];
 
 export type HtmlImage = { src: string; alt: string | null; title: string | null };
 
-export type HtmlConversionWarningCode = 'imageUnresolved' | 'unsafeLink' | 'embedDropped' | 'invalidOutput';
+export type HtmlConversionWarningCode =
+  'imageUnresolved' | 'unsafeLink' | 'unsafeAnchor' | 'embedDropped' | 'invalidOutput';
 export type HtmlConversionWarning = { code: HtmlConversionWarningCode; detail: string };
 
 export type HtmlToRichTextOptions = {
@@ -122,6 +123,19 @@ const textContent = (node: ChildNode): string =>
     : isElement(node)
       ? node.childNodes.map(textContent).join('')
       : '';
+
+/** A heading's or paragraph's `id` when it is a safe anchor id; an unsafe one is dropped and reported. */
+const anchorOf = (element: Element, context: Context): string | undefined => {
+  const id = attrOf(element, 'id')?.trim();
+  if (!id) {
+    return undefined;
+  }
+  if (!ANCHOR_ID_PATTERN.test(id)) {
+    context.warnings.push({ code: 'unsafeAnchor', detail: id.slice(0, 200) });
+    return undefined;
+  }
+  return id;
+};
 
 const paragraph = (content: RichTextNode[]): RichTextNode =>
   content.length > 0 ? { type: 'paragraph', content } : { type: 'paragraph' };
@@ -363,14 +377,26 @@ const convertBlock = (element: Element, context: Context, depth: number): RichTe
   const nested = depth < MAX_BLOCK_DEPTH;
   const level = HEADING_LEVELS[tag];
   if (level !== undefined) {
-    const sink = newSink((content) => ({
-      type: 'heading',
-      attrs: { level },
-      ...(content.length > 0 ? { content } : {}),
-    }));
+    // The heading keeps its anchor id (on the first block it becomes, when a block inside it splits it).
+    let id = anchorOf(element, context);
+    const sink = newSink((content) => {
+      const attrs = id ? { level, id } : { level };
+      id = undefined;
+      return { type: 'heading', attrs, ...(content.length > 0 ? { content } : {}) };
+    });
     walkChildren(element.childNodes, sink, [], context, depth);
     flush(sink);
     return sink.blocks;
+  }
+  if (tag === 'p') {
+    // A paragraph keeps its anchor id, on the first paragraph it becomes.
+    const blocks = convertChildren(element.childNodes, context, depth);
+    const id = anchorOf(element, context);
+    const first = id ? blocks.find((block) => block.type === 'paragraph') : undefined;
+    if (first && id) {
+      first.attrs = { ...first.attrs, id };
+    }
+    return blocks;
   }
   if (
     PARAGRAPH_TAGS.has(tag) ||

@@ -79,8 +79,29 @@ const BASELINE_DOC = {
 const schema = getSchema(richTextExtensions());
 
 describe('rich-text editor schema (the shapio-richtext v1 contract)', () => {
-  it('round-trips the baseline document exactly', () => {
-    expect(Node.fromJSON(schema, BASELINE_DOC).toJSON()).toEqual(BASELINE_DOC);
+  it('round-trips the baseline document exactly (an absent anchor id reads back as null, which is not stored)', () => {
+    const value = toRichTextValue(
+      Node.fromJSON(schema, BASELINE_DOC).toJSON() as typeof BASELINE_DOC & { type: 'doc' },
+    );
+    expect(value?.doc).toEqual(BASELINE_DOC);
+  });
+
+  it("keeps a heading's and a paragraph's stored anchor id, never copies it to a split-off block, and drops pasted ids", () => {
+    const doc = {
+      type: 'doc' as const,
+      content: [
+        { type: 'heading', attrs: { level: 2, id: 'pricing' }, content: [{ type: 'text', text: 'Pricing' }] },
+        { type: 'paragraph', attrs: { id: 'apps' }, content: [{ type: 'text', text: 'Apps' }] },
+      ],
+    };
+    const value = toRichTextValue(Node.fromJSON(schema, doc).toJSON() as typeof doc);
+    expect(value?.doc).toEqual(doc);
+    const result = validateRichText(value);
+    expect(result.ok && result.document.doc).toEqual(doc);
+    expect(schema.nodes.paragraph?.spec.attrs?.id).toBeDefined();
+    expect(sanitizePastedHtml('<h2 id="x" class="y">T</h2><p id=z>P</p>')).toBe(
+      '<h2 class="y">T</h2><p>P</p>',
+    );
   });
 
   it('produces documents the server validator accepts unchanged', () => {

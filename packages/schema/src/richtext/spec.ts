@@ -17,6 +17,11 @@ export type AttrRule = {
   check: (value: unknown) => boolean;
   /** Used when the attribute is absent. */
   default: unknown;
+  /**
+   * An optional attribute: absent or `null`, it is left out of the normalized node (so documents stored before it
+   * existed, and editors that send `null`, keep their exact form); present, it is checked like any other.
+   */
+  optional?: boolean;
 };
 
 export type NodeRule = {
@@ -39,6 +44,17 @@ export const SAFE_LINK_PATTERN = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i;
 const isSafeHref = (value: unknown) =>
   typeof value === 'string' && value.length <= 2048 && SAFE_LINK_PATTERN.test(value.trim());
 
+/**
+ * An in-page anchor id a heading or paragraph may carry (`#pricing`): ASCII letters, digits, `_`, `-`, `.` and `:`,
+ * starting with a letter, digit or `_`, at most 512 characters. Nothing in it needs escaping in a URL fragment or a
+ * CSS selector. Imported content keeps the ids its links point at (WordPress block anchors, table-of-contents ids).
+ */
+export const ANCHOR_ID_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,511}$/;
+export const isAnchorId = (value: unknown): value is string =>
+  typeof value === 'string' && ANCHOR_ID_PATTERN.test(value);
+
+const ANCHOR_ATTR: AttrRule = { check: isAnchorId, default: undefined, optional: true };
+
 const CELL_ATTRS: Readonly<Record<string, AttrRule>> = {
   colspan: { check: isIntegerIn(1, 1000), default: 1 },
   rowspan: { check: isIntegerIn(1, 1000), default: 1 },
@@ -51,12 +67,17 @@ const CELL_ATTRS: Readonly<Record<string, AttrRule>> = {
 
 export const NODE_RULES: Readonly<Record<string, NodeRule>> = {
   doc: { group: 'doc', content: { allow: ['block'], min: 0 } },
-  paragraph: { group: 'block', content: { allow: ['inline'], min: 0 }, marks: true },
+  paragraph: {
+    group: 'block',
+    content: { allow: ['inline'], min: 0 },
+    marks: true,
+    attrs: { id: ANCHOR_ATTR },
+  },
   heading: {
     group: 'block',
     content: { allow: ['inline'], min: 0 },
     marks: true,
-    attrs: { level: { check: isIntegerIn(1, 6), default: 1 } },
+    attrs: { level: { check: isIntegerIn(1, 6), default: 1 }, id: ANCHOR_ATTR },
   },
   blockquote: { group: 'block', content: { allow: ['block'], min: 1 } },
   bulletList: { group: 'block', content: { allow: ['listItem'], min: 1 } },

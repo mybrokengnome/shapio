@@ -66,8 +66,32 @@ export const prepareRichText = (value: unknown): PreparedRichText => {
   return { status: 'ok', doc };
 };
 
+const ANCHOR_BLOCKS = new Set(['heading', 'paragraph']);
+
+/**
+ * The editor gives every heading and paragraph an `id` attribute, `null` when it has no anchor. The stored form
+ * leaves an empty one out (as the server's validator does), so a document without anchors is stored exactly as
+ * before anchors existed and compares equal to what the server sends back.
+ */
+export const withoutEmptyAnchorIds = <T extends JSONContent>(node: T): T => {
+  const copy = { ...node };
+  if (copy.content) {
+    copy.content = copy.content.map(withoutEmptyAnchorIds);
+  }
+  if (copy.attrs && ANCHOR_BLOCKS.has(copy.type ?? '') && copy.attrs.id == null) {
+    const { id: _id, ...attrs } = copy.attrs;
+    if (Object.keys(attrs).length > 0) {
+      copy.attrs = attrs;
+    } else {
+      delete copy.attrs;
+    }
+  }
+  return copy;
+};
+
 /** Editor JSON → the stored value (null when the document is empty, which the server treats as no value). */
-export const toRichTextValue = (doc: ProseMirrorDoc): RichTextValue | null => {
+export const toRichTextValue = (editorDoc: ProseMirrorDoc): RichTextValue | null => {
+  const doc = withoutEmptyAnchorIds(editorDoc);
   const value = { format: RICHTEXT_FORMAT, version: RICHTEXT_FORMAT_VERSION, doc } as RichTextValue;
   return isEmptyValue(value) ? null : value;
 };
@@ -99,4 +123,6 @@ export const sanitizePastedHtml = (html: string): string =>
   html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style|template|iframe|object|noscript)[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\/?(meta|link|base|o:p|xml)[^>]*>/gi, '');
+    .replace(/<\/?(meta|link|base|o:p|xml)[^>]*>/gi, '')
+    // Ids from the page it was copied from would repeat that page's anchors here: an anchor is set by import or the API.
+    .replace(/(<[a-zA-Z][^>]*?)\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/g, '$1');

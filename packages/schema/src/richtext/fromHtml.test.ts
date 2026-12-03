@@ -25,6 +25,19 @@ const text = (value: string, marks?: RichTextNode['marks']): RichTextNode =>
   marks ? { type: 'text', text: value, marks } : { type: 'text', text: value };
 
 describe('htmlToRichText', () => {
+  it("keeps a heading's and a paragraph's anchor id, and reports an unsafe one instead of keeping it", () => {
+    const result = htmlToRichText(
+      '<h2 id="pkcs11notfound">Troubleshooting</h2><p id="signing_windows_apps">Apps</p><p id="two words">Plain</p><div id="wrapper"><p>In</p></div>',
+    );
+    expect(result.document.doc.content).toEqual([
+      { type: 'heading', attrs: { level: 2, id: 'pkcs11notfound' }, content: [text('Troubleshooting')] },
+      { type: 'paragraph', attrs: { id: 'signing_windows_apps' }, content: [text('Apps')] },
+      { type: 'paragraph', content: [text('Plain')] },
+      { type: 'paragraph', content: [text('In')] },
+    ]);
+    expect(result.warnings).toEqual([{ code: 'unsafeAnchor', detail: 'two words' }]);
+  });
+
   it('maps paragraphs, headings and inline marks', () => {
     expect(blocksOf('<h3>Head</h3><p>a <strong>b</strong> <em>c</em> <code>d</code></p>')).toEqual([
       { type: 'heading', attrs: { level: 3 }, content: [text('Head')] },

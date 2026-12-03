@@ -50,6 +50,9 @@ const checkAttrs = (
   }
   for (const [key, rule] of Object.entries(rules ?? {})) {
     const value = Object.hasOwn(given, key) ? given[key] : rule.default;
+    if (rule.optional && (value === undefined || value === null)) {
+      continue;
+    }
     if (value === undefined || !rule.check(value)) {
       fail(walk, `${path}/attrs/${key}`, value === undefined ? 'is required' : 'has an invalid value');
       continue;
