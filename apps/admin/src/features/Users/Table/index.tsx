@@ -2,6 +2,7 @@ import type { AdminUser } from '@shapio/client';
 import { useTranslation } from 'react-i18next';
 import { TableCard } from '@/components/TableCard';
 import { Table as TableRoot, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCanCreateResetLinkFor } from '../hooks/useCanCreateResetLinkFor';
 import { Row } from './Row';
 
 type TableProps = {
@@ -11,6 +12,7 @@ type TableProps = {
   currentUserId: string | undefined;
   onToggleStatus: (user: AdminUser) => Promise<unknown>;
   onRemove: (user: AdminUser) => Promise<unknown>;
+  onCreateResetLink: (user: AdminUser) => Promise<boolean>;
 };
 
 export const Table = ({
@@ -20,8 +22,10 @@ export const Table = ({
   currentUserId,
   onToggleStatus,
   onRemove,
+  onCreateResetLink,
 }: TableProps) => {
   const { t } = useTranslation();
+  const canCreateResetLinkFor = useCanCreateResetLinkFor();
   return (
     <TableCard>
       <TableRoot>
@@ -46,6 +50,8 @@ export const Table = ({
               isSelf={user.id === currentUserId}
               onToggleStatus={onToggleStatus}
               onRemove={onRemove}
+              canCreateResetLink={canCreateResetLinkFor(user)}
+              onCreateResetLink={onCreateResetLink}
             />
           ))}
         </TableBody>

@@ -24,7 +24,7 @@ export const InvitationLink = ({ link, emailDelivery, onDismiss }: InvitationLin
       }
       label={t('users.invitationLink.label')}
       secret={link.acceptUrl}
-      dismissLabel={t('users.invitationLink.done')}
+      dismissLabel={t('users.linkCopied')}
       onDismiss={onDismiss}
     />
   );

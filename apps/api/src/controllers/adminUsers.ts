@@ -9,6 +9,7 @@ import type {
 import type { IdParams } from '../routes/schemas/adminIdentity.js';
 import * as adminUsersService from '../services/adminUsers.js';
 import * as invitationsService from '../services/invitations.js';
+import * as passwordResetsService from '../services/passwordResets.js';
 import { startSessionResponse } from './sessionResponse.js';
 
 export const listUsers = async () => adminUsersService.listAdminUsers();
@@ -31,6 +32,13 @@ export const revokeUserSessions = async (
   await adminUsersService.revokeAdminUserSessions(toActorContext(request), request.params.id);
   return reply.code(204).send();
 };
+
+export const issuePasswordResetLink = async (request: FastifyRequest<{ Params: IdParams }>) =>
+  passwordResetsService.issuePasswordResetLink(
+    toActorContext(request),
+    request.params.id,
+    request.server.urls,
+  );
 
 export const listInvitations = async () => invitationsService.listInvitations();
 

@@ -13,9 +13,11 @@ import { PageHeader } from '@/components/PageHeader';
 import { QueryView } from '@/components/QueryView';
 import { Button } from '@/components/ui/button';
 import { useInvitationLinkReveal } from './hooks/useInvitationLinkReveal';
+import { useResetLinkReveal } from './hooks/useResetLinkReveal';
 import { InvitationLink } from './InvitationLink';
 import { Invitations } from './Invitations';
 import { InviteSheet } from './InviteSheet';
+import { ResetLink } from './ResetLink';
 import { Table } from './Table';
 
 /** Network → Users: the admins who sign in to this instance, where each works, and invitations. */
@@ -29,6 +31,7 @@ export const Users = () => {
   const removeUser = useRemoveUser();
   const [inviting, setInviting] = useState(false);
   const invitationLink = useInvitationLinkReveal();
+  const resetLink = useResetLinkReveal();
   const toggleStatus = async (user: AdminUser) => {
     await setStatus.mutateAsync({ id: user.id, status: user.status === 'active' ? 'disabled' : 'active' });
     toast.success(t('users.statusChanged'));
@@ -61,9 +64,17 @@ export const Users = () => {
             currentUserId={me?.user.id}
             onToggleStatus={toggleStatus}
             onRemove={remove}
+            onCreateResetLink={resetLink.reveal}
           />
         )}
       </QueryView>
+      {resetLink.revealed ? (
+        <ResetLink
+          key={resetLink.revealed.resetUrl}
+          link={resetLink.revealed}
+          onDismiss={resetLink.dismiss}
+        />
+      ) : null}
       {invitationLink.revealed ? (
         <InvitationLink
           key={invitationLink.revealed.acceptUrl}

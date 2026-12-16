@@ -7,9 +7,9 @@ import { saveInviteLink } from './support/inviteLink';
 import { ADMIN_API, signInAsOwner } from './support/session';
 
 /**
- * Users and every settings screen against the real API: the user list, an invitation link, profile with
- * dirty-state protection, sessions, appearance, locales, roles (with per-model and per-field grants an invited
- * admin is held to), API tokens and the audit log.
+ * Users and every settings screen against the real API: the user list, an invitation link, a password reset
+ * link, profile with dirty-state protection, sessions, appearance, locales, roles (with per-model and
+ * per-field grants an invited admin is held to), API tokens and the audit log.
  * The admin*.spec.ts files run in name order (Playwright sorts files): admin1Setup does first-run setup,
  * admin3Team sends the invitation admin4Auth accepts.
  */
@@ -124,6 +124,64 @@ test('a pending invitation gets a new link after an inline confirmation, then is
   await expect(page.getByText('Invitation revoked.')).toBeVisible();
   await expect(invitations.getByText(email)).toHaveCount(0);
   await expect(invitations.getByText(INVITEE_EMAIL)).toBeVisible();
+});
+
+test('a user locked out without email gets a reset link from their row and sets a new password', async ({
+  browser,
+}) => {
+  const email = 'rosa@example.com';
+  const password = 'montgomery bus line 1955';
+  const api = adminApiFor(page.request, ADMIN_API);
+  const roles = await api.get<{ id: string; key: string }[]>('/roles');
+  const editorRoleId = roles.find((role) => role.key === 'editor')?.id;
+  const invitation = await api.send<{ id: string }>('POST', '/invitations', {
+    email,
+    roleIds: [editorRoleId],
+  });
+  const { acceptUrl } = await api.send<{ acceptUrl: string }>('POST', `/invitations/${invitation.id}/link`);
+  const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  try {
+    const user = await context.newPage();
+    user.on('pageerror', (error) => pageErrors.push(error.message));
+    const csrf = async () =>
+      ((await (await user.request.get(`${ADMIN_API}/auth/csrf`)).json()) as { csrfToken: string }).csrfToken;
+    const accepted = await user.request.post(`${ADMIN_API}/invitations/accept`, {
+      headers: { 'x-csrf-token': await csrf() },
+      data: {
+        token: decodeURIComponent(acceptUrl.split('#token=')[1] ?? ''),
+        name: 'Rosa Parks',
+        password: 'correct horse battery staple 20',
+      },
+    });
+    expect(accepted.ok(), await accepted.text()).toBe(true);
+
+    await page.goto(`${ADMIN_URL}network/users`);
+    await page.getByRole('button', { name: 'Actions: Rosa Parks' }).click();
+    await page.getByRole('menuitem', { name: 'Create reset link' }).click();
+    const reveal = page.getByRole('region', { name: `Password reset link for ${email}` });
+    await expect(reveal.getByText('It works once')).toBeVisible();
+    const link = await reveal.getByLabel('Reset link').inputValue();
+    expect(link).toMatch(/\/admin\/reset-password#token=/);
+    expect(page.url()).not.toContain('token');
+    await expect(reveal.getByRole('button', { name: /Copy/ })).toBeFocused();
+    await captureScreen(page, 'team-03c-users-reset-link', BOTH);
+    await reveal.getByRole('button', { name: "I've copied it" }).click();
+    await expect(reveal).toHaveCount(0);
+
+    await user.goto(link);
+    await expect(user.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+    await user.getByLabel('New password').fill(password);
+    await user.getByLabel('Confirm password').fill(password);
+    await user.getByRole('button', { name: 'Set new password' }).click();
+    await expect(user.getByRole('heading', { name: 'Password changed' })).toBeVisible();
+    await user.getByRole('link', { name: 'Back to sign in' }).click();
+    await user.getByLabel('Email').fill(email);
+    await user.getByLabel('Password', { exact: true }).fill(password);
+    await user.getByRole('button', { name: 'Sign in' }).click();
+    await expect(user.getByRole('heading', { name: 'Welcome, Rosa Parks' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
 test('settings → profile, with dirty-state protection', async () => {

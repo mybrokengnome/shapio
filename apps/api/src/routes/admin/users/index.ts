@@ -6,6 +6,7 @@ import {
   getUser,
   inspectInvitation,
   issueInvitationLink,
+  issuePasswordResetLink,
   listInvitations,
   listUsers,
   revokeInvitation,
@@ -23,6 +24,7 @@ import {
   invitationLinkSchema,
   listInvitationsSchema,
   listUsersSchema,
+  passwordResetLinkSchema,
   revokeInvitationSchema,
   revokeUserSessionsSchema,
   updateUserSchema,
@@ -54,6 +56,16 @@ export const adminUsersRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/users/:id/sessions',
     { schema: revokeUserSessionsSchema, config: { audit: { action: 'session.revoke_all' } }, ...manageUsers },
     revokeUserSessions,
+  );
+  // POST /api/admin/users/:id/password-reset-link: a reset link to send by hand; earlier ones stop working.
+  app.post(
+    '/users/:id/password-reset-link',
+    {
+      schema: passwordResetLinkSchema,
+      config: { audit: { action: 'admin_user.password_reset_link' } },
+      ...manageUsers,
+    },
+    issuePasswordResetLink,
   );
 
   // GET /api/admin/invitations: pending invitations.

@@ -188,6 +188,12 @@ export type Invitation = {
 export type InvitationLink = { acceptUrl: string; expiresAt: string };
 
 /**
+ * A password reset link for another admin, shown once; issuing it makes their earlier reset links (emailed or
+ * copied) stop working.
+ */
+export type PasswordResetLink = { resetUrl: string; expiresAt: string };
+
+/**
  * Either `assignments` or (deprecated) `roleIds`, meaning those roles on every workspace; never both. Updating
  * either replaces every assignment.
  */

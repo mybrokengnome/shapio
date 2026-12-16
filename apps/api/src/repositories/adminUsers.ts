@@ -113,6 +113,10 @@ export const findByEmailWithHash = (email: string, trx: Executor = db) =>
 export const findByIdWithHash = (id: string, trx: Executor = db) =>
   trx.selectFrom('admin_users').selectAll().where('id', '=', id).executeTakeFirst();
 
+/** Locks the user's row, so writes that must not interleave for one user take turns. */
+export const lockById = (id: string, trx: Transaction<DB>) =>
+  trx.selectFrom('admin_users').select('id').where('id', '=', id).forUpdate().executeTakeFirst();
+
 export const existsByEmail = async (email: string, trx: Executor = db): Promise<boolean> =>
   (await trx.selectFrom('admin_users').select('id').where('email', '=', email).executeTakeFirst()) !==
   undefined;

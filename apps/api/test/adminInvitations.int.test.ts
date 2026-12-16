@@ -298,6 +298,151 @@ describe('invitations and password resets', () => {
     await loginAt(user); // the old password still works
   });
 
+  const issueResetLink = (userId: string, headers = ownerSession.headers) =>
+    testApp.app.inject({
+      method: 'POST',
+      url: `/cms/api/admin/users/${userId}/password-reset-link`,
+      headers,
+    });
+
+  const resetTokenOf = async (userId: string, headers = ownerSession.headers) => {
+    const response = await issueResetLink(userId, headers);
+    expect(response.statusCode).toBe(200);
+    const { resetUrl } = response.json<{ resetUrl: string }>();
+    return decodeURIComponent(resetUrl.split('#token=')[1] ?? '');
+  };
+
+  it('creates a reset link for another admin that sets their password once', async () => {
+    const user = await createAdmin(testApp.db, { roleKeys: ['editor'] });
+    const session = await loginAt(user);
+    const before = Date.now();
+    const response = await issueResetLink(user.id);
+    expect(response.statusCode).toBe(200);
+    const { resetUrl, expiresAt } = response.json<{ resetUrl: string; expiresAt: string }>();
+    expect(resetUrl).toMatch(/^https:\/\/cms\.example\.com\/cms\/admin\/reset-password#token=/);
+    const expiresIn = new Date(expiresAt).getTime() - before;
+    expect(expiresIn).toBeGreaterThan(59 * 60 * 1000);
+    expect(expiresIn).toBeLessThanOrEqual(61 * 60 * 1000);
+    const token = decodeURIComponent(resetUrl.split('#token=')[1] ?? '');
+
+    // Only the hash is stored, and nothing is emailed.
+    const rows = await testApp.db
+      .selectFrom('password_resets')
+      .select(['token_hash', 'used_at'])
+      .where('admin_user_id', '=', user.id)
+      .execute();
+    expect(JSON.stringify(rows)).not.toContain(token);
+    expect(rows).toEqual([{ token_hash: expect.stringMatching(/^[0-9a-f]{64}$/) as unknown, used_at: null }]);
+    await runEmailJobs(testApp.app, testApp.db, mail);
+    expect(mail.sent).toHaveLength(0);
+
+    // Exactly one audit row, naming the user.
+    const audit = await testApp.db
+      .selectFrom('audit_events')
+      .select(['action', 'target_type', 'target_id', 'metadata'])
+      .where('action', '=', 'admin_user.password_reset_link')
+      .where('target_id', '=', user.id)
+      .execute();
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ target_type: 'admin_user', target_id: user.id });
+    const metadata: unknown =
+      typeof audit[0]?.metadata === 'string' ? JSON.parse(audit[0].metadata) : audit[0]?.metadata;
+    expect(metadata).toEqual({ email: user.email });
+
+    // The current password and session keep working until the link is used.
+    await loginAt(user);
+    const meBefore = await testApp.app.inject({
+      method: 'GET',
+      url: '/cms/api/admin/auth/me',
+      headers: cookieHeader(session.cookie),
+    });
+    expect(meBefore.statusCode).toBe(200);
+
+    expect((await confirmReset(token, 'a brand new passphrase')).statusCode).toBe(204);
+    await loginAt({ email: user.email, password: 'a brand new passphrase' });
+    const meAfter = await testApp.app.inject({
+      method: 'GET',
+      url: '/cms/api/admin/auth/me',
+      headers: cookieHeader(session.cookie),
+    });
+    expect(meAfter.statusCode).toBe(401);
+    expect((await confirmReset(token, 'another long passphrase')).statusCode).toBe(400);
+  });
+
+  it('a new reset link replaces earlier ones, copied or requested by email', async () => {
+    const user = await createAdmin(testApp.db, { roleKeys: ['editor'] });
+    await requestReset(user.email);
+    await runEmailJobs(testApp.app, testApp.db, mail);
+    const emailed = lastTokenSentTo(mail, user.email);
+    const first = await resetTokenOf(user.id);
+    const second = await resetTokenOf(user.id);
+    expect(new Set([emailed, first, second]).size).toBe(3);
+    expect((await confirmReset(emailed, 'my new long passphrase')).statusCode).toBe(400);
+    expect((await confirmReset(first, 'my new long passphrase')).statusCode).toBe(400);
+    expect((await confirmReset(second, 'my new long passphrase')).statusCode).toBe(204);
+  });
+
+  it('a forgot-password request still waiting for its email is killed by a new reset link', async () => {
+    const user = await createAdmin(testApp.db, { roleKeys: ['editor'] });
+    await requestReset(user.email);
+    const token = await resetTokenOf(user.id);
+    // The pending email job finds its reset used and sends nothing.
+    await runEmailJobs(testApp.app, testApp.db, mail);
+    expect(mail.sent.filter((message) => message.to === user.email)).toHaveLength(0);
+    expect((await confirmReset(token, 'my new long passphrase')).statusCode).toBe(204);
+  });
+
+  it('refuses a reset link for yourself, a disabled account, or an unknown user', async () => {
+    const self = await issueResetLink(owner.id);
+    expect(self.statusCode).toBe(400);
+    expect(self.json()).toMatchObject({ error: { code: 'CANNOT_RESET_SELF' } });
+
+    const user = await createAdmin(testApp.db, { roleKeys: ['editor'] });
+    await testApp.db
+      .updateTable('admin_users')
+      .set({ status: 'disabled' })
+      .where('id', '=', user.id)
+      .execute();
+    const disabled = await issueResetLink(user.id);
+    expect(disabled.statusCode).toBe(409);
+    expect(disabled.json()).toMatchObject({ error: { code: 'USER_DISABLED' } });
+
+    const unknown = await issueResetLink('00000000-0000-4000-8000-000000000000');
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+
+    const resets = await testApp.db
+      .selectFrom('password_resets')
+      .select('id')
+      .where('admin_user_id', 'in', [owner.id, user.id])
+      .execute();
+    expect(resets).toHaveLength(0);
+  });
+
+  it('needs users.manage, and only owners create reset links for owners', async () => {
+    const target = await createAdmin(testApp.db, { roleKeys: ['editor'] });
+    const editor = await createAdmin(testApp.db, { roleKeys: ['editor'] });
+    expect((await issueResetLink(target.id, (await loginAt(editor)).headers)).statusCode).toBe(403);
+    expect(
+      (
+        await testApp.app.inject({
+          method: 'POST',
+          url: `/cms/api/admin/users/${target.id}/password-reset-link`,
+        })
+      ).statusCode,
+    ).toBe(401);
+
+    const admin = await createAdmin(testApp.db, { roleKeys: ['admin'] });
+    const adminSession = await loginAt(admin);
+    expect((await issueResetLink(target.id, adminSession.headers)).statusCode).toBe(200);
+    const otherOwner = await createAdmin(testApp.db);
+    const refused = await issueResetLink(otherOwner.id, adminSession.headers);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toMatchObject({ error: { code: 'OWNER_REQUIRED' } });
+    const token = await resetTokenOf(otherOwner.id);
+    expect((await confirmReset(token, 'my new long passphrase')).statusCode).toBe(204);
+  });
+
   it('answers the same for unknown addresses and sends nothing', async () => {
     const response = await requestReset('nobody@example.com');
     expect(response.statusCode).toBe(202);
