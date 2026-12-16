@@ -40,6 +40,13 @@ export const useIssueInvitationLink = () =>
     mutationFn: (id: string) => withCsrf(() => adminApi.invitations.link(id)),
   });
 
+/** A password reset link for another admin, to send by hand; their earlier reset links stop working. */
+export const useIssuePasswordResetLink = () =>
+  useMutation({
+    mutationKey: ['users', 'resetLink'],
+    mutationFn: (id: string) => withCsrf(() => adminApi.users.passwordResetLink(id)),
+  });
+
 export const useUpdateUser = () => {
   const queryClient = useQueryClient();
   return useMutation({

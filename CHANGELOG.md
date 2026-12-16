@@ -4,6 +4,18 @@ All notable changes to Shapio are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Password reset links from the Users screen.** An admin with `users.manage` can create a reset link for
+  another active admin from their row menu (**Create reset link**) and send it by hand, so a server without email
+  can still get a locked-out admin back in. The link is shown once, works once, and expires after one hour; it
+  makes that person's earlier reset links stop working, and their password and sessions are untouched until they
+  use it. Only owners can create one for an owner. The API is
+  `POST /api/admin/users/:id/password-reset-link` (`{ resetUrl, expiresAt }`), audited as
+  `admin_user.password_reset_link`, and `@shapio/client` adds `users.passwordResetLink(id)`.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added

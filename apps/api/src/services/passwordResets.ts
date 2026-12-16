@@ -4,13 +4,14 @@ import { ADMIN_LINK_PATHS, tokenLink, type EmailDeliveryDependencies } from '../
 import { passwordResetEmail } from '../email/templates.js';
 import { AppError } from '../helpers/appError.js';
 import { hashPassword } from '../helpers/password.js';
+import type { UrlBuilder } from '../helpers/publicUrl.js';
 import { generateToken, hashToken } from '../helpers/tokens.js';
 import { enqueueJob } from '../jobs/queue.js';
 import * as adminSessionsRepository from '../repositories/adminSessions.js';
 import * as adminUsersRepository from '../repositories/adminUsers.js';
 import * as passwordResetsRepository from '../repositories/passwordResets.js';
 import type { ActorContext } from './actorContext.js';
-import { normalizeEmail } from './adminUsers.js';
+import { getOwnerRoleId, isOwnerActor, normalizeEmail } from './adminUsers.js';
 import { recordAudit } from './audit.js';
 
 export const PASSWORD_RESET_EMAIL_JOB = 'email.adminPasswordReset';
@@ -70,6 +71,57 @@ export const confirmPasswordReset = async (
       action: 'auth.password_reset',
       target: { type: 'admin_user', id: user.id },
     });
+  });
+};
+
+type PasswordResetLink = { resetUrl: string; expiresAt: Date };
+
+/**
+ * Issues a reset link for another admin, for an admin to send by hand (needed when the server has no email
+ * transport). The plain token is returned once and never stored; earlier reset links of the user, emailed or
+ * copied, stop working. The user's password and sessions are untouched until the link is used.
+ */
+export const issuePasswordResetLink = async (
+  context: ActorContext,
+  userId: string,
+  urls: UrlBuilder,
+): Promise<PasswordResetLink> => {
+  if (context.actor.kind === 'admin' && context.actor.adminUserId === userId) {
+    throw new AppError(
+      400,
+      'CANNOT_RESET_SELF',
+      'You cannot create a reset link for yourself; change your password in your profile',
+    );
+  }
+  return db.transaction().execute(async (trx) => {
+    // Serializes issuing for this user, so two concurrent links cannot both stay live.
+    await adminUsersRepository.lockById(userId, trx);
+    const target = await adminUsersRepository.findSummaryById(userId, trx);
+    if (!target) {
+      throw new AppError(404, 'NOT_FOUND', 'Admin user not found');
+    }
+    if (target.status !== 'active') {
+      throw new AppError(409, 'USER_DISABLED', 'This account is disabled; enable it first');
+    }
+    const ownerRoleId = await getOwnerRoleId(trx);
+    if (target.network_role_ids.includes(ownerRoleId) && !isOwnerActor(context.actor, ownerRoleId)) {
+      throw new AppError(403, 'OWNER_REQUIRED', 'Only owners can create reset links for owners');
+    }
+    const now = new Date();
+    const token = generateToken();
+    await passwordResetsRepository.consumeAllForUser(target.id, now, trx);
+    const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
+    await passwordResetsRepository.insert(
+      { admin_user_id: target.id, token_hash: hashToken(token), expires_at: expiresAt },
+      trx,
+    );
+    await recordAudit(trx, {
+      ...context,
+      action: 'admin_user.password_reset_link',
+      target: { type: 'admin_user', id: target.id },
+      metadata: { email: target.email },
+    });
+    return { resetUrl: tokenLink(urls, ADMIN_LINK_PATHS.resetPassword, token), expiresAt };
   });
 };
 

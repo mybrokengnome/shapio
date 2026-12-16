@@ -32,6 +32,7 @@ import type {
   LoginInput,
   MeResponse,
   PasswordResetConfirmInput,
+  PasswordResetLink,
   PasswordResetRequestInput,
   Role,
   SessionStarted,
@@ -80,6 +81,9 @@ export const createAdminApi = (request: RequestFn) => ({
     remove: (id: string) => request<void>(withId(ADMIN_PATHS.users, id), { method: 'DELETE' }),
     revokeSessions: (id: string) =>
       request<void>(`${withId(ADMIN_PATHS.users, id)}/sessions`, { method: 'DELETE' }),
+    /** A reset link to send by hand; any earlier reset link of this user stops working. */
+    passwordResetLink: (id: string) =>
+      request<PasswordResetLink>(`${withId(ADMIN_PATHS.users, id)}/password-reset-link`, { method: 'POST' }),
   },
   invitations: {
     list: () => request<Invitation[]>(ADMIN_PATHS.invitations),

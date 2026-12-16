@@ -49,6 +49,18 @@ export const deleteUserSchema = {
 };
 export const revokeUserSessionsSchema = { params: IdParamsSchema, response: { 204: Type.Null() } };
 
+/** A reset link for the user, shown once; earlier reset links of theirs stop working. */
+export const passwordResetLinkSchema = {
+  params: IdParamsSchema,
+  response: {
+    200: Type.Object({ resetUrl: Type.String(), expiresAt: DateTimeSchema }),
+    400: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+    409: ErrorResponseSchema,
+  },
+};
+
 const InvitationSchema = Type.Object({
   id: UuidSchema,
   email: Type.String(),

@@ -7,6 +7,7 @@ export const AUDIT_ACTION_LABEL_KEYS = {
   'admin_user.create': 'audit.actions.adminUserCreate',
   'admin_user.delete': 'audit.actions.adminUserDelete',
   'admin_user.password_change': 'audit.actions.adminUserPasswordChange',
+  'admin_user.password_reset_link': 'audit.actions.adminUserPasswordResetLink',
   'admin_user.update': 'audit.actions.adminUserUpdate',
   'api_token.create': 'audit.actions.apiTokenCreate',
   'api_token.revoke': 'audit.actions.apiTokenRevoke',

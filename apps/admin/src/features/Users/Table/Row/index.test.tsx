@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@/test/dom';
 import type { AdminUser } from '@shapio/client';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Row } from '.';
@@ -25,9 +25,10 @@ const TOKENS = [
   { id: 't2', name: 'CLI', siteId: null },
 ];
 
-const renderRow = (subject: AdminUser) => {
+const renderRow = (subject: AdminUser, { canCreateResetLink = true } = {}) => {
   const onToggleStatus = vi.fn(() => Promise.resolve());
   const onRemove = vi.fn(() => Promise.resolve());
+  const onCreateResetLink = vi.fn(() => Promise.resolve(true));
   render(
     <table>
       <tbody>
@@ -38,15 +39,19 @@ const renderRow = (subject: AdminUser) => {
           isSelf={false}
           onToggleStatus={onToggleStatus}
           onRemove={onRemove}
+          canCreateResetLink={canCreateResetLink}
+          onCreateResetLink={onCreateResetLink}
         />
       </tbody>
     </table>,
   );
-  return { onToggleStatus, onRemove };
+  return { onToggleStatus, onRemove, onCreateResetLink };
 };
 
+const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Actions: Eve' }));
+
 const chooseFromMenu = async (item: string) => {
-  await userEvent.click(screen.getByRole('button', { name: 'Actions: Eve' }));
+  await openMenu();
   await userEvent.click(await screen.findByRole('menuitem', { name: item }));
 };
 
@@ -90,5 +95,31 @@ describe('Users row', () => {
     await chooseFromMenu('Remove');
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove Eve?' });
     expect(dialog.textContent).not.toContain('API token');
+  });
+
+  it('offers a reset link between Change access and Disable, and creates it for the person', async () => {
+    const subject = user();
+    const { onCreateResetLink } = renderRow(subject);
+    await openMenu();
+    const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+    expect(items).toEqual(['Change access', 'Create reset link', 'Disable', 'Remove']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Create reset link' }));
+    expect(onCreateResetLink).toHaveBeenCalledWith(subject);
+  });
+
+  it('returns focus to the menu button when the reset link could not be created', async () => {
+    const { onCreateResetLink } = renderRow(user());
+    onCreateResetLink.mockResolvedValue(false);
+    await chooseFromMenu('Create reset link');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Actions: Eve' })),
+    );
+  });
+
+  it('leaves the reset link out when it is not allowed', async () => {
+    renderRow(user(), { canCreateResetLink: false });
+    await openMenu();
+    await screen.findByRole('menuitem', { name: 'Change access' });
+    expect(screen.queryByRole('menuitem', { name: 'Create reset link' })).toBeNull();
   });
 });

@@ -108,6 +108,23 @@ copy button. Send it to them yourself (chat, your own email).
 - Links are never stored: Shapio keeps only a hash, so a lost link can't be shown again. Create a new one.
 - Creating a link needs the `users.manage` permission and is recorded in the audit log.
 
+### Resetting someone's password without email
+
+Without SMTP, **Forgot password?** can't reach anyone either. An admin can create a password reset link for
+another admin instead: on Network → Users, open the person's row menu and choose **Create reset link**. The link
+is shown once, with a copy button. Send it to them yourself.
+
+- The link works once and expires after one hour. Opening it lets them choose a new password, which signs them
+  out everywhere.
+- Until they use it, their current password and sessions keep working.
+- Creating a link makes their earlier reset links stop working, emailed or copied.
+- Only active accounts get a link: enable a disabled account first. You can't create one for yourself; change
+  your own password in your profile.
+- Only owners can create a reset link for an owner.
+- Anyone who holds the link can set that person's password, so send it over a private channel.
+- Creating a link needs the `users.manage` permission and is recorded in the audit log. Like invitation links,
+  only a hash is stored, so a lost link can't be shown again. Create a new one.
+
 ## Develop
 
 The sidebar's **Develop** group is for the people who build on Shapio; each item shows only to roles that can
