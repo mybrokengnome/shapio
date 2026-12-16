@@ -80,7 +80,7 @@ jobs:
           mkdir -p /tmp/s3
           docker run -d --name s3 -p 127.0.0.1:7070:7070 -v /tmp/s3:/data \
             -e ROOT_ACCESS_KEY="$S3_TEST_ACCESS_KEY" -e ROOT_SECRET_KEY="$S3_TEST_SECRET_KEY" \
-            mirror.gcr.io/versity/versitygw:v1.8.0@sha256:30292fc2eeacc67a36993b01f7a7a5e3361a19cced0e80c1d71cfa2a4b0a2499 \
+            ghcr.io/versity/versitygw:v1.8.0@sha256:30292fc2eeacc67a36993b01f7a7a5e3361a19cced0e80c1d71cfa2a4b0a2499 \
             --port :7070 --quiet posix /data
           for i in $(seq 1 30); do
             # Any HTTP status means it is up (anonymous requests get 403).
