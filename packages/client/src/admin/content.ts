@@ -45,16 +45,17 @@ export const createContentApi = (request: RequestFn) => ({
     update: (modelKey: string, id: string, body: UpdateEntryInput) =>
       request<AdminEntry>(entryPath(modelKey, id), { method: 'PUT', body }),
     /**
-     * 409 ENTRY_REFERENCED (`EntryReferencedDetails`) while other entries point at it, those of other
-     * workspaces counted in `otherWorkspaces`.
+     * 409 ENTRY_REFERENCED (`EntryReferencedDetails`) while other entries point at it: those the caller may
+     * not read counted in `hidden`, those of other workspaces in `otherWorkspaces`.
      */
     remove: (modelKey: string, id: string) => request<void>(entryPath(modelKey, id), { method: 'DELETE' }),
     /**
-     * Who links to the entry (for unpublish and delete confirmations): this workspace's linking entries the
-     * caller may read (up to 50), and other workspaces' as a count (`ENTRY_REFERENCED` details).
+     * Who links to the entry: this workspace's linking entries the caller may read (listed up to 10 per
+     * content type, each shown in `locale` when it links from it, and counted per type), and other
+     * workspaces' as a count.
      */
-    referrers: (modelKey: string, id: string) =>
-      request<EntryReferrers>(`${entryPath(modelKey, id)}/referrers`),
+    referrers: (modelKey: string, id: string, query: { locale?: string } = {}) =>
+      request<EntryReferrers>(`${entryPath(modelKey, id)}/referrers${toQueryString(query)}`),
     duplicate: (modelKey: string, id: string) =>
       request<AdminEntry>(`${entryPath(modelKey, id)}/duplicate`, { method: 'POST' }),
     /** With `expectedVersion`/`expectedVersions`, 409 CONTENT_VERSION_CONFLICT when a draft moved since. */

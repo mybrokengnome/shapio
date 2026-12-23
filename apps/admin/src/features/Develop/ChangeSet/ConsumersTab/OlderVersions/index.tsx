@@ -12,8 +12,8 @@ import {
   READER_OUTCOME_DISPLAY,
   type OlderReaderRow,
 } from '@/features/Models/helpers/olderClients';
+import { usePrincipalLabel } from '@/hooks/usePrincipalLabel';
 import { useSchemaScopeAccess } from '@/hooks/useSchemaScopeAccess';
-import { usePrincipalLabel } from '../../../Changes/hooks/usePrincipalLabel';
 
 type OlderVersionsProps = { review: ChangeSetReview };
 
@@ -67,7 +67,7 @@ export const OlderVersions = ({ review }: OlderVersionsProps) => {
           <TableRow>
             <TableHead>{t('changes.consumers.reader')}</TableHead>
             {multiSite ? <TableHead>{t('changes.consumers.site')}</TableHead> : null}
-            <TableHead className="text-right">{t('changes.consumers.olderVersions.schemaVersion')}</TableHead>
+            <TableHead className="text-right">{t('develop.schemaVersion')}</TableHead>
             <TableHead>{t('changes.consumers.olderVersions.outcome')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -80,11 +80,7 @@ export const OlderVersions = ({ review }: OlderVersionsProps) => {
                   <span className="flex items-center gap-2">
                     {readerOf(row)}
                     {row.reader?.pinned ? (
-                      <StatusChip
-                        tone="muted"
-                        size="sm"
-                        label={t('changes.consumers.olderVersions.pinned')}
-                      />
+                      <StatusChip tone="muted" size="sm" label={t('develop.principals.pinned')} />
                     ) : null}
                     {row.reader?.network ? (
                       <StatusChip

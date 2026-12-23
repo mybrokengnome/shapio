@@ -320,6 +320,7 @@ describe('schema lenses: older clients in reviews', () => {
         // The newest version was used most recently; all after the token's read.
         lastReadAt: new Date(now + (sent.length - index) * 1000),
       })),
+      schemaVersionReads: [],
     });
     const review = await reviewOf(admin);
     const olderClients = review.olderClients as OlderClients;

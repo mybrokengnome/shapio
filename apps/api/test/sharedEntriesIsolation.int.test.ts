@@ -531,6 +531,7 @@ describe('shared entries: writes and protection', () => {
       const details = refused.json<ErrorBody>().error.details;
       expect(details).toEqual({
         referrers: [expect.objectContaining({ entryId: homePost.id })],
+        hidden: 0,
         otherWorkspaces: { entries: 2 },
       });
       // Nothing about B beyond the count: not its entries, its types, or its name.
@@ -634,7 +635,15 @@ describe('shared entries: writes and protection', () => {
 
   describe('who links to an entry (GET .../:id/referrers)', () => {
     type ReferrersBody = {
-      referrers: Array<{ entryId: string; modelId: string; locale: string; state: string }>;
+      referrers: Array<{
+        entryId: string;
+        modelId: string;
+        locale: string;
+        state: string;
+        title: string | null;
+        status: string;
+      }>;
+      byModel: Array<{ modelId: string; entries: number }>;
       otherWorkspaces: {
         entries: number;
         workspaces?: Array<{ workspace: { key: string; name: string }; entries: number }>;
@@ -663,7 +672,17 @@ describe('shared entries: writes and protection', () => {
       });
       const plain = expectStatus(await homeOnly.get(url), 200);
       expect(plain.json<ReferrersBody>()).toEqual({
-        referrers: [{ entryId: fromHome.id, modelId: postModelId, locale: 'en', state: 'draft' }],
+        referrers: [
+          {
+            entryId: fromHome.id,
+            modelId: postModelId,
+            locale: 'en',
+            state: 'draft',
+            title: 'H link',
+            status: 'draft',
+          },
+        ],
+        byModel: [{ modelId: postModelId, entries: 1 }],
         otherWorkspaces: { entries: 2 },
       });
       expect(plain.body).not.toContain(fromB.id);
@@ -693,6 +712,7 @@ describe('shared entries: writes and protection', () => {
       });
       expect(expectStatus(await narrow.get(url), 200).json<ReferrersBody>()).toEqual({
         referrers: [],
+        byModel: [],
         otherWorkspaces: { entries: 2 },
       });
 

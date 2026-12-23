@@ -8,7 +8,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { Panel } from '@/components/Panel';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateTime, formatRelativeTime } from '@/helpers/formatDate';
-import { usePrincipalLabel } from '../../Changes/hooks/usePrincipalLabel';
+import { usePrincipalLabel } from '@/hooks/usePrincipalLabel';
 import { useReaders } from '../hooks/useReaders';
 import { FieldList } from './FieldList';
 

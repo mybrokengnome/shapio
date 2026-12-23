@@ -16,7 +16,7 @@ import {
 import { otherWorkspaceLinksOf } from '@/api/sharedEntries';
 import { refuseUnparsed } from '@/fields/form/refuseUnparsed';
 import type { EntryFormStore } from '@/fields/form/store';
-import { contentIssuesOf, isEditConflict, referrersOf } from '@/fields/helpers/apiErrors';
+import { contentIssuesOf, hiddenReferrersOf, isEditConflict, referrersOf } from '@/fields/helpers/apiErrors';
 import { buildCreateData } from '@/fields/helpers/formValues';
 import { reportError } from '@/helpers/reportError';
 import { localizedValuesOf } from '../helpers/initialValues';
@@ -60,6 +60,8 @@ export const useEntryLifecycle = ({
   const duplicateMutation = useDuplicateEntry(model.apiKey);
   const restoreMutation = useRestoreRevision(model.apiKey);
   const [referrers, setReferrers] = useState<EntryReferrer[]>([]);
+  // Linking entries the caller may not view: counted only.
+  const [hiddenReferrers, setHiddenReferrers] = useState(0);
   // Links from other workspaces to a shared entry: counted only.
   const [otherWorkspaceLinks, setOtherWorkspaceLinks] = useState<OtherWorkspaceReferrers | undefined>();
   const markClean = () => flushSync(() => store.getState().load(store.getState().values));
@@ -106,9 +108,11 @@ export const useEntryLifecycle = ({
       void navigate({ to: '/content/$modelKey', params: { modelKey: model.apiKey } });
     } catch (error) {
       const found = referrersOf(error);
+      const hidden = hiddenReferrersOf(error);
       const elsewhere = otherWorkspaceLinksOf(error);
-      if (found.length > 0 || elsewhere) {
+      if (found.length > 0 || hidden > 0 || elsewhere) {
         setReferrers(found);
+        setHiddenReferrers(hidden);
         setOtherWorkspaceLinks(elsewhere);
         return;
       }
@@ -171,9 +175,11 @@ export const useEntryLifecycle = ({
     restoring: restoreMutation.isPending,
     copyFromDefault,
     referrers,
+    hiddenReferrers,
     otherWorkspaceLinks,
     clearReferrers: () => {
       setReferrers([]);
+      setHiddenReferrers(0);
       setOtherWorkspaceLinks(undefined);
     },
   };

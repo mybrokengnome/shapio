@@ -49,13 +49,22 @@ export type OtherWorkspaceReferrers = {
   workspaces?: Array<{ workspace: { key: string; name: string }; entries: number }>;
 };
 
-export const entryReferenced = (referrers: readonly unknown[], otherWorkspaces?: OtherWorkspaceReferrers) =>
+/**
+ * Delete refused while entries link here: those the caller may read (`referrers`), how many they may not
+ * (`hidden`, never which), and links from other workspaces.
+ */
+export const entryReferenced = (
+  referrers: readonly unknown[],
+  hidden: number,
+  otherWorkspaces?: OtherWorkspaceReferrers,
+) =>
   new AppError(
     409,
     'ENTRY_REFERENCED',
     'Other entries still point at this entry. Remove those references first.',
     {
       referrers,
+      hidden,
       ...(otherWorkspaces && otherWorkspaces.entries > 0 ? { otherWorkspaces } : {}),
     },
   );

@@ -25,6 +25,8 @@ type SettingsDrawerProps = {
   /** How the type's entries open (Document or Form), for whoever manages its schema; first, before Status. */
   layout?: ReactNode;
   status: ReactNode;
+  /** Who links to the entry ("Linked from"); none for a new entry. After Status. */
+  links?: ReactNode;
   cover: ReactNode;
   onOpenHistory?: () => void;
   danger: ReactNode;
@@ -39,7 +41,7 @@ const focusTargetOf = (focus: DrawerFocus) =>
 
 /**
  * The entry's settings beside the document (360px on the right, a bottom sheet on phones): the type's
- * layout (schema managers), status and locales, every property as a compact row, the cover's alt text and focal point, history, and the danger
+ * layout (schema managers), status and locales, the entries linking to it, every property as a compact row, the cover's alt text and focal point, history, and the danger
  * zone. A form has no properties or cover here: its fields are all on the page. Non-modal: the document
  * stays editable while it is open; Escape or ⌘/ closes it.
  */
@@ -53,6 +55,7 @@ export const SettingsDrawer = ({
   onToggleProperty,
   layout,
   status,
+  links,
   cover,
   onOpenHistory,
   danger,
@@ -93,6 +96,7 @@ export const SettingsDrawer = ({
         <SheetBody className="space-y-7 pt-5">
           {layout}
           {status}
+          {links}
           {properties.length > 0 ? (
             <DrawerSection id="entry-settings-properties" title={t('entry.properties.title')}>
               {properties.map((group) => (

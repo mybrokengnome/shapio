@@ -453,6 +453,7 @@ describe('model inheritance: reading a family', () => {
         row(digital.definition.id, fieldIdOf(digital, 'url'), 5),
       ],
       tokenReads: [],
+      schemaVersionReads: [],
     });
     type Usage = { fields: Array<{ fieldPath: string; apiKeyPath: string | null; reads: number }> };
     const usageOf = async (modelId: string) =>

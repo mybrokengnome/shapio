@@ -108,8 +108,8 @@ const lineageKeysOf = (queryClient: QueryClient, modelKey: string): string[] => 
 };
 
 /**
- * Refreshes what a write to these models' entries changes: each model's lists and revisions, and every
- * ancestor's lists. With `counts`, also the entries per model (the sidebar's counts).
+ * Refreshes what a write to these models' entries changes: each model's lists and revisions, every
+ * ancestor's lists, and who links to any entry. With `counts`, also the entries per model (the sidebar's counts).
  */
 export const invalidateEntryLists = (
   queryClient: QueryClient,
@@ -127,6 +127,11 @@ export const invalidateEntryLists = (
     }),
     // A cross-type picker may list any model's entries.
     queryClient.invalidateQueries({ queryKey: [CONTENT_TARGETS_KEY] }),
+    // Any entry's links may have changed: read again when next shown, not under the open entry's own saves.
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey: [scope, , part] }) => scope === 'content' && part === 'referrers',
+      refetchType: 'none',
+    }),
     counts ? queryClient.invalidateQueries({ queryKey: queryKeys.contentCounts }) : undefined,
   ]);
 };

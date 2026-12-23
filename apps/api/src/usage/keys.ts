@@ -7,12 +7,18 @@ import type { Principal } from '../permissions/types.js';
  */
 export const APP_USERS_PRINCIPAL_KEY = 'app_users';
 export const ANONYMOUS_PRINCIPAL_KEY = 'anonymous';
+/** API tokens are keyed `token:<id>`. */
+export const TOKEN_PRINCIPAL_PREFIX = 'token:';
+
+/** Whether a principal key is one API token's (not the app-user or anonymous aggregate). */
+export const isTokenPrincipalKey = (principalKey: string): boolean =>
+  principalKey.startsWith(TOKEN_PRINCIPAL_PREFIX);
 
 /** `token:<id>`, `app_users`, `anonymous`, or null for principals whose reads are not counted. */
 export const usagePrincipalKey = (principal: Principal): string | null => {
   switch (principal.kind) {
     case 'token':
-      return principal.scope === 'delivery' ? `token:${principal.tokenId}` : null;
+      return principal.scope === 'delivery' ? `${TOKEN_PRINCIPAL_PREFIX}${principal.tokenId}` : null;
     case 'appUser':
       return APP_USERS_PRINCIPAL_KEY;
     case 'anonymous':

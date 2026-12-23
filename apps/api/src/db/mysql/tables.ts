@@ -1198,6 +1198,18 @@ export const MYSQL_TABLES: Readonly<Record<string, MysqlTableInfo>> = {
     timestamps: ['updated_at'],
     uniqueKeys: [{ name: 'schema_settings_pkey', columns: ['id'] }],
   },
+  schema_version_reads: {
+    primaryKey: ['day', 'site_id', 'principal_key', 'schema_version'],
+    columns: ['day', 'site_id', 'principal_key', 'schema_version', 'reads', 'last_read_at'],
+    nullable: [],
+    timestamps: ['last_read_at'],
+    uniqueKeys: [
+      {
+        name: 'schema_version_reads_pkey',
+        columns: ['day', 'site_id', 'principal_key', 'schema_version'],
+      },
+    ],
+  },
   setup_tokens: {
     primaryKey: ['id'],
     generated: { id: 'uuid' },

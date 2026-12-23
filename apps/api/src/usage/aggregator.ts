@@ -1,5 +1,10 @@
-import type { FieldReadRow, TokenReadRow, UsageSelection } from '../repositories/usage.js';
-import { usageDayOf } from './keys.js';
+import type {
+  FieldReadRow,
+  SchemaVersionReadRow,
+  TokenReadRow,
+  UsageSelection,
+} from '../repositories/usage.js';
+import { isTokenPrincipalKey, usageDayOf } from './keys.js';
 
 /**
  * In-memory usage counters. Delivery reads add to a map; nothing touches the
@@ -20,8 +25,10 @@ export type UsageRecorder = {
   ) => void;
   /**
    * One delivery request on `siteId` by `principalKey`; `snapshot` when it pinned `?snapshot=N`;
-   * `schemaVersion` the schema version it named (the integer of `<schemaId>:<version>`,
-   * the current one included), null or omitted when it named none. REST and GraphQL reads both call this.
+   * `schemaVersion` the schema version it was served at, one it named (the integer of `<schemaId>:<version>`,
+   * the current one included) or its token's pin, null or omitted when neither. REST and GraphQL reads both
+   * call this. Every reader's version is counted per version; only an API token's becomes its latest version
+   * (`token_reads.last_schema_version`).
    */
   recordRequest: (
     siteId: string,
@@ -29,9 +36,18 @@ export type UsageRecorder = {
     snapshot: number | null,
     schemaVersion?: number | null,
   ) => void;
+  /**
+   * A request that is not a counted delivery read (a draft read, a snapshot request) but was served at
+   * `schemaVersion`, named or pinned: counted per version only. Null: nothing to count.
+   */
+  recordSchemaVersionRead: (siteId: string, principalKey: string, schemaVersion: number | null) => void;
 };
 
-export type UsageBatch = { fieldReads: FieldReadRow[]; tokenReads: TokenReadRow[] };
+export type UsageBatch = {
+  fieldReads: FieldReadRow[];
+  tokenReads: TokenReadRow[];
+  schemaVersionReads: SchemaVersionReadRow[];
+};
 
 /** A recorder whose counters can be written on demand (the app's `usage` decoration). */
 export type UsageTracker = UsageRecorder & {
@@ -66,11 +82,13 @@ const SEPARATOR = '\u0000';
 type Counters = {
   fields: Map<string, FieldReadRow>;
   tokens: Map<string, TokenReadRow>;
+  versions: Map<string, SchemaVersionReadRow>;
 };
 
-const emptyCounters = (): Counters => ({ fields: new Map(), tokens: new Map() });
+const emptyCounters = (): Counters => ({ fields: new Map(), tokens: new Map(), versions: new Map() });
 
-const countersSize = (counters: Counters) => counters.fields.size + counters.tokens.size;
+const countersSize = (counters: Counters) =>
+  counters.fields.size + counters.tokens.size + counters.versions.size;
 
 const addFieldRow = (counters: Counters, row: FieldReadRow) => {
   const key = [row.day, row.siteId, row.modelId, row.fieldPath, row.principalKey, row.selection].join(
@@ -103,6 +121,17 @@ const addTokenRow = (counters: Counters, row: TokenReadRow) => {
   }
 };
 
+const addVersionRow = (counters: Counters, row: SchemaVersionReadRow) => {
+  const key = [row.day, row.siteId, row.principalKey, row.schemaVersion].join(SEPARATOR);
+  const known = counters.versions.get(key);
+  if (!known) {
+    counters.versions.set(key, { ...row });
+    return;
+  }
+  known.reads += row.reads;
+  known.lastReadAt = row.lastReadAt > known.lastReadAt ? row.lastReadAt : known.lastReadAt;
+};
+
 export const createUsageAggregator = ({
   write,
   flushIntervalMs,
@@ -124,7 +153,11 @@ export const createUsageAggregator = ({
       return;
     }
     try {
-      await write({ fieldReads: [...batch.fields.values()], tokenReads: [...batch.tokens.values()] });
+      await write({
+        fieldReads: [...batch.fields.values()],
+        tokenReads: [...batch.tokens.values()],
+        schemaVersionReads: [...batch.versions.values()],
+      });
     } catch (error) {
       if (!closed && countersSize(batch) + countersSize(counters) <= maxKeys) {
         log.warn(
@@ -133,6 +166,7 @@ export const createUsageAggregator = ({
         );
         batch.fields.forEach((row) => addFieldRow(counters, row));
         batch.tokens.forEach((row) => addTokenRow(counters, row));
+        batch.versions.forEach((row) => addVersionRow(counters, row));
         return;
       }
       log.error({ err: error, keys: countersSize(batch) }, 'usage flush failed; dropping these counters');
@@ -160,6 +194,16 @@ export const createUsageAggregator = ({
     }
   };
 
+  const countVersion = (siteId: string, principalKey: string, schemaVersion: number, at: Date) =>
+    addVersionRow(counters, {
+      day: usageDayOf(at),
+      siteId,
+      principalKey,
+      schemaVersion,
+      reads: 1,
+      lastReadAt: at,
+    });
+
   return {
     recordFieldReads: (siteId, principalKey, modelId, fields) => {
       const at = now();
@@ -186,9 +230,21 @@ export const createUsageAggregator = ({
         principalKey,
         requests: 1,
         lastSnapshot: snapshot,
-        lastSchemaVersion: schemaVersion,
+        // App users and anonymous callers are counted together: one of them naming a version must not stand
+        // for (or push out) a real client's latest version.
+        lastSchemaVersion: isTokenPrincipalKey(principalKey) ? schemaVersion : null,
         lastReadAt: at,
       });
+      if (schemaVersion !== null) {
+        countVersion(siteId, principalKey, schemaVersion, at);
+      }
+      checkCapacity();
+    },
+    recordSchemaVersionRead: (siteId, principalKey, schemaVersion) => {
+      if (schemaVersion === null) {
+        return;
+      }
+      countVersion(siteId, principalKey, schemaVersion, now());
       checkCapacity();
     },
     flush,
@@ -205,5 +261,6 @@ export const createUsageAggregator = ({
 export const NOOP_USAGE_TRACKER: UsageTracker = {
   recordFieldReads: () => undefined,
   recordRequest: () => undefined,
+  recordSchemaVersionRead: () => undefined,
   flush: () => Promise.resolve(),
 };

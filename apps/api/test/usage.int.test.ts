@@ -199,8 +199,8 @@ describe('field usage', () => {
       lastReadAt: new Date(),
     };
     await Promise.all([
-      writeUsageBatch(database.current.db, { fieldReads: [row], tokenReads: [] }),
-      writeUsageBatch(database.current.db, { fieldReads: [row], tokenReads: [] }),
+      writeUsageBatch(database.current.db, { fieldReads: [row], tokenReads: [], schemaVersionReads: [] }),
+      writeUsageBatch(database.current.db, { fieldReads: [row], tokenReads: [], schemaVersionReads: [] }),
     ]);
     const rows = await usageRepository.fieldUsageForModel(
       PRIMARY_SITE_ID,
@@ -237,7 +237,21 @@ describe('field usage', () => {
           lastReadAt: new Date(),
         },
       ],
+      schemaVersionReads: [goneSite, PRIMARY_SITE_ID].map((siteId) => ({
+        day,
+        siteId,
+        principalKey: 'deleted-site-test',
+        schemaVersion: 1,
+        reads: 1,
+        lastReadAt: new Date(),
+      })),
     });
+    const versionReads = await usageRepository.schemaVersionReadsSince(
+      PRIMARY_SITE_ID,
+      day,
+      database.current.db,
+    );
+    expect(versionReads.filter((read) => read.principalKey === 'deleted-site-test')).toHaveLength(1);
     const rows = await usageRepository.fieldUsageForModel(
       PRIMARY_SITE_ID,
       article.definition.id,
@@ -284,6 +298,14 @@ describe('field usage', () => {
         lastSchemaVersion: null,
         lastReadAt: new Date(),
       })),
+      schemaVersionReads: [old, recent].map((day) => ({
+        day,
+        siteId: PRIMARY_SITE_ID,
+        principalKey: `retention-${day}`,
+        schemaVersion: 1,
+        reads: 1,
+        lastReadAt: new Date(),
+      })),
     });
     const worker = createWorker({
       db: database.current.db,
@@ -322,5 +344,10 @@ describe('field usage', () => {
     ).map((row) => row.principalKey);
     expect(principals).toContain(`retention-${recent}`);
     expect(principals).not.toContain(`retention-${old}`);
+    const versionReaders = (
+      await usageRepository.schemaVersionReadsSince(PRIMARY_SITE_ID, '2000-01-01', database.current.db)
+    ).map((row) => row.principalKey);
+    expect(versionReaders).toContain(`retention-${recent}`);
+    expect(versionReaders).not.toContain(`retention-${old}`);
   });
 });
