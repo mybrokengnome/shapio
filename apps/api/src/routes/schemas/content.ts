@@ -51,7 +51,7 @@ export const ContentQuerySchema = Type.Record(
 export const ContentDataSchema = Type.Record(Type.String(), Type.Unknown());
 
 const Timestamp = Type.String({ format: 'date-time' });
-const EntryStatusSchema = Type.Enum(['draft', 'published', 'modified']);
+export const EntryStatusSchema = Type.Enum(['draft', 'published', 'modified']);
 
 const LocaleStateSchema = Type.Object({
   locale: Type.String(),

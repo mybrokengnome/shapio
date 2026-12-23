@@ -795,6 +795,15 @@ export interface SchemaSettings {
   updated_by_type: string | null;
 }
 
+export interface SchemaVersionReads {
+  day: Timestamp;
+  last_read_at: Timestamp;
+  principal_key: string;
+  reads: Generated<Int8>;
+  schema_version: number;
+  site_id: string;
+}
+
 export interface SetupTokens {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
@@ -966,6 +975,7 @@ export interface DB {
   schema_drafts: SchemaDrafts;
   schema_revisions: SchemaRevisions;
   schema_settings: SchemaSettings;
+  schema_version_reads: SchemaVersionReads;
   setup_tokens: SetupTokens;
   shared_content_links: SharedContentLinks;
   shared_fanout_state: SharedFanoutState;

@@ -7,6 +7,7 @@ import {
   ContentQuerySchema,
   EntryParamsSchema,
   EntryPublicationSchema,
+  EntryStatusSchema,
   LocaleCodeSchema,
   ModelParamsSchema,
   RevisionParamsSchema,
@@ -134,20 +135,26 @@ export const changeKindSchema = {
   },
 };
 
-/** Who links to an entry: the `ENTRY_REFERENCED` details, for confirmations. */
+/** Who links to an entry: "Linked from" on the entry screen, and the unpublish and delete confirmations. */
 export const getReferrersSchema = {
   params: EntryParamsSchema,
+  /** The locale each referrer is preferably shown in (the editor's); the default locale otherwise. */
+  querystring: LocaleQuery,
   response: {
     200: Type.Object({
-      /** Entries of this workspace linking here that the caller may read (up to 50). */
+      /** Entries of this workspace linking here that the caller may read, once each, up to 10 per type. */
       referrers: Type.Array(
         Type.Object({
           entryId: Type.String(),
           modelId: Type.String(),
           locale: Type.String(),
           state: Type.String(),
+          title: Type.Union([Type.String(), Type.Null()]),
+          status: EntryStatusSchema,
         }),
       ),
+      /** How many entries of each type the caller may read link here (all of them, not only those listed). */
+      byModel: Type.Array(Type.Object({ modelId: Type.String(), entries: Type.Integer({ minimum: 1 }) })),
       /** Entries of other workspaces linking here: a count; per workspace only for every-workspace callers. */
       otherWorkspaces: Type.Object({
         entries: Type.Integer({ minimum: 0 }),

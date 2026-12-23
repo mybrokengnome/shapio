@@ -775,14 +775,15 @@ export const restoreRevision = async (
 };
 
 /**
- * Delete protection: refused (409 `ENTRY_REFERENCED`) while any live entry links here. Referrers in the entry's
- * own workspace are listed; those in other workspaces (links to a shared entry) are
- * counted only, per workspace only for a caller who sees every workspace.
+ * Delete protection: refused (409 `ENTRY_REFERENCED`) while any live entry links here, whether or not the
+ * caller may read it. Referrers in the entry's own workspace that the caller may read are listed; the others
+ * are counted (`hidden`); those in other workspaces (links to a shared entry) are counted only, per workspace
+ * only for a caller who sees every workspace.
  */
 const assertNotReferenced = async (context: ContentServiceContext, id: string, trx: Transaction<DB>) => {
-  const { referrers, otherWorkspaces } = await referrersOf(context, id, 10, trx);
-  if (referrers.length > 0 || otherWorkspaces.entries > 0) {
-    throw entryReferenced(referrers, otherWorkspaces);
+  const { referrers, hidden, otherWorkspaces } = await referrersOf(context, id, undefined, trx);
+  if (referrers.length > 0 || hidden > 0 || otherWorkspaces.entries > 0) {
+    throw entryReferenced(referrers, hidden, otherWorkspaces);
   }
 };
 

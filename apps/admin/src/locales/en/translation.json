@@ -1877,6 +1877,15 @@
       "items_one": "{{count}} item",
       "items_other": "{{count}} items"
     },
+    "links": {
+      "title": "Linked from",
+      "summary_one": "{{count}} entry links here.",
+      "summary_other": "{{count}} entries link here.",
+      "group": "{{type}} · {{count}}",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "empty": "Nothing links to this entry."
+    },
     "presence": {
       "label": "Also editing: {{names}}",
       "youElsewhere": "you, in another tab"
@@ -2107,7 +2116,11 @@
       "title": "This entry is still linked",
       "description": "Remove the links in these entries first.",
       "entry": "{{model}} · {{id}}",
-      "unknown": "An entry you can't see · {{id}}"
+      "unknown": "An entry you can't see · {{id}}",
+      "hidden_one": "{{count}} more entry you can't view also links to it.",
+      "hidden_other": "{{count}} more entries you can't view also link to it.",
+      "onlyHidden_one": "{{count}} entry you can't view links to it. Ask someone who can view it to remove that link first.",
+      "onlyHidden_other": "{{count}} entries you can't view link to it. Ask someone who can view them to remove those links first."
     },
     "history": {
       "title": "History",
@@ -3056,9 +3069,7 @@
         "truncated_one": "The {{count}} most recently used schema version, and what its readers see",
         "truncated_other": "The {{count}} most recently used schema versions, and what their readers see",
         "hint": "These readers name the schema version they were built against, or use a token pinned to one. Shapio keeps answering them in that shape, so a breaking change reaches them only as the effect shown here.",
-        "pinned": "Pinned",
         "networkToken": "Network token",
-        "schemaVersion": "Schema version",
         "outcome": "Once shipped",
         "otherSites_one": "Other workspaces: {{count}} reader",
         "otherSites_other": "Other workspaces: {{count}} readers",
@@ -3246,8 +3257,10 @@
     "principals": {
       "appUsers": "App users",
       "anonymous": "Anonymous",
-      "deletedToken": "Deleted token"
+      "deletedToken": "Deleted token",
+      "pinned": "Pinned"
     },
+    "schemaVersion": "Schema version",
     "health": {
       "error": "Errors",
       "warning": "Warnings"
@@ -3283,7 +3296,20 @@
       "webhooksFailing_other": "{{count}} failing",
       "healthOpen_one": "{{count}} open finding",
       "healthOpen_other": "{{count}} open findings",
-      "notTracking": "Usage tracking is off on this server (USAGE_TRACKING=false); counts stop at the last flush."
+      "notTracking": "Usage tracking is off on this server (USAGE_TRACKING=false); counts stop at the last flush.",
+      "versions": {
+        "title": "Schema versions in use",
+        "hint_one": "Versions not listed were not requested in the last {{count}} day. Requests that name no version follow the current one and are not listed. Request counts start when this release was installed.",
+        "hint_other": "Versions not listed were not requested in the last {{count}} days. Requests that name no version follow the current one and are not listed. Request counts start when this release was installed.",
+        "empty_one": "No request named a schema version in the last {{count}} day",
+        "empty_other": "No request named a schema version in the last {{count}} days",
+        "current": "Current",
+        "lastRequested": "Last requested",
+        "clients": "Clients",
+        "requests_one": "{{count, number}} request",
+        "requests_other": "{{count, number}} requests",
+        "notRequestedYet": "Not requested yet"
+      }
     },
     "schema": {
       "files": "Schema files",

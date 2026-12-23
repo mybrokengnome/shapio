@@ -89,8 +89,9 @@ export const queryKeys = {
       ['content', modelKey, 'revisions', id, locale ?? null] as const,
     revision: (modelKey: string, id: string, revisionId: string) =>
       ['content', modelKey, 'revision', id, revisionId] as const,
-    /** Who links to an entry (a shared entry's confirmations in its home count other workspaces' links). */
-    referrers: (modelKey: string, id: string) => ['content', modelKey, 'referrers', id] as const,
+    /** Who links to an entry, shown in a locale ("Linked from", and a shared entry's confirmations). */
+    referrers: (modelKey: string, id: string, locale: string | undefined) =>
+      ['content', modelKey, 'referrers', id, locale ?? null] as const,
     /** A kind change's dry run (the fields it would drop) at the draft version the editor saw. */
     kindChange: (
       modelKey: string,

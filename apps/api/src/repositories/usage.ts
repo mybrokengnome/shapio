@@ -9,9 +9,9 @@ import type { DB } from '../db/types.js';
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
- * Daily usage counters (`field_reads`, `token_reads`), written by the usage aggregator's flush and read by
- * the usage API and change-set reviews. A flush is one multi-row upsert per table, so concurrent instances
- * add up instead of overwriting each other.
+ * Daily usage counters (`field_reads`, `token_reads`, `schema_version_reads`), written by the usage
+ * aggregator's flush and read by the usage API and change-set reviews. A flush is one multi-row upsert per
+ * table, so concurrent instances add up instead of overwriting each other.
  */
 export type UsageSelection = 'explicit' | 'implicit';
 
@@ -37,6 +37,16 @@ export type TokenReadRow = {
    * named none.
    */
   lastSchemaVersion: number | null;
+  lastReadAt: Date;
+};
+
+/** Requests one principal made on one day at one schema version (named, or its token's pin). */
+export type SchemaVersionReadRow = {
+  day: string;
+  siteId: string;
+  principalKey: string;
+  schemaVersion: number;
+  reads: number;
   lastReadAt: Date;
 };
 
@@ -105,6 +115,34 @@ export const upsertTokenReads = async (rows: readonly TokenReadRow[], trx: Execu
           .else(eb.ref('token_reads.last_schema_version'))
           .end(),
         last_read_at: greatestOf(eb.ref('token_reads.last_read_at'), eb.ref('excluded.last_read_at')),
+      })),
+    )
+    .execute();
+};
+
+export const upsertSchemaVersionReads = async (rows: readonly SchemaVersionReadRow[], trx: Executor = db) => {
+  if (rows.length === 0) {
+    return;
+  }
+  await trx
+    .insertInto('schema_version_reads')
+    .values(
+      rows.map((row) => ({
+        day: row.day,
+        site_id: row.siteId,
+        principal_key: row.principalKey,
+        schema_version: row.schemaVersion,
+        reads: String(row.reads),
+        last_read_at: row.lastReadAt,
+      })),
+    )
+    .onConflict((conflict) =>
+      conflict.columns(['day', 'site_id', 'principal_key', 'schema_version']).doUpdateSet((eb) => ({
+        reads: eb('schema_version_reads.reads', '+', eb.ref('excluded.reads')),
+        last_read_at: greatestOf(
+          eb.ref('schema_version_reads.last_read_at'),
+          eb.ref('excluded.last_read_at'),
+        ),
       })),
     )
     .execute();
@@ -335,6 +373,42 @@ export const latestSchemaVersions = async (
   }));
 };
 
+export type VersionReadsRow = {
+  schemaVersion: number;
+  principalKey: string;
+  tokenName: string | null;
+  reads: number;
+  lastReadAt: Date;
+};
+
+/** Per schema version and principal on one site since `sinceDay` (inclusive): requests and the last one. */
+export const schemaVersionReadsSince = async (
+  siteId: string,
+  sinceDay: string,
+  trx: Executor = db,
+): Promise<VersionReadsRow[]> => {
+  const rows = await trx
+    .selectFrom('schema_version_reads as fr')
+    .select([
+      'fr.schema_version',
+      'fr.principal_key',
+      (eb) => tokenName(eb).as('token_name'),
+      (eb) => eb.fn.sum<string>('fr.reads').as('reads'),
+      (eb) => asTimestamp(eb.fn.max('fr.last_read_at')).as('last_read_at'),
+    ])
+    .where('fr.site_id', '=', siteId)
+    .where('fr.day', '>=', dateParam(sinceDay))
+    .groupBy(['fr.schema_version', 'fr.principal_key'])
+    .execute();
+  return rows.map((row) => ({
+    schemaVersion: Number(row.schema_version),
+    principalKey: row.principal_key,
+    tokenName: row.token_name,
+    reads: Number(row.reads),
+    lastReadAt: row.last_read_at,
+  }));
+};
+
 const deleted = (result: { numDeletedRows: bigint }) => Number(result.numDeletedRows);
 
 /** Deletes up to `limit` field-read buckets older than `beforeDay`; returns how many went. */
@@ -372,6 +446,26 @@ export const pruneTokenReads = async (beforeDay: string, limit: number, trx: Exe
             .where('day', '<', dateParam(beforeDay))
             .limit(limit)
             .$asTuple('day', 'principal_key'),
+        ),
+      )
+      .executeTakeFirstOrThrow(),
+  );
+
+/** Deletes up to `limit` per-version buckets older than `beforeDay`; returns how many went. */
+export const pruneSchemaVersionReads = async (beforeDay: string, limit: number, trx: Executor = db) =>
+  deleted(
+    await trx
+      .deleteFrom('schema_version_reads')
+      .where((eb) =>
+        eb(
+          eb.refTuple('day', 'site_id', 'principal_key', 'schema_version'),
+          'in',
+          eb
+            .selectFrom('schema_version_reads')
+            .select(['day', 'site_id', 'principal_key', 'schema_version'])
+            .where('day', '<', dateParam(beforeDay))
+            .limit(limit)
+            .$asTuple('day', 'site_id', 'principal_key', 'schema_version'),
         ),
       )
       .executeTakeFirstOrThrow(),

@@ -12,7 +12,7 @@ export const adminUsageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     { schema: fieldUsageSchema, preHandler: app.requireGlobalPermission('tokens.manage') },
     getFieldUsage,
   );
-  // GET /api/admin/usage/schema-versions: the schema version each reader of the workspace names now
+  // GET /api/admin/usage/schema-versions: the version each reader names now, and every version requested lately
   app.get(
     '/schema-versions',
     { schema: schemaVersionsSchema, preHandler: app.requireGlobalPermission('tokens.manage') },

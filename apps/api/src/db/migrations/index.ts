@@ -40,6 +40,7 @@ import * as promotionStaging from './20261205120000_promotion_staging.js';
 import * as sharedLinksPerHome from './20261206120000_shared_links_per_home.js';
 import * as sharedFanoutHomedVersion from './20261207120000_shared_fanout_homed_version.js';
 import * as mysqlCrossWorkspaceLinks from './20261208150000_mysql_cross_workspace_links.js';
+import * as schemaVersionReads from './20261223120000_schema_version_reads.js';
 import { MYSQL_MIGRATIONS } from './mysql/index.js';
 import { SQLITE_MIGRATIONS } from './sqlite/index.js';
 
@@ -89,6 +90,7 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   '20261206120000_shared_links_per_home': sharedLinksPerHome,
   '20261207120000_shared_fanout_homed_version': sharedFanoutHomedVersion,
   '20261208150000_mysql_cross_workspace_links': mysqlCrossWorkspaceLinks,
+  '20261223120000_schema_version_reads': schemaVersionReads,
 };
 
 const staticMigrationProvider: MigrationProvider = {

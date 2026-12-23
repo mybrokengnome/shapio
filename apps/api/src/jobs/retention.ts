@@ -93,6 +93,12 @@ export const createRetentionJobHandlers = (
         extensionHookRuns: await pruneAll(retentionRepository.pruneExtensionHookRuns, db, before, job.signal),
         fieldReads: await pruneAll(usageRepository.pruneFieldReads, db, usageBefore, job.signal),
         tokenReads: await pruneAll(usageRepository.pruneTokenReads, db, usageBefore, job.signal),
+        schemaVersionReads: await pruneAll(
+          usageRepository.pruneSchemaVersionReads,
+          db,
+          usageBefore,
+          job.signal,
+        ),
         // Assist runs (who used which model, token counts) are usage records: same retention.
         assistRuns: await pruneAll(
           assistRunsRepository.pruneRuns,

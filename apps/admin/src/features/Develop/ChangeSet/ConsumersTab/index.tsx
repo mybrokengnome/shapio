@@ -6,8 +6,8 @@ import { Panel } from '@/components/Panel';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateTime, formatRelativeTime } from '@/helpers/formatDate';
+import { usePrincipalLabel } from '@/hooks/usePrincipalLabel';
 import { useSchemaScopeAccess } from '@/hooks/useSchemaScopeAccess';
-import { usePrincipalLabel } from '../../Changes/hooks/usePrincipalLabel';
 import { OlderVersions } from './OlderVersions';
 
 type ConsumersTabProps = { review: ChangeSetReview };

@@ -69,6 +69,38 @@ export type SchemaVersionsResponse = {
   tracking: boolean;
   /** Readers on the workspace whose latest request named a schema version, most recent first. */
   principals: SchemaVersionReader[];
+  /** The schema version the workspace serves now. */
+  currentVersion: number;
+  /** USAGE_RETENTION_DAYS: how many days of requests `versions` covers, today included. */
+  retentionDays: number;
+  /**
+   * Every schema version requests on the workspace were served at in the kept window (named, or a token's
+   * pin), and every version a live token here is pinned to; newest first. Requests that name no version
+   * follow the current one and are not listed.
+   */
+  versions: SchemaVersionUsage[];
+};
+
+export type SchemaVersionUsage = {
+  schemaVersion: number;
+  current: boolean;
+  /** The latest request served at this version; null when only an unread pinned token is on it. */
+  lastReadAt: string | null;
+  /** Most recent first. */
+  readers: SchemaVersionUsageReader[];
+};
+
+export type SchemaVersionUsageReader = {
+  /** `token:<id>`, `app_users` or `anonymous`. */
+  principalKey: string;
+  /** The token's name while it exists; a deleted token's reads stay, without a name. */
+  tokenName?: string;
+  /** The token is pinned to this version now. */
+  pinned: boolean;
+  /** Requests served at this version in the kept window. */
+  reads: number;
+  /** Null: a pinned token that has not read at its pin yet. */
+  lastReadAt: string | null;
 };
 
 export type { LensEffect };

@@ -28,14 +28,15 @@ import { useDocumentPaletteActions } from './hooks/useDocumentPaletteActions';
 import { useDocumentShortcuts } from './hooks/useDocumentShortcuts';
 import { useEntryDocument } from './hooks/useEntryDocument';
 import { useEntryHeartbeat } from './hooks/useEntryHeartbeat';
+import { useLinkedFromAndLinkNote } from './hooks/useLinkedFromAndLinkNote';
 import { useLinkedValue } from './hooks/useLinkedValue';
-import { useOtherWorkspaceLinkNote } from './hooks/useOtherWorkspaceLinkNote';
 import { usePreflightFlow } from './hooks/usePreflightFlow';
 import { useRevealField } from './hooks/useRevealField';
 import { useRevealLinkedValue } from './hooks/useRevealLinkedValue';
 import { useSettingsDrawer } from './hooks/useSettingsDrawer';
 import { useTopBarOffsetRef } from './hooks/useTopBarOffsetRef';
 import { LayoutSection } from './LayoutSection';
+import { LinkedFrom } from './LinkedFrom';
 import { NoFields } from './NoFields';
 import { Notices } from './Notices';
 import { PreflightSheet } from './PreflightSheet';
@@ -114,10 +115,11 @@ export const EntryDocument = ({
     dirty,
     canUpdate: permissions.canUpdate,
   });
-  const { linkNote } = useOtherWorkspaceLinkNote(
+  const { linkedFrom, linkNote } = useLinkedFromAndLinkNote(
     model.apiKey,
     model.id,
     mode.kind === 'edit' ? (entryId ?? undefined) : undefined,
+    locale ?? undefined,
   );
   // `?revision=` (Snapshots → Timeline, "Open this version") opens the history at that revision.
   const { revision: linkedRevision } = useSearch({ strict: false });
@@ -320,6 +322,7 @@ export const EntryDocument = ({
                     ) : null
                   }
                   referrers={lifecycle.referrers}
+                  hiddenReferrers={lifecycle.hiddenReferrers}
                   otherWorkspaceLinks={lifecycle.otherWorkspaceLinks}
                   models={schema.models}
                   onDismissReferrers={lifecycle.clearReferrers}
@@ -372,6 +375,7 @@ export const EntryDocument = ({
                 confirmCopy={entryDocument.hasLocalizedValues}
               />
             }
+            links={linkedFrom ? <LinkedFrom query={linkedFrom} models={schema.models} /> : null}
             cover={layout.cover && !form ? <CoverSettings field={layout.cover} /> : null}
             onOpenHistory={mode.kind === 'edit' ? () => setHistoryOpen(true) : undefined}
             danger={
