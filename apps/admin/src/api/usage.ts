@@ -2,6 +2,7 @@ import type {
   FieldUsageResponse,
   PrincipalUsageSummary,
   SchemaVersionsResponse,
+  SchemaVersionUsage,
   UsageSelection,
 } from '@shapio/client';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -85,12 +86,31 @@ const tokenSchemaVersionsOf = (response: SchemaVersionsResponse): ReadonlyMap<st
  * The schema version each API token's latest delivery request named, by token ID; a
  * token that names none is not in the map. Needs `tokens.manage`.
  */
+const schemaVersionsOptions = {
+  queryKey: queryKeys.develop.usage.schemaVersions,
+  queryFn: () => adminApi.usage.schemaVersions(),
+  meta: { silent: true },
+};
+
 export const useTokenSchemaVersions = () => {
-  const query = useQuery({
-    queryKey: queryKeys.develop.usage.schemaVersions,
-    queryFn: () => adminApi.usage.schemaVersions(),
-    select: tokenSchemaVersionsOf,
-    meta: { silent: true },
-  });
+  const query = useQuery({ ...schemaVersionsOptions, select: tokenSchemaVersionsOf });
   return { schemaVersions: query.data ?? NO_SCHEMA_VERSIONS };
+};
+
+const NO_VERSIONS: readonly SchemaVersionUsage[] = [];
+
+/**
+ * Every schema version requests on the workspace were served at in the kept window, with who made them, and
+ * the window's length; the same request as `useTokenSchemaVersions`. Needs `tokens.manage`.
+ */
+export const useSchemaVersionsInUse = () => {
+  const query = useQuery(schemaVersionsOptions);
+  return {
+    versions: query.data?.versions ?? NO_VERSIONS,
+    retentionDays: query.data?.retentionDays ?? 0,
+    tracking: query.data?.tracking ?? true,
+    isPending: query.isPending,
+    error: query.error,
+    refetch: query.refetch,
+  };
 };

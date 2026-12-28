@@ -73,6 +73,49 @@ describe('usage aggregator', () => {
     ]);
   });
 
+  it('counts every version a reader was served at, per (day, site, principal, version)', async () => {
+    const { aggregator, batches, setClock } = setup();
+    aggregator.recordRequest(SITE, 'token:a', null, 3);
+    setClock(new Date('2026-10-02T11:00:00Z'));
+    aggregator.recordRequest(SITE, 'token:a', null, 5);
+    aggregator.recordRequest(SITE, 'token:a', null, 3);
+    aggregator.recordRequest(SITE, 'token:a', null);
+    aggregator.recordRequest(SITE, 'anonymous', null, 3);
+    aggregator.recordRequest('site-b', 'app_users', null, 3);
+    await aggregator.flush();
+    expect(batches[0]?.schemaVersionReads).toEqual([
+      {
+        day: '2026-10-02',
+        siteId: SITE,
+        principalKey: 'token:a',
+        schemaVersion: 3,
+        reads: 2,
+        lastReadAt: new Date('2026-10-02T11:00:00Z'),
+      },
+      expect.objectContaining({ principalKey: 'token:a', schemaVersion: 5, reads: 1 }),
+      expect.objectContaining({ principalKey: 'anonymous', schemaVersion: 3, reads: 1 }),
+      expect.objectContaining({ siteId: 'site-b', principalKey: 'app_users', schemaVersion: 3, reads: 1 }),
+    ]);
+    // Only an API token's version becomes its latest: the app-user and anonymous aggregates are no one client.
+    expect(batches[0]?.tokenReads.map((row) => [row.principalKey, row.lastSchemaVersion])).toEqual([
+      ['token:a', null],
+      ['anonymous', null],
+      ['app_users', null],
+    ]);
+  });
+
+  it('counts a version-only read without a request, and nothing without a version', async () => {
+    const { aggregator, batches } = setup();
+    aggregator.recordSchemaVersionRead(SITE, 'token:a', 4);
+    aggregator.recordSchemaVersionRead(SITE, 'token:a', 4);
+    aggregator.recordSchemaVersionRead(SITE, 'token:a', null);
+    await aggregator.flush();
+    expect(batches[0]?.tokenReads).toEqual([]);
+    expect(batches[0]?.schemaVersionReads).toEqual([
+      expect.objectContaining({ principalKey: 'token:a', schemaVersion: 4, reads: 2 }),
+    ]);
+  });
+
   it('keeps sites apart: the same principal and field on two sites are two counters', async () => {
     const { aggregator, batches } = setup();
     aggregator.recordFieldReads(SITE, 'anonymous', 'm1', [{ path: 'f1', selection: 'explicit' }]);
@@ -123,12 +166,15 @@ describe('usage aggregator', () => {
       },
     });
     aggregator.recordFieldReads(SITE, 'anonymous', 'm1', [{ path: 'a', selection: 'explicit' }]);
+    aggregator.recordSchemaVersionRead(SITE, 'anonymous', 2);
     await aggregator.flush();
     expect(log.warn).toHaveBeenCalled();
     aggregator.recordFieldReads(SITE, 'anonymous', 'm1', [{ path: 'a', selection: 'explicit' }]);
+    aggregator.recordSchemaVersionRead(SITE, 'anonymous', 2);
     fail = false;
     await aggregator.flush();
     expect(written[0]?.fieldReads).toEqual([expect.objectContaining({ fieldPath: 'a', reads: 2 })]);
+    expect(written[0]?.schemaVersionReads).toEqual([expect.objectContaining({ schemaVersion: 2, reads: 2 })]);
   });
 
   it('writes what is left on close', async () => {

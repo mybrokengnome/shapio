@@ -357,6 +357,37 @@ prints the same effect on each breaking line ([Schema sync](schema-sync.md#break
 [Field usage](change-sets.md#field-usage) counts reads through an older version under today's fields, and never
 counts a field that reads `null` because it is gone.
 
+## Checking a version is unused
+
+Before you stop supporting clients built against an older schema version, open **Develop → Live** (needs
+`tokens.manage`). **Schema versions in use** lists every schema version requests on the workspace were served
+at in the last `USAGE_RETENTION_DAYS` days (90 by default), newest first, with when each was last requested
+and by which clients: each API token by name, plus "Anonymous" and "App users", with its request count and
+its last request. A token pinned to a version is marked **Pinned** and is listed even before it reads. A
+version that is not listed was not requested in that window.
+
+What is recorded, per day, workspace, client, and version:
+
+- Delivery reads (REST and GraphQL) that name a schema version (`?schemaVersion=` or `Shapio-Schema-Version`),
+  the current one included, or that use a token pinned to one. Draft reads (`publicationState=draft`) and
+  snapshot requests (`/api/snapshots/...`) count the same way.
+- API tokens, signed-in app users (counted together), and anonymous callers.
+
+What is not recorded:
+
+- Requests that name no version and use no pin. They follow the current schema, so they never depend on an
+  older one.
+- Requests made by admins: admin sessions and admin-scope API tokens. That includes previews (served as the
+  admin who created the preview link) and the generated API docs and types (`shapio types generate`), which
+  need an admin credential.
+- Requests that fail, such as `409 SCHEMA_VERSION_UNAVAILABLE`.
+- Anything at all when `USAGE_TRACKING=false`.
+
+Request counts start with the upgrade that adds this list. On upgrade, each day on which an API token's latest
+request named a version becomes one request at that version, so versions in use before the upgrade are listed
+too. Rows older than `USAGE_RETENTION_DAYS` are deleted with the other usage counters. The same list is in
+`GET /api/admin/usage/schema-versions` as `versions`, with `currentVersion` and `retentionDays`.
+
 ## Limits
 
 - **A schema version never brings back data.** A removed field, a value a conversion dropped, and a field made

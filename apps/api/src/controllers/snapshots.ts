@@ -2,6 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import type { SnapshotChangesQuery } from '../routes/snapshots/schemas.js';
 import { loadSchemaLens, namesSchemaVersion, type ContentServiceContext } from '../services/contentAccess.js';
 import * as snapshotChangesService from '../services/snapshotChanges.js';
+import { usagePrincipalKey } from '../usage/keys.js';
 import { contextDeferringVersion } from './delivery.js';
 
 /**
@@ -22,8 +23,27 @@ const snapshotContextOf = async (request: FastifyRequest): Promise<ContentServic
   return loadSchemaLens(context);
 };
 
-export const listSnapshotChanges = async (request: FastifyRequest<{ Querystring: SnapshotChangesQuery }>) =>
-  snapshotChangesService.listSnapshotChanges(await snapshotContextOf(request), request.query);
+/**
+ * Counts a successful snapshot request served at a named or pinned schema version: a client syncing changes
+ * at an older version depends on it. Snapshot requests count towards nothing else.
+ */
+const recordSchemaVersion = (request: FastifyRequest, context: ContentServiceContext) => {
+  const principalKey = usagePrincipalKey(context.actor);
+  if (principalKey !== null && context.lens) {
+    request.server.usage.recordSchemaVersionRead(context.site.id, principalKey, context.lens.requested);
+  }
+};
 
-export const getCurrentSnapshot = async (request: FastifyRequest) =>
-  snapshotChangesService.currentSnapshot(await snapshotContextOf(request));
+export const listSnapshotChanges = async (request: FastifyRequest<{ Querystring: SnapshotChangesQuery }>) => {
+  const context = await snapshotContextOf(request);
+  const changes = await snapshotChangesService.listSnapshotChanges(context, request.query);
+  recordSchemaVersion(request, context);
+  return changes;
+};
+
+export const getCurrentSnapshot = async (request: FastifyRequest) => {
+  const context = await snapshotContextOf(request);
+  const current = await snapshotChangesService.currentSnapshot(context);
+  recordSchemaVersion(request, context);
+  return current;
+};

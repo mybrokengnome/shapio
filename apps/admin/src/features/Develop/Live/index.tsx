@@ -7,12 +7,13 @@ import { FailedJobs } from './FailedJobs';
 import { HealthCard } from './HealthCard';
 import { OperationsCard } from './OperationsCard';
 import { ReadersTable } from './ReadersTable';
+import { SchemaVersionsTable } from './SchemaVersionsTable';
 import { SnapshotCard } from './SnapshotCard';
 
 /**
  * Live: what production serves and who reads it. Sections show only with their permission: the snapshot
- * with `changes.manage`, readers with `tokens.manage`, webhooks with theirs, and failed jobs (only when
- * there are any) with `publishing.manage`.
+ * with `changes.manage`, readers and the schema versions they request with `tokens.manage`, webhooks with
+ * theirs, and failed jobs (only when there are any) with `publishing.manage`.
  */
 export const Live = () => {
   const { t } = useTranslation();
@@ -29,6 +30,7 @@ export const Live = () => {
         </div>
       ) : null}
       {canReadUsage ? <ReadersTable /> : null}
+      {canReadUsage ? <SchemaVersionsTable /> : null}
       {canManagePublishing ? <FailedJobs /> : null}
       <OperationsCard />
     </Page>

@@ -77,6 +77,36 @@ const SchemaVersionsResponseSchema = Type.Object({
       lastReadAt: DateTimeSchema,
     }),
   ),
+  /** The schema version the workspace serves now. */
+  currentVersion: Type.Integer(),
+  /** USAGE_RETENTION_DAYS: how many days of requests `versions` covers, today included. */
+  retentionDays: Type.Integer(),
+  /**
+   * Every schema version requests on the workspace were served at in the kept window (one they named, or
+   * their token's pin), and every version a live token here is pinned to; newest first. Requests that name no
+   * version follow the current one and are not listed.
+   */
+  versions: Type.Array(
+    Type.Object({
+      schemaVersion: Type.Integer(),
+      current: Type.Boolean(),
+      /** The latest request served at this version; null when only an unread pinned token is on it. */
+      lastReadAt: NullableDateTimeSchema,
+      readers: Type.Array(
+        Type.Object({
+          principalKey: PrincipalKeyField,
+          /** The token's name while it exists; a deleted token's reads stay, without a name. */
+          tokenName: Type.Optional(Type.String()),
+          /** The token is pinned to this version now. */
+          pinned: Type.Boolean(),
+          /** Requests served at this version in the kept window. */
+          reads: Type.Integer(),
+          /** Null: a pinned token that has not read at its pin yet. */
+          lastReadAt: NullableDateTimeSchema,
+        }),
+      ),
+    }),
+  ),
 });
 
 export const schemaVersionsSchema = {

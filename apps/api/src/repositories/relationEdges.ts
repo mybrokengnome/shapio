@@ -1,4 +1,4 @@
-import type { Kysely, Transaction } from 'kysely';
+import type { Kysely, RawBuilder, SqlBool, Transaction } from 'kysely';
 import type { HeadState } from '../content/model.js';
 import type { RelationEdge } from '../content/relations.js';
 import { db } from '../db/index.js';
@@ -37,32 +37,70 @@ export const replaceForHead = async (
 };
 
 /**
- * Other entries of the target's own workspace whose heads point at this entry ("used in", delete protection).
- * Entries of other workspaces linking to a shared entry are only counted
- * (`countReferrersElsewhere`), never listed.
+ * Which entries of the target's own workspace link to it ("linked from", delete protection). Entries of other
+ * workspaces linking to a shared entry are only counted (`countReferrersElsewhere`), never listed.
  */
-export const findReferrers = (
-  targetEntryId: string,
-  siteId: string,
-  limit: number,
-  executor: Executor = db,
-) =>
-  executor
-    .selectFrom('relation_edges')
-    .innerJoin('entries', 'entries.id', 'relation_edges.source_entry_id')
-    .select([
-      'relation_edges.source_entry_id',
-      'entries.model_id',
-      'relation_edges.locale',
-      'relation_edges.state',
-    ])
+export type ReferrerScope = {
+  targetEntryId: string;
+  siteId: string;
+  /** Only these models; every model when absent. */
+  modelIds?: readonly string[];
+  /** A compiled row filter over the `entries` row aliased `e`. */
+  rowFilter?: RawBuilder<unknown> | null;
+};
+
+/** Edges from other live entries in the scope to the target, joined to their entries as `e`. */
+const edgesIn = (scope: ReferrerScope, executor: Executor) => {
+  const rowFilter = scope.rowFilter?.$castTo<SqlBool>();
+  const { modelIds } = scope;
+  return executor
+    .selectFrom('relation_edges as r')
+    .innerJoin('entries as e', 'e.id', 'r.source_entry_id')
+    .where('r.target_entry_id', '=', scope.targetEntryId)
+    .where('r.source_entry_id', '!=', scope.targetEntryId)
+    .where('e.site_id', '=', scope.siteId)
+    .where('e.deleted_at', 'is', null)
+    .$call((qb) => (modelIds ? qb.where('e.model_id', 'in', modelIds) : qb))
+    .$call((qb) => (rowFilter ? qb.where(rowFilter) : qb));
+};
+
+/** How many distinct entries of each model link to the target, within the scope. */
+export const countReferrersByModel = async (scope: ReferrerScope, executor: Executor = db) => {
+  if (scope.modelIds?.length === 0) {
+    return [];
+  }
+  const rows = await edgesIn(scope, executor)
+    .select((eb) => ['e.model_id', eb.fn.count<number | string | bigint>('e.id').distinct().as('entries')])
+    .groupBy('e.model_id')
+    .execute();
+  return rows.map((row) => ({ modelId: row.model_id, entries: Number(row.entries) }));
+};
+
+/** The newest linking entries within the scope, with their ownership (for row masks). */
+export const findReferrerEntries = (scope: ReferrerScope, limit: number, executor: Executor = db) =>
+  edgesIn(scope, executor)
+    .select(['e.id', 'e.model_id', 'e.created_by_admin_id', 'e.owner_app_user_id', 'e.updated_at'])
     .distinct()
-    .where('relation_edges.target_entry_id', '=', targetEntryId)
-    .where('relation_edges.source_entry_id', '!=', targetEntryId)
-    .where('entries.site_id', '=', siteId)
-    .where('entries.deleted_at', 'is', null)
+    .orderBy('e.updated_at', 'desc')
+    .orderBy('e.id')
     .limit(limit)
     .execute();
+
+/** The locales and head states in which each of the given entries links to the target. */
+export const findLinksFrom = (
+  targetEntryId: string,
+  sourceEntryIds: readonly string[],
+  executor: Executor = db,
+) =>
+  sourceEntryIds.length === 0
+    ? Promise.resolve([])
+    : executor
+        .selectFrom('relation_edges')
+        .select(['source_entry_id', 'locale', 'state'])
+        .distinct()
+        .where('target_entry_id', '=', targetEntryId)
+        .where('source_entry_id', 'in', sourceEntryIds)
+        .execute();
 
 /**
  * Live entries of workspaces other than `siteId` whose PUBLISHED heads point at this entry, counted per

@@ -62,13 +62,24 @@ export const useSetHome = () => {
   });
 };
 
-/** Who links to an entry, for the unpublish and delete confirmations of a shared entry in its home. */
-const entryReferrersQueryOptions = (modelKey: string, id: string) =>
+/**
+ * Who links to an entry, each linking entry shown in `locale` when it links from it: "Linked from" and the
+ * unpublish and delete confirmations of a shared entry in its home read the same query.
+ */
+const entryReferrersQueryOptions = (modelKey: string, id: string, locale: string | undefined) =>
   queryOptions({
-    queryKey: queryKeys.content.referrers(modelKey, id),
-    queryFn: () => adminApi.content.referrers(modelKey, id),
+    queryKey: queryKeys.content.referrers(modelKey, id, locale),
+    queryFn: () => adminApi.content.referrers(modelKey, id, locale ? { locale } : {}),
     meta: { silent: true },
   });
 
-export const useEntryReferrers = (modelKey: string, id: string | undefined, enabled: boolean) =>
-  useQuery({ ...entryReferrersQueryOptions(modelKey, id ?? ''), enabled: enabled && id !== undefined });
+export const useEntryReferrers = (
+  modelKey: string,
+  id: string | undefined,
+  locale: string | undefined,
+  enabled: boolean,
+) =>
+  useQuery({
+    ...entryReferrersQueryOptions(modelKey, id ?? '', locale),
+    enabled: enabled && id !== undefined,
+  });

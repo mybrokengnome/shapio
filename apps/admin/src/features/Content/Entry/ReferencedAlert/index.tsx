@@ -11,6 +11,8 @@ import { OtherWorkspaces } from './OtherWorkspaces';
 
 type ReferencedAlertProps = {
   referrers: readonly EntryReferrer[];
+  /** Linking entries the person may not view: counted, never named. */
+  hidden: number;
   /** Entries of other workspaces linking to this shared entry: a count, per workspace for every-workspace admins. */
   otherWorkspaceLinks?: OtherWorkspaceReferrers;
   models: ReadonlyMap<string, ModelDefinition>;
@@ -18,12 +20,13 @@ type ReferencedAlertProps = {
 };
 
 /**
- * Why an entry can't be deleted (409 ENTRY_REFERENCED): the entries that still link to it, as links, and for a
- * shared entry how many entries of other workspaces link to it (never which). It
- * scrolls into view when it appears, since the side panel sits below the fields on narrow screens.
+ * Why an entry can't be deleted (409 ENTRY_REFERENCED): the entries that still link to it, as links, how many
+ * more the person can't view, and for a shared entry how many entries of other workspaces link to it (never
+ * which). It scrolls into view when it appears, since the side panel sits below the fields on narrow screens.
  */
 export const ReferencedAlert = ({
   referrers,
+  hidden,
   otherWorkspaceLinks,
   models,
   onDismiss,
@@ -42,9 +45,13 @@ export const ReferencedAlert = ({
       <AlertTitle>{t('content.referenced.title')}</AlertTitle>
       <AlertDescription className="space-y-2">
         <p>
-          {unique.length > 0 || !otherWorkspaceLinks
+          {unique.length > 0
             ? t('content.referenced.description')
-            : t('sharedEntries.referenced.onlyElsewhere', { count: otherWorkspaceLinks.entries })}
+            : hidden > 0
+              ? t('content.referenced.onlyHidden', { count: hidden })
+              : otherWorkspaceLinks
+                ? t('sharedEntries.referenced.onlyElsewhere', { count: otherWorkspaceLinks.entries })
+                : t('content.referenced.description')}
         </p>
         {unique.length > 0 ? (
           <ul className="space-y-1">
@@ -69,8 +76,9 @@ export const ReferencedAlert = ({
             })}
           </ul>
         ) : null}
+        {unique.length > 0 && hidden > 0 ? <p>{t('content.referenced.hidden', { count: hidden })}</p> : null}
         {otherWorkspaceLinks ? (
-          <OtherWorkspaces links={otherWorkspaceLinks} also={unique.length > 0} />
+          <OtherWorkspaces links={otherWorkspaceLinks} also={unique.length > 0 || hidden > 0} />
         ) : null}
         <Button type="button" size="sm" variant="outline" onClick={onDismiss}>
           {t('common.close')}

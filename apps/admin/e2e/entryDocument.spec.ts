@@ -278,3 +278,52 @@ test('a model without canvas fields opens as a document with a properties grid',
   const saved = await getJson<{ data: { bio: string } }>(`/content/writer/${entry.id}`);
   expect(saved.data.bio).toBe('Wrote the first program.');
 });
+
+test('"Linked from" lists the entries that link here by type, and each opens its entry', async () => {
+  const created = await adminRequest(page.request, 'POST', '/content/writer', {
+    data: { name: 'Grace Hopper' },
+  });
+  const writer = (await created.json()) as { id: string };
+  const stories: string[] = [];
+  for (const [title, publish] of [
+    ['Compilers for everyone', true],
+    ['The first bug', false],
+  ] as const) {
+    const story = await adminRequest(page.request, 'POST', '/content/story', {
+      data: { title, writer: writer.id },
+      publish,
+    });
+    stories.push(((await story.json()) as { id: string }).id);
+  }
+
+  await page.goto(`${ADMIN_URL}content/writer/${writer.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Grace Hopper' })).toBeVisible();
+  // An earlier test closed the drawer, and wide screens remember that.
+  const doc = entryDocument(page);
+  const section = (await doc.openSettings()).locator('[data-drawer-section="entry-settings-links"]');
+  await expect(section.getByRole('heading', { level: 3, name: 'Linked from' })).toBeVisible();
+  await expect(section.getByText('2 entries link here.')).toBeVisible();
+  await expect(section.getByRole('heading', { level: 4, name: 'Story · 2' })).toBeVisible();
+  const published = section.getByRole('listitem').filter({ hasText: 'Compilers for everyone' });
+  await expect(published.getByText('Published')).toBeVisible();
+  await expect(
+    section.getByRole('listitem').filter({ hasText: 'The first bug' }).getByText('Draft'),
+  ).toBeVisible();
+  await captureScreen(page, 'editor-08-linked-from', { viewports: ['desktop'] });
+
+  // Keyboard reachable, and it opens the linking entry.
+  const link = published.getByRole('link', { name: 'Compilers for everyone' });
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/content/story/${stories[0]}$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Compilers for everyone' })).toBeVisible();
+
+  // An entry nothing links to says so.
+  await page.goto(`${ADMIN_URL}content/story/${stories[1]}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'The first bug' })).toBeVisible();
+  await expect(
+    (await doc.openSettings())
+      .locator('[data-drawer-section="entry-settings-links"]')
+      .getByText('Nothing links to this entry.'),
+  ).toBeVisible();
+});

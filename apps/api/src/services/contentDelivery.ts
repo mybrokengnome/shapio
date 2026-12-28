@@ -306,10 +306,10 @@ const snapshotCheck =
   };
 
 /**
- * Counts a successful REST read for field usage: once per request, after the
- * projection, by principal. Admin users and draft reads are never counted. A family read counts each kind's
- * fields under that kind, for the kinds the response carried (`shown`, by API ID); a read of one model
- * counts under it as always.
+ * Counts a successful REST read for field usage: once per request, after the projection, by principal. Admin
+ * users are never counted; a draft read counts only the schema version it was served at. A family read counts
+ * each kind's fields under that kind, for the kinds the response carried (`shown`, by API ID); a read of one
+ * model counts under it as always.
  */
 const recordUsage = async (
   context: ContentServiceContext,
@@ -319,12 +319,15 @@ const recordUsage = async (
 ) => {
   const { query } = read;
   const principalKey = usagePrincipalKey(context.actor);
-  if (!options.usage || readsDrafts(query, options) || principalKey === null) {
+  if (!options.usage || principalKey === null) {
     return;
   }
-  // Only API tokens record the version they read: the app-user and anonymous aggregates are no one client,
-  // and would crowd tokens out of the review's list of older versions.
-  const schemaVersion = context.actor.kind === 'token' ? context.lens?.requested : undefined;
+  const schemaVersion = context.lens?.requested ?? null;
+  if (readsDrafts(query, options)) {
+    // Drafts count towards no field usage, but a client reading them at an older version still depends on it.
+    options.usage.recordSchemaVersionRead(context.site.id, principalKey, schemaVersion);
+    return;
+  }
   options.usage.recordRequest(context.site.id, principalKey, query.snapshot ?? null, schemaVersion);
   // An interface read counts each member's own fields under that member.
   const members: readonly (ReadMember & { query?: ContentQuery })[] = read.contract?.members ??

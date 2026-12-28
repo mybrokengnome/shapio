@@ -274,7 +274,7 @@ curl -X POST "$SHAPIO_URL/api/admin/change-sets/<set id>/ship" -H "Authorization
 | `GET /api/admin/snapshots`, `GET …/snapshots/:seq` | the snapshot ledger (`cursor`, `limit`) with the current number                        |
 | `POST /api/admin/snapshots/:seq/restore`           | creates the restore set                                                                |
 | `GET /api/admin/usage/fields?modelId&days=7`       | reads per field and reader for one model (needs `tokens.manage`)                       |
-| `GET /api/admin/usage/schema-versions`             | readers whose latest read named a schema version, and which (`tokens.manage`)          |
+| `GET /api/admin/usage/schema-versions`             | each reader's current schema version, and every version used lately (`tokens.manage`)  |
 
 `ship` answers `200` when the set shipped (or failed: see `status` and `error`) and `202` while it is shipping
 in the background; poll the set until it is `shipped` or `failed`. `itemVersions` (`[{ itemId, draftVersion }]`,

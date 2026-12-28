@@ -24,6 +24,15 @@ export const referrersOf = (error: unknown): EntryReferrer[] => {
   return Array.isArray(referrers) ? referrers.filter((item): item is EntryReferrer => isRecord(item)) : [];
 };
 
+/** How many entries the caller may not view still point at one being deleted (409 ENTRY_REFERENCED). */
+export const hiddenReferrersOf = (error: unknown): number => {
+  if (!(error instanceof ShapioApiError) || error.code !== 'ENTRY_REFERENCED' || !isRecord(error.details)) {
+    return 0;
+  }
+  const hidden = error.details.hidden;
+  return typeof hidden === 'number' && hidden > 0 ? hidden : 0;
+};
+
 /** A save that lost a race: the draft moved (another session) or the model changed while saving. */
 export const isEditConflict = (error: unknown): error is ShapioApiError =>
   error instanceof ShapioApiError &&

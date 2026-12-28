@@ -82,10 +82,42 @@ The API is `POST /api/admin/content/<API ID>/<id>/kind` with
 list the fields that would be dropped without changing anything. Webhooks receive `entry.kind_changed`
 ([Webhooks](publishing.md#entry-events)).
 
+## Linked from
+
+The entry's settings drawer shows which entries link to it ("4 entries link here."), grouped by content type
+("Post · 3"), each a link to that entry with its status. Up to 10 entries per content type are listed, newest
+first, with "and N more" below; the counts cover every linking entry. A shared entry in its home also shows how
+many published entries in other workspaces link to it. Only entries you may read are listed or counted.
+
+The API is `GET /api/admin/content/<API ID>/<id>/referrers` (optionally `?locale=fr`, to show each linking
+entry in that locale where it links from it):
+
+```json
+{
+  "referrers": [
+    {
+      "entryId": "…",
+      "modelId": "…",
+      "locale": "en",
+      "state": "draft",
+      "title": "Spring launch",
+      "status": "published"
+    }
+  ],
+  "byModel": [{ "modelId": "…", "entries": 3 }],
+  "otherWorkspaces": { "entries": 0 }
+}
+```
+
+`state` is `draft` when that locale's draft links here and `published` when only its published version does.
+`title` is null when you may not read the linking entry's title field.
+
 ## Deleting
 
 Deleting an entry removes it from the admin and the APIs; its revisions stay as history. An entry that other
-entries still point at cannot be deleted until those references are removed; the error lists them.
+entries still point at cannot be deleted until those references are removed (`409 ENTRY_REFERENCED`). The
+error lists the linking entries you may read, in the same shape as above, and counts the others in
+`details.hidden` without naming them; the delete is refused either way.
 
 ## Scheduling
 

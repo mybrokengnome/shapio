@@ -277,8 +277,9 @@ missing (`RELATION_TARGET_MISSING`), like an ID that exists nowhere.
   in another workspace does not block the delete; that draft then fails its own publish
   (`RELATION_TARGET_MISSING`).
 
-`GET /api/admin/content/:modelKey/:id/referrers` answers the same shape before you try: the home's own
-referrers you may read (up to 50) and the count from other workspaces.
+`GET /api/admin/content/:modelKey/:id/referrers` answers before you try: the home's own referrers you may
+read (up to 10 per content type, with counts per type) and the count from other workspaces
+([Linked from](content.md#linked-from)).
 
 ### Snapshots and shared entries
 

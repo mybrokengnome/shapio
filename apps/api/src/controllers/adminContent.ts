@@ -70,11 +70,12 @@ export const getEntry = async (request: GetRequest) =>
     request.query.locale,
   );
 
-export const getReferrers = async (request: FastifyRequest<{ Params: EntryParams }>) =>
+export const getReferrers = async (request: GetRequest) =>
   contentReferrersService.getReferrers(
     await contentContextFor(request),
     request.params.modelKey,
     request.params.id,
+    request.query.locale,
   );
 
 export const updateEntry = async (request: UpdateRequest) =>

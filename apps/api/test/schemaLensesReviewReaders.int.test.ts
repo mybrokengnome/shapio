@@ -193,6 +193,7 @@ describe('schema lenses: readers and inherited fields in the review', () => {
         lastSchemaVersion: latest - index,
         lastReadAt: new Date(now - index * 1000),
       })),
+      schemaVersionReads: [],
     });
     const review = await reviewOf(article);
     expect(review?.truncated).toBe(true);

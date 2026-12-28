@@ -9,7 +9,7 @@ import * as usageRepository from '../repositories/usage.js';
 import type { FieldUsageRow, SchemaVersionReaderRow, UsageSelection } from '../repositories/usage.js';
 import type { SchemaSnapshot } from '../schema/snapshot.js';
 import type { UsageBatch } from '../usage/aggregator.js';
-import { usageDayOf } from '../usage/keys.js';
+import { TOKEN_PRINCIPAL_PREFIX, usageDayOf } from '../usage/keys.js';
 import type { SiteRef } from './actorContext.js';
 
 /**
@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_USAGE_DAYS = 7;
 
 /** The first day (UTC, inclusive) of a window of `days` days ending today. */
-const windowStartDay = (days: number, now: Date = new Date()): string =>
+export const windowStartDay = (days: number, now: Date = new Date()): string =>
   usageDayOf(new Date(now.getTime() - (Math.max(days, 1) - 1) * DAY_MS));
 
 type FieldPrincipalUsage = {
@@ -261,7 +261,11 @@ const byKey =
 export const writeUsageBatch = (database: Database, batch: UsageBatch): Promise<void> =>
   database.transaction().execute(async (trx) => {
     const live = await sitesRepository.findExistingIds(
-      [...new Set([...batch.fieldReads, ...batch.tokenReads].map((row) => row.siteId))],
+      [
+        ...new Set(
+          [...batch.fieldReads, ...batch.tokenReads, ...batch.schemaVersionReads].map((row) => row.siteId),
+        ),
+      ],
       trx,
     );
     const fieldReads = batch.fieldReads
@@ -274,11 +278,22 @@ export const writeUsageBatch = (database: Database, batch: UsageBatch): Promise<
     const tokenReads = batch.tokenReads
       .filter((row) => live.has(row.siteId))
       .sort(byKey((row) => [row.day, row.siteId, row.principalKey].join('\u0000')));
+    const schemaVersionReads = batch.schemaVersionReads
+      .filter((row) => live.has(row.siteId))
+      .sort(
+        byKey((row) =>
+          // Zero-padded, so versions sort as numbers in the string key.
+          [row.day, row.siteId, row.principalKey, String(row.schemaVersion).padStart(10, '0')].join('\u0000'),
+        ),
+      );
     for (const rows of chunks(fieldReads)) {
       await usageRepository.upsertFieldReads(rows, trx);
     }
     for (const rows of chunks(tokenReads)) {
       await usageRepository.upsertTokenReads(rows, trx);
+    }
+    for (const rows of chunks(schemaVersionReads)) {
+      await usageRepository.upsertSchemaVersionReads(rows, trx);
     }
   });
 
@@ -300,8 +315,6 @@ export type VersionReaderRow = Omit<SchemaVersionReaderRow, 'lastReadAt'> & {
   /** A network token (it may read every workspace); listed on each workspace it reads or may read. */
   network: boolean;
 };
-
-const TOKEN_PRINCIPAL_PREFIX = 'token:';
 
 /** The workspaces an unread pinned token is listed on: its own, or for a network token each one given. */
 const pinWorkspaces = async (

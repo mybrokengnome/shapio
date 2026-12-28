@@ -17,6 +17,8 @@ type NoticesProps = {
   /** An action for the locale being started ("Translate from English", when assist is on). */
   newLocaleAction?: ReactNode;
   referrers: readonly EntryReferrer[];
+  /** Linking entries the person may not view, counted. */
+  hiddenReferrers: number;
   /** Links to a shared entry from other workspaces, counted. */
   otherWorkspaceLinks?: OtherWorkspaceReferrers;
   models: ReadonlyMap<string, ModelDefinition>;
@@ -37,6 +39,7 @@ export const Notices = ({
   newLocaleLabel,
   newLocaleAction,
   referrers,
+  hiddenReferrers,
   otherWorkspaceLinks,
   models,
   onDismissReferrers,
@@ -66,9 +69,10 @@ export const Notices = ({
         </Alert>
       ) : null}
       <AssistProposalBanner labelOf={labelOf} />
-      {referrers.length > 0 || otherWorkspaceLinks ? (
+      {referrers.length > 0 || hiddenReferrers > 0 || otherWorkspaceLinks ? (
         <ReferencedAlert
           referrers={referrers}
+          hidden={hiddenReferrers}
           otherWorkspaceLinks={otherWorkspaceLinks}
           models={models}
           onDismiss={onDismissReferrers}

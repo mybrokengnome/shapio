@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useDefinitions } from '@/api/schema';
 import { usePrincipalUsage } from '@/api/usage';
+import { usePrincipalLabel } from '@/hooks/usePrincipalLabel';
 import { useDevelopPermissions } from '../../Changes/hooks/useDevelopPermissions';
-import { usePrincipalLabel } from '../../Changes/hooks/usePrincipalLabel';
 
 /**
  * Which readers last pinned each snapshot (`?snapshot=N` in their requests), from the usage counters.

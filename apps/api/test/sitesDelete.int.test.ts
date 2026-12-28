@@ -28,6 +28,7 @@ const SITE_TABLES = [
   'media_assets',
   'field_reads',
   'token_reads',
+  'schema_version_reads',
   'app_users',
   'app_user_roles',
   'app_oauth_accounts',
@@ -177,6 +178,17 @@ describe('deleting a site with deleted content', () => {
         field_path: 'title',
         principal_key: 'reader',
         selection: 'explicit',
+        reads: '1',
+        last_read_at: new Date(),
+      })
+      .execute();
+    await database.current.db
+      .insertInto('schema_version_reads')
+      .values({
+        day: new Date().toISOString().slice(0, 10),
+        site_id: siteId,
+        principal_key: 'reader',
+        schema_version: 1,
         reads: '1',
         last_read_at: new Date(),
       })

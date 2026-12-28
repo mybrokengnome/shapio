@@ -4,6 +4,34 @@ All notable changes to Shapio are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Linked from.** The entry screen's settings drawer shows which entries link to the open entry, grouped by
+  content type ("Post · 14"), each a link to that entry with its status, and links from other workspaces as a
+  count. Only entries you may read are listed or counted. `GET /api/admin/content/:modelKey/:id/referrers` now
+  lists each linking entry once (up to 10 per content type, newest first) with its `title` and `status`, takes
+  an optional `?locale=` to show each one in that locale where it links from it, and adds `byModel` (how many
+  entries of each content type link here, every one, not only those listed). A `referrers` item used to be one
+  per linking locale and head; its `locale` and `state` are now those of the link shown. `@shapio/client`'s
+  `content.referrers(modelKey, id, { locale })` and its types follow.
+- **Schema versions in use.** Develop → Live lists every schema version requests were served at in the last
+  `USAGE_RETENTION_DAYS` days, when each was last requested, and by which clients (API tokens by name,
+  anonymous callers, and app users), with request counts and pins, so you can check nobody still asks for a
+  version before you stop supporting it. A client that uses two versions on one day is listed at both; requests
+  that name no version are not listed. Draft reads and snapshot requests that name a version count too. On
+  upgrade, the days an API token's latest request named a version are carried over as one request each.
+  `GET /api/admin/usage/schema-versions` adds `versions`, `currentVersion`, and `retentionDays`, and
+  `@shapio/client` adds the `SchemaVersionUsage` types.
+
+### Security
+
+- A refused delete (`409 ENTRY_REFERENCED`) lists only the linking entries the caller may read. It used to name
+  the IDs and content types of entries the caller could not read. The others are counted in a new
+  `details.hidden`, and the admin says how many entries you can't view also link to it. The delete is still
+  refused whenever anything links to the entry.
+
 ## [0.11.1] - 2026-12-16
 
 ### Added

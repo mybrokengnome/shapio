@@ -62,7 +62,7 @@ export const adminContentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     { ...admin, schema: schemas.changeKindSchema, config: { audit: { action: 'content.change_kind' } } },
     handlers.changeKind,
   );
-  // GET /:modelKey/:id/referrers: who links to the entry (unpublish and delete confirmations)
+  // GET /:modelKey/:id/referrers?locale=: who links to the entry ("Linked from", confirmations)
   app.get(
     '/:modelKey/:id/referrers',
     { ...admin, schema: schemas.getReferrersSchema },

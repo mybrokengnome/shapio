@@ -273,8 +273,23 @@ export type EntryHistory = {
 /** One problem with a content value (422 CONTENT_INVALID `details.issues`). */
 export type ContentIssue = { path: string; code: string; message: string };
 
-/** An entry that still points at the one being deleted (409 ENTRY_REFERENCED `details.referrers`). */
-export type EntryReferrer = { entryId: string; modelId: string; locale: string; state: string };
+/**
+ * An entry of the same workspace that links to this one, once per linking entry: the locale its link is
+ * shown in (the asked locale, else the default, else another it links from), `state` `draft` when that
+ * locale's draft links and `published` when only its published head does, its title there (null when the
+ * caller may not read the title field on it), and its status there.
+ */
+export type EntryReferrer = {
+  entryId: string;
+  modelId: string;
+  locale: string;
+  state: string;
+  title: string | null;
+  status: EntryStatus;
+};
+
+/** How many entries of one content type link here (every one, not only those listed). */
+export type EntryReferrerCount = { modelId: string; entries: number };
 
 /**
  * Entries of other workspaces linking to a shared entry: a count only; `workspaces` (per workspace) only for a
@@ -285,16 +300,26 @@ export type OtherWorkspaceReferrers = {
   workspaces?: Array<{ workspace: { key: string; name: string }; entries: number }>;
 };
 
-/** `GET /api/admin/content/:modelKey/:id/referrers`: the same as `EntryReferencedDetails`, counts always set. */
+/**
+ * `GET /api/admin/content/:modelKey/:id/referrers`: who links to the entry, among the entries the caller may
+ * read. Never says anything about the others.
+ */
 export type EntryReferrers = {
-  /** Entries of this workspace linking here that the caller may read (up to 50). */
+  /** Entries of this workspace linking here, newest first, up to 10 per content type. */
   referrers: EntryReferrer[];
+  /** Per content type, every entry linking here; most first. */
+  byModel: EntryReferrerCount[];
   otherWorkspaces: OtherWorkspaceReferrers;
 };
 
-/** `details` of 409 ENTRY_REFERENCED; `otherWorkspaces` only when entries of other workspaces link here. */
+/**
+ * `details` of 409 ENTRY_REFERENCED: the linking entries the caller may read (up to 10 per content type), how
+ * many they may not (`hidden`, never which), and `otherWorkspaces` only when entries of other workspaces link
+ * here.
+ */
 export type EntryReferencedDetails = {
   referrers: EntryReferrer[];
+  hidden: number;
   otherWorkspaces?: OtherWorkspaceReferrers;
 };
 
